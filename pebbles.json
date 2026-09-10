@@ -1,0 +1,110 @@
+{
+  "people": {
+    "inter": {
+      "name": "Inter",
+      "github": "interlastic",
+      "discord": "1300502920613335162",
+      "custom": ""
+    }
+  },
+  "entries": [
+    {
+      "extension_file": "fun_commands",
+      "name": "Fun Commands",
+      "description": "Fun Commands to lighten up the mood (I guess)",
+      "dependencies": [
+        "aiohttp",
+        "playwright",
+        "Jinja2",
+        "Pillow",
+        "pyfiglet"
+      ],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Base"
+          }
+        ],
+        "Contributers": [
+          {
+            "id": "inter",
+            "contributions": "Base"
+          }
+        ]
+      }
+    },
+    {
+      "extension_file": "moderation",
+      "name": "Moderation",
+      "description": "Moderation features (like banning)",
+      "dependencies": [
+        "rapidfuzz"
+      ],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Base"
+          }
+        ],
+        "Contributers": [
+          {
+            "id": "inter",
+            "contributions": "Base"
+          }
+        ]
+      }
+    },
+    {
+      "extension_file": "moderation_logs.entry",
+      "name": "Moderation Logs",
+      "description": "Logs events to a specific channel",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Base"
+          }
+        ],
+        "Contributers": [
+          {
+            "id": "inter",
+            "contributions": "Base"
+          }
+        ]
+      }
+    },
+    {
+      "extension_file": "server_stats",
+      "name": "Server Stats",
+      "description": "Automatically update server and channel names with live statistics.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
+    },
+    {
+      "extension_file": "info",
+      "name": "Info Commands",
+      "description": "Comprehensive server, user, avatar, and banner information viewer.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
+    }
+  ]
+}
