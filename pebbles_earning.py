@@ -42,6 +42,18 @@ for _p in [str(_CURRENT_DIR), str(_WORKSPACE_ROOT)]:
 
 from pebble_utils import get_or_create_pebbles_group
 
+try:
+    from pebbles_voting import get_earn_multiplier, maybe_get_vote_hint, append_vote_hint
+except ImportError:
+    async def get_earn_multiplier(user_id: int, db_inst: Any = None) -> int:
+        return 1
+
+    async def maybe_get_vote_hint(*args: Any, **kwargs: Any) -> Optional[str]:
+        return None
+
+    def append_vote_hint(footer: Optional[str], hint: Optional[str]) -> Optional[str]:
+        return footer
+
 # Import ui_templates (Components V2 generator)
 try:
     from ui_templates import template
@@ -1023,6 +1035,10 @@ class PebblesEarning(commands.Cog, name="Pebbles Earning"):
 
         total_reward = base_payout + marriage_bonus + milestone_bonus
 
+        vote_mult = await get_earn_multiplier(user_id)
+        if vote_mult > 1:
+            total_reward *= vote_mult
+
         # Persist credits & streak atomically
         await db_adapter.atomic_credit_wallet(user_id, total_reward)
         await db_adapter.update_daily_record(user_id, streak, now)
@@ -1045,6 +1061,8 @@ class PebblesEarning(commands.Cog, name="Pebbles Earning"):
             streak_bonus=streak_bonus,
             partner_bonus=partner_line,
         )
+        if vote_mult > 1:
+            msg += "\n" + _tr("pebbles.vote.earn_boost_applied", lang, multiplier=vote_mult)
         if milestone_text:
             msg += milestone_text
         if streak_saved_note:
@@ -1052,6 +1070,8 @@ class PebblesEarning(commands.Cog, name="Pebbles Earning"):
 
         next_claim_ts = int(now + COOLDOWN_DAILY)
         footer = _tr("pebbles.daily.footer", lang, time=next_claim_ts)
+        hint = await maybe_get_vote_hint(user_id, lang=lang, bot=getattr(self, "bot", None), context="daily")
+        footer = append_vote_hint(footer, hint)
         view = template.success(title=title, message=msg, footer=footer)
         await interaction.response.send_message(view=view)
 
@@ -1104,10 +1124,11 @@ class PebblesEarning(commands.Cog, name="Pebbles Earning"):
         # Check for Krill Snack active buff (+25% wage)
         has_krill_buff = await db_adapter.has_active_buff(user_id, "krill_snack")
         buff_mult = 1.25 if has_krill_buff else 1.0
+        vote_mult = await get_earn_multiplier(user_id)
 
         if is_correct:
             # Overtime performance bonus (+25%)
-            total_wage = int(base_wage * 1.25 * buff_mult)
+            total_wage = int(base_wage * 1.25 * buff_mult) * vote_mult
             await db_adapter.atomic_credit_wallet(user_id, total_wage)
 
             # Advance career progress (single shift increment)
@@ -1126,21 +1147,29 @@ class PebblesEarning(commands.Cog, name="Pebbles Earning"):
             msg = _tr("pebbles.work.shift_done", lang, flavor=flavor, earned=total_wage)
             if has_krill_buff:
                 msg += "\n" + _tr("pebbles.work.krill_buff_active", lang, emoji=EMOJI_KRILL)
+            if vote_mult > 1:
+                msg += "\n" + _tr("pebbles.vote.earn_boost_applied", lang, multiplier=vote_mult)
             if promoted_line:
                 msg += promoted_line
 
             footer = _tr("pebbles.work.success_footer", lang, career=new_tier["title"], shifts=new_shifts)
+            hint = await maybe_get_vote_hint(user_id, lang=lang, bot=getattr(self, "bot", None), context="work")
+            footer = append_vote_hint(footer, hint)
             view = template.success(title=title, message=msg, footer=footer)
             await interaction.response.edit_message(view=view)
 
         else:
             # Blunder check or wrong response: half wage
-            half_wage = max(25, int(base_wage * 0.50))
+            half_wage = max(25, int(base_wage * 0.50)) * vote_mult
             await db_adapter.atomic_credit_wallet(user_id, half_wage)
 
             title = _tr("pebbles.work.title", lang)
             msg = _tr("pebbles.work.blunder", lang, earned=half_wage)
+            if vote_mult > 1:
+                msg += "\n" + _tr("pebbles.vote.earn_boost_applied", lang, multiplier=vote_mult)
             footer = _tr("pebbles.work.blunder_footer", lang, career=tier["title"])
+            hint = await maybe_get_vote_hint(user_id, lang=lang, bot=getattr(self, "bot", None), context="work")
+            footer = append_vote_hint(footer, hint)
             view = template.warning(title=title, message=msg, footer=footer)
             await interaction.response.edit_message(view=view)
 
@@ -1190,6 +1219,10 @@ class PebblesEarning(commands.Cog, name="Pebbles Earning"):
             if scarf and scarf.get("quantity", 0) > 0:
                 earned = int(earned * 1.15)
 
+            vote_mult = await get_earn_multiplier(user_id)
+            if vote_mult > 1:
+                earned *= vote_mult
+
             await db_adapter.atomic_credit_wallet(user_id, earned)
 
             # Item drop table: 7% seaweed/straw, 2.5% smooth pebble, 0.5% ancient fossil
@@ -1221,7 +1254,12 @@ class PebblesEarning(commands.Cog, name="Pebbles Earning"):
                 if found_item_name:
                     msg += "\n" + _tr("pebbles.beg.bonus_item", lang, emoji=EMOJI_STARS, item=found_item_name)
 
+            if vote_mult > 1:
+                msg += "\n" + _tr("pebbles.vote.earn_boost_applied", lang, multiplier=vote_mult)
+
             footer = _tr("pebbles.beg.success_footer", lang)
+            hint = await maybe_get_vote_hint(user_id, lang=lang, bot=getattr(self, "bot", None), context=mode)
+            footer = append_vote_hint(footer, hint)
             view = template.success(title=title, message=msg, footer=footer)
             await interaction.response.send_message(view=view)
 
@@ -1231,6 +1269,8 @@ class PebblesEarning(commands.Cog, name="Pebbles Earning"):
             flavor = random.choice(flavor_list) if flavor_list else "Nobody wanted to share any pebbles right now."
             title = _tr("pebbles.beg.title", lang) if mode == "beg" else _tr("pebbles.scavenge.title", lang)
             footer = _tr("pebbles.beg.fail_footer", lang)
+            hint = await maybe_get_vote_hint(user_id, lang=lang, bot=getattr(self, "bot", None), context=mode)
+            footer = append_vote_hint(footer, hint)
             view = template.message(title=title, message=flavor, footer=footer)
             await interaction.response.send_message(view=view)
 
@@ -1292,12 +1332,17 @@ class PebblesEarning(commands.Cog, name="Pebbles Earning"):
 
             if has_scarf:
                 # Scarf shields user from loss
-                reward = random.randint(loc["min"], loc["max"])
+                vote_mult = await get_earn_multiplier(user_id)
+                reward = random.randint(loc["min"], loc["max"]) * vote_mult
                 await db_adapter.atomic_credit_wallet(user_id, reward)
 
                 title = _tr("pebbles.search.title", lang)
                 msg = _tr("pebbles.search.scarf_saved", lang, location=location_name, reward=reward)
+                if vote_mult > 1:
+                    msg += "\n" + _tr("pebbles.vote.earn_boost_applied", lang, multiplier=vote_mult)
                 footer = _tr("pebbles.search.scarf_footer", lang)
+                hint = await maybe_get_vote_hint(user_id, lang=lang, bot=getattr(self, "bot", None), context="search")
+                footer = append_vote_hint(footer, hint)
                 view = template.success(title=title, message=msg, footer=footer)
                 await interaction.response.edit_message(view=view)
             else:
@@ -1311,12 +1356,15 @@ class PebblesEarning(commands.Cog, name="Pebbles Earning"):
                 title = _tr("pebbles.search.title", lang)
                 msg = _tr("pebbles.search.hazard_fail", lang, location=location_name, loss=penalty)
                 footer = _tr("pebbles.search.hazard_footer", lang)
+                hint = await maybe_get_vote_hint(user_id, lang=lang, bot=getattr(self, "bot", None), context="search")
+                footer = append_vote_hint(footer, hint)
                 view = template.error(title=title, message=msg, footer=footer)
                 await interaction.response.edit_message(view=view)
 
         else:
             # Successful discovery
-            reward = random.randint(loc["min"], loc["max"])
+            vote_mult = await get_earn_multiplier(user_id)
+            reward = random.randint(loc["min"], loc["max"]) * vote_mult
             await db_adapter.atomic_credit_wallet(user_id, reward)
 
             # 15% chance of bonus item discovery
@@ -1330,7 +1378,11 @@ class PebblesEarning(commands.Cog, name="Pebbles Earning"):
 
             title = _tr("pebbles.search.title", lang)
             msg = _tr("pebbles.search.success", lang, location=location_name, reward=reward) + item_text
+            if vote_mult > 1:
+                msg += "\n" + _tr("pebbles.vote.earn_boost_applied", lang, multiplier=vote_mult)
             footer = _tr("pebbles.search.success_footer", lang)
+            hint = await maybe_get_vote_hint(user_id, lang=lang, bot=getattr(self, "bot", None), context="search")
+            footer = append_vote_hint(footer, hint)
             view = template.success(title=title, message=msg, footer=footer)
             await interaction.response.edit_message(view=view)
 
@@ -1367,7 +1419,8 @@ class PebblesEarning(commands.Cog, name="Pebbles Earning"):
         roll = random.random()
         if roll <= success_rate:
             # High yield loot: 350 to 1,800 pebbles
-            earned = random.randint(350, 1800)
+            vote_mult = await get_earn_multiplier(user_id)
+            earned = random.randint(350, 1800) * vote_mult
             await db_adapter.atomic_credit_wallet(user_id, earned)
 
             flavor_list = _tr_list("pebbles.crime.success_flavor_texts", lang)
@@ -1377,8 +1430,13 @@ class PebblesEarning(commands.Cog, name="Pebbles Earning"):
             except Exception:
                 story = f"You escaped with **{earned:,} pebbles**!"
 
+            if vote_mult > 1:
+                story += "\n" + _tr("pebbles.vote.earn_boost_applied", lang, multiplier=vote_mult)
+
             title = _tr("pebbles.crime.title", lang)
             footer = _tr("pebbles.crime.success_footer", lang)
+            hint = await maybe_get_vote_hint(user_id, lang=lang, bot=getattr(self, "bot", None), context="crime")
+            footer = append_vote_hint(footer, hint)
             view = template.success(title=title, message=story, footer=footer)
             await interaction.response.send_message(view=view)
 
@@ -1472,6 +1530,8 @@ class PebblesEarning(commands.Cog, name="Pebbles Earning"):
         ) + bait_text + broken_text
 
         footer = _tr("pebbles.fish.footer", lang, id=caught["id"])
+        hint = await maybe_get_vote_hint(user_id, lang=lang, bot=getattr(self, "bot", None), context="fish")
+        footer = append_vote_hint(footer, hint)
         view = template.success(title=title, message=msg, footer=footer)
         await interaction.response.send_message(view=view)
 
@@ -1528,6 +1588,8 @@ class PebblesEarning(commands.Cog, name="Pebbles Earning"):
         ) + broken_text
 
         footer = _tr("pebbles.dig.footer", lang, id=excavated["id"])
+        hint = await maybe_get_vote_hint(user_id, lang=lang, bot=getattr(self, "bot", None), context="dig")
+        footer = append_vote_hint(footer, hint)
         view = template.success(title=title, message=msg, footer=footer)
         await interaction.response.send_message(view=view)
 

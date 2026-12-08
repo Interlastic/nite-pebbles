@@ -1866,6 +1866,20 @@
         "site_station": "Route: Verlassene Station",
         "site_glacier": "Route: Kristallgletscher"
       }
+    },
+    "vote": {
+      "earn_boost_applied": "<:cobo:1493663694289371360> **Top.gg-Voter-Boost:** {multiplier}x-Verdienst angewendet!",
+      "shop_discount_banner": "{percent}% Top.gg-Voter-Rabatt aktiv!",
+      "shop_discount_applied": "<:cobo:1493663694289371360> Top.gg-Voter-Rabatt (-{percent}%): **{saved:,} Pebbles** gespart!",
+      "buff_earn_mult_name": "10x Vote-Verdienstmultiplikator",
+      "buff_shop_discount_name": "7% Vote-Shop-Rabatt",
+      "hints_non_voter": [
+        "Tipp: [Stimme auf Top.gg für Nite ab]({url}) für **{pebbles} sofortige Pebbles** (1x/Tag), einen temporären **{multiplier}x-Verdienstmultiplikator** und **{discount}% Rabatt** im Shop!",
+        "Willst du {multiplier}x Pebbles bei Verdienst-Befehlen & {discount}% Rabatt im Shop? [Stimme auf Top.gg ab]({url}) – plus {pebbles} Pebbles einmal täglich!",
+        "Mehr Pebbles gefällig? [Für Nite abstimmen]({url}) bringt {pebbles} tägliche Pebbles, temporär {multiplier}x Verdienst und {discount}% Shop-Rabatt."
+      ],
+      "hint_voter_active": "Deine Top.gg-Voter-Vorteile sind aktiv ({multiplier}x Verdienst & {discount}% Shop-Rabatt) – danke für deine Unterstützung!",
+      "hint_voter_thanks": "Danke fürs Abstimmen! Dein 12h-Vote-Fenster ist aktiv – [stimme auf Top.gg erneut ab]({url}), sobald es wieder frei ist."
     }
   },
   "economy": {

@@ -125,6 +125,7 @@ class BalanceView(ui.LayoutView):
         on_deposit: Optional[Callable[[discord.Interaction], Any]] = None,
         on_withdraw: Optional[Callable[[discord.Interaction], Any]] = None,
         on_transfer: Optional[Callable[[discord.Interaction], Any]] = None,
+        vote_hint: Optional[str] = None,
         **kwargs: Any,
     ):
         super().__init__(timeout=timeout)
@@ -141,6 +142,7 @@ class BalanceView(ui.LayoutView):
         self.on_deposit_callback = on_deposit
         self.on_withdraw_callback = on_withdraw
         self.on_transfer_callback = on_transfer
+        self.vote_hint = vote_hint
         self.message: Optional[discord.Message] = None
 
         self.build_ui()
@@ -195,10 +197,14 @@ class BalanceView(ui.LayoutView):
             rank_str = _loc("pebbles.balance.rank_footer", self.lang, "Global Rank: #{rank}", rank=self.rank)
             footer_parts.append(rank_str)
 
+        footer_content = f"-# {' • '.join(footer_parts)}"
+        if self.vote_hint:
+            footer_content += f"\n-# {self.vote_hint}"
+
         container = ui.Container(
             sec,
             ui.Separator(visible=True),
-            ui.TextDisplay(content=f"-# {' • '.join(footer_parts)}"),
+            ui.TextDisplay(content=footer_content),
             accent_colour=discord.Colour.gold(),
         )
         self.add_item(container)

@@ -197,6 +197,21 @@
       }
     },
     {
+      "extension_file": "pebbles_voting",
+      "name": "Pebbles Top.gg Voting",
+      "description": "Top.gg vote rewards, temporary earn multipliers, shop discounts, and vote hints.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
+    },
+    {
       "extension_file": "tickets",
       "name": "Support Tickets",
       "description": "Private-thread support ticket system with per-user/guild limits, transcripts, and /ask AI setup.",
