@@ -428,3 +428,165 @@ class ModerationLogsDashButton(ui.Button):
 
 register_dashboard_button(ModerationLogsDashButton)
 
+
+def _logging_flags_to_ai(raw, ctx: dict) -> dict:
+    try:
+        bits = int(raw or 0)
+    except (TypeError, ValueError):
+        bits = 0
+    enabled = [flag.name for flag in LoggingFlags if bits & flag.value]
+    matching_preset = next(
+        (name for name, preset_bits in PRESETS.items() if int(preset_bits) == bits),
+        None,
+    )
+    return {
+        "enabled_flags": enabled,
+        "enabled_count": len(enabled),
+        "total_flags": len(LoggingFlags),
+        "matching_preset": matching_preset,
+    }
+
+
+def _logging_flags_from_ai(ai_val, current_raw, ctx: dict) -> int:
+    try:
+        from core.settings_registry import SettingValidationError
+    except ImportError:
+        SettingValidationError = ValueError
+
+    valid_members = {name.upper(): flag.value for name, flag in LoggingFlags.__members__.items()}
+    valid_names = list(LoggingFlags.__members__.keys())
+
+    def _resolve_flag_list(items, field_name: str) -> int:
+        if not isinstance(items, list):
+            raise SettingValidationError(f"'{field_name}' must be a list of LoggingFlags names.")
+        mask = 0
+        unknown = []
+        for item in items:
+            if not isinstance(item, str):
+                raise SettingValidationError(f"All items in '{field_name}' must be flag name strings.")
+            key = item.strip().upper()
+            if key in valid_members:
+                mask |= valid_members[key]
+            else:
+                unknown.append(item)
+        if unknown:
+            raise SettingValidationError(
+                f"Unknown logging flag(s): {unknown}. Valid flags: {valid_names}."
+            )
+        return mask
+
+    try:
+        current_bits = int(current_raw or 0)
+    except (TypeError, ValueError):
+        current_bits = 0
+
+    if isinstance(ai_val, str):
+        preset_key = ai_val.strip().lower()
+        if preset_key in PRESETS:
+            return int(PRESETS[preset_key])
+        if ai_val.strip().upper() in valid_members:
+            raise SettingValidationError(
+                "Pass a list ['FLAG_NAME'] or {'add': ['FLAG_NAME']} or a preset name ('essential', 'moderate', 'complete', 'everything', 'clear')."
+            )
+        raise SettingValidationError(
+            f"Unknown preset {ai_val!r}. Valid presets: {list(PRESETS.keys())}, or pass a dict/list of flag names."
+        )
+
+    if isinstance(ai_val, list):
+        return _resolve_flag_list(ai_val, "flags")
+
+    if isinstance(ai_val, dict):
+        allowed_keys = {"preset", "set", "add", "remove"}
+        extra_keys = set(ai_val.keys()) - allowed_keys
+        if extra_keys:
+            raise SettingValidationError(
+                f"Unknown keys {sorted(extra_keys)}. Allowed keys: {sorted(allowed_keys)}."
+            )
+        if "preset" in ai_val:
+            if len(ai_val) > 1:
+                raise SettingValidationError("'preset' cannot be combined with 'set', 'add', or 'remove'.")
+            preset_key = str(ai_val["preset"]).strip().lower()
+            if preset_key not in PRESETS:
+                raise SettingValidationError(
+                    f"Unknown preset {ai_val['preset']!r}. Valid presets: {list(PRESETS.keys())}."
+                )
+            return int(PRESETS[preset_key])
+
+        if "set" in ai_val:
+            if "add" in ai_val or "remove" in ai_val:
+                raise SettingValidationError("'set' cannot be combined with 'add' or 'remove'.")
+            return _resolve_flag_list(ai_val["set"], "set")
+
+        if "add" in ai_val or "remove" in ai_val:
+            bits = current_bits
+            if "add" in ai_val:
+                bits |= _resolve_flag_list(ai_val["add"], "add")
+            if "remove" in ai_val:
+                bits &= ~_resolve_flag_list(ai_val["remove"], "remove")
+            return int(bits)
+
+        raise SettingValidationError(
+            "Dictionary must include 'preset', 'set', 'add', or 'remove'."
+        )
+
+    raise SettingValidationError(
+        "Do not pass raw integers for logging_flags_bitfield. Pass a preset name, a list of flag names, "
+        "or {'add': [...], 'remove': [...]}."
+    )
+
+
+def _register_logging_settings():
+    try:
+        from core.settings_registry import register_setting
+    except ImportError:
+        return
+
+    valid_flag_names = ", ".join(LoggingFlags.__members__.keys())
+    preset_names = ", ".join(PRESETS.keys())
+
+    register_setting(
+        key="logging_enabled",
+        description="Enable or disable server event logging.",
+        value_type="bool",
+        default=False,
+        category="logging",
+        source="moderation_logs.ui",
+    )
+    register_setting(
+        key="logging_channel",
+        description="Text/announcement channel where server moderation/event logs are sent.",
+        value_type="channel_id",
+        default=None,
+        nullable=True,
+        channel_types=("text", "news"),
+        category="logging",
+        source="moderation_logs.ui",
+    )
+    register_setting(
+        key="logging_exclude_nite_stats",
+        description="Ignore automatic channel/server renames triggered by Nite's Server Stats feature when logging updates.",
+        value_type="bool",
+        default=True,
+        category="logging",
+        source="moderation_logs.ui",
+    )
+    register_setting(
+        key="logging_flags_bitfield",
+        description="Bitfield controlling which server events are logged.",
+        value_type="bitfield",
+        default=0,
+        format_hint=(
+            f"Pass {{'preset': '<name>'}} (presets: {preset_names}), "
+            "{'add': ['FLAG', ...], 'remove': ['FLAG', ...]}, "
+            "{'set': ['FLAG', ...]}, or ['FLAG', ...]. "
+            f"Valid flags: {valid_flag_names}"
+        ),
+        to_ai=_logging_flags_to_ai,
+        from_ai=_logging_flags_from_ai,
+        category="logging",
+        source="moderation_logs.ui",
+    )
+
+
+_register_logging_settings()
+

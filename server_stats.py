@@ -185,3 +185,152 @@ class ServerStats(commands.Cog):
 
 async def setup(bot):
     await bot.add_cog(ServerStats(bot))
+
+
+def _register_server_stats_settings():
+    try:
+        from core.settings_registry import SettingValidationError, register_setting
+    except ImportError:
+        return
+
+    placeholders_doc = (
+        "Placeholders: {members}, {online}, {channels}, {boost_level}, {boost_count} "
+        "(optional precision suffix like {members,raw} or {members,1})."
+    )
+
+    def _make_channel_template_handlers(setting_label: str):
+        def _to_ai(raw, ctx: dict):
+            if not isinstance(raw, dict):
+                return {}
+            guild = ctx.get("guild")
+            out = {}
+            for ch_id_str, tmpl in raw.items():
+                entry = {"template": tmpl}
+                if guild is not None and hasattr(guild, "get_channel"):
+                    try:
+                        ch = guild.get_channel(int(ch_id_str))
+                        if ch is not None:
+                            entry["channel"] = f"#{ch.name}"
+                    except (TypeError, ValueError):
+                        pass
+                out[str(ch_id_str)] = entry
+            return out
+
+        def _from_ai(ai_val, current_raw, ctx: dict):
+            if not isinstance(ai_val, dict):
+                raise SettingValidationError(
+                    f"Provide a dict of {{channel_id: template}} or {{'add': {{channel_id: template}}, 'remove': [channel_id]}} for {setting_label}."
+                )
+            base = dict(current_raw) if isinstance(current_raw, dict) else {}
+            if "add" in ai_val or "remove" in ai_val:
+                extra = set(ai_val.keys()) - {"add", "remove"}
+                if extra:
+                    raise SettingValidationError(
+                        f"Unknown patch keys {sorted(extra)}. Allowed: ['add', 'remove']."
+                    )
+                result = dict(base)
+                rem = ai_val.get("remove") or []
+                if not isinstance(rem, list):
+                    raise SettingValidationError("'remove' must be a list of channel ID strings.")
+                for ch_item in rem:
+                    cleaned = str(ch_item).strip()
+                    if cleaned.startswith("<#") and cleaned.endswith(">"):
+                        cleaned = cleaned[2:-1].strip()
+                    result.pop(cleaned, None)
+                to_add = ai_val.get("add") or {}
+                if not isinstance(to_add, dict):
+                    raise SettingValidationError("'add' must be a dict of {channel_id: template}.")
+            else:
+                result = {}
+                to_add = ai_val
+
+            guild = ctx.get("guild")
+            for raw_cid, tmpl in to_add.items():
+                cid_str = str(raw_cid).strip()
+                if cid_str.startswith("<#") and cid_str.endswith(">"):
+                    cid_str = cid_str[2:-1].strip()
+                if not cid_str.isdigit() or int(cid_str) <= 0:
+                    raise SettingValidationError(f"Invalid channel ID {raw_cid!r}.")
+                if guild is not None and hasattr(guild, "get_channel"):
+                    if guild.get_channel(int(cid_str)) is None:
+                        raise SettingValidationError(f"Channel ID {cid_str} does not exist in this server.")
+                if not isinstance(tmpl, str) or not tmpl.strip():
+                    raise SettingValidationError(f"Template for channel {cid_str} must be a non-empty string.")
+                if len(tmpl) > 100:
+                    raise SettingValidationError(f"Template for channel {cid_str} exceeds max length 100.")
+                result[cid_str] = tmpl
+
+            if len(result) > 20:
+                raise SettingValidationError(f"Too many channels ({len(result)}). Maximum is 20.")
+            return result
+
+        return _to_ai, _from_ai
+
+    sc_to_ai, sc_from_ai = _make_channel_template_handlers("server_stats.stat_channels")
+    co_to_ai, co_from_ai = _make_channel_template_handlers("server_stats.channel_overrides")
+
+    register_setting(
+        key="server_stats.enabled",
+        description="Enable or disable automatic Server Stats updates.",
+        value_type="bool",
+        default=False,
+        storage_path=("server_stats", "enabled"),
+        category="server_stats",
+        source="server_stats",
+    )
+    register_setting(
+        key="server_stats.server_name_template",
+        description="Template for automatically updating the server name. " + placeholders_doc,
+        value_type="str",
+        default="",
+        max_length=100,
+        storage_path=("server_stats", "server_name_template"),
+        category="server_stats",
+        source="server_stats",
+    )
+    register_setting(
+        key="server_stats.stats_category_name",
+        description="Name of the Discord category created to hold Server Stats channels.",
+        value_type="str",
+        default="SERVER STATS",
+        min_length=1,
+        max_length=100,
+        storage_path=("server_stats", "stats_category_name"),
+        category="server_stats",
+        source="server_stats",
+    )
+    register_setting(
+        key="server_stats.stat_channels",
+        description="Dedicated stat channels automatically renamed on a schedule. " + placeholders_doc,
+        value_type="dict",
+        default={},
+        max_items=20,
+        format_hint=(
+            "dict of {channel_id: template_str} (replaces all) OR "
+            "{'add': {channel_id: template_str}, 'remove': [channel_id]} (incremental); template max 100 chars"
+        ),
+        to_ai=sc_to_ai,
+        from_ai=sc_from_ai,
+        storage_path=("server_stats", "stat_channels"),
+        category="server_stats",
+        source="server_stats",
+    )
+    register_setting(
+        key="server_stats.channel_overrides",
+        description="Existing server channels whose names are overwritten with a live stats template. " + placeholders_doc,
+        value_type="dict",
+        default={},
+        max_items=20,
+        format_hint=(
+            "dict of {channel_id: template_str} (replaces all) OR "
+            "{'add': {channel_id: template_str}, 'remove': [channel_id]} (incremental); template max 100 chars"
+        ),
+        to_ai=co_to_ai,
+        from_ai=co_from_ai,
+        storage_path=("server_stats", "channel_overrides"),
+        category="server_stats",
+        source="server_stats",
+    )
+
+
+_register_server_stats_settings()

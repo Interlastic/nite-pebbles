@@ -1089,3 +1089,23 @@ class Moderation(commands.Cog):
 
 async def setup(bot):
     await bot.add_cog(Moderation(bot))
+
+
+def _register_moderation_settings():
+    try:
+        from core.settings_registry import register_setting
+    except ImportError:
+        return
+
+    register_setting(
+        key="moderation_dm_message",
+        description="Custom message appended to DMs sent to users on moderation actions (ban, kick, timeout).",
+        value_type="str",
+        default="",
+        max_length=500,
+        category="moderation",
+        source="moderation",
+    )
+
+
+_register_moderation_settings()
