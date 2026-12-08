@@ -573,3 +573,34 @@ SEARCH_LOCATIONS: Dict[str, SearchLocation] = {
         drop_item_id="ancient_fossil"
     ),
 }
+
+
+# ==============================================================================
+# 11. Top.gg Voting Perks & Hints
+# ==============================================================================
+
+VOTE_INSTANT_PEBBLES = 100
+VOTE_DAILY_PEBBLES_COOLDOWN = 86400        # 24 hours (1x per day cap)
+VOTE_EARN_MULTIPLIER = 10                  # 10x multiplier on earn commands
+VOTE_SHOP_DISCOUNT_RATE = 0.07             # 7% discount on shop items
+VOTE_SHOP_DISCOUNT_PERCENT = 7
+VOTE_BUFF_DURATION_SECONDS = 3600          # 1 hour temporary perks
+VOTE_ACTIVE_WINDOW_SECONDS = 43200         # 12 hours (Top.gg vote window)
+
+VOTE_HINT_CHANCE_NON_VOTER = 0.25          # 25% chance for non-voters
+VOTE_HINT_CHANCE_VOTER = 0.05              # 5% chance for active voters
+VOTE_HINT_COOLDOWN_NON_VOTER = 180         # 3 minutes between hints
+VOTE_HINT_COOLDOWN_VOTER = 900             # 15 minutes between hints
+
+BUFF_VOTE_EARN_MULT = "vote_earn_mult"
+BUFF_VOTE_SHOP_DISCOUNT = "vote_shop_discount"
+COOLDOWN_VOTE_DAILY_PEBBLES = "vote_daily_pebbles"
+COOLDOWN_VOTE_ACTIVE_WINDOW = "vote_active_window"
+
+
+def calculate_discounted_price(unit_price: int, discount_rate: float = VOTE_SHOP_DISCOUNT_RATE) -> int:
+    """Computes discounted shop unit price, returning at least 1 pebble when discounted."""
+    if discount_rate <= 0:
+        return unit_price
+    return max(1, int(round(unit_price * (1.0 - discount_rate))))
+

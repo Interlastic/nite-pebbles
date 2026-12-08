@@ -49,6 +49,12 @@ from pebble_utils import (
     get_cooldown_remaining,
     record_cooldown,
 )
+
+try:
+    from pebbles_voting import maybe_get_vote_hint
+except ImportError:
+    async def maybe_get_vote_hint(*args: Any, **kwargs: Any) -> Optional[str]:
+        return None
 from pebbles_ui import (
     EMOJI_BANK,
     EMOJI_NETWORTH,
@@ -256,6 +262,9 @@ class PebblesEconomy(commands.Cog, name="PebblesEconomy"):
             await click.response.send_modal(BankingModal("transfer"))
 
         rank = await pebbles_db.get_user_rank(target.id)
+        vote_hint = None
+        if target.id == interaction.user.id:
+            vote_hint = await maybe_get_vote_hint(interaction.user.id, lang=lang, bot=self.bot, context="balance")
 
         view = BalanceView(
             user=target,
@@ -269,6 +278,7 @@ class PebblesEconomy(commands.Cog, name="PebblesEconomy"):
             on_deposit=deposit_form,
             on_withdraw=withdraw_form,
             on_transfer=transfer_form,
+            vote_hint=vote_hint,
         )
 
         await interaction.response.send_message(view=view)

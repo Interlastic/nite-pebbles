@@ -38,6 +38,26 @@ from ui_templates import template
 
 from pebble_utils import make_loading_bar, get_or_create_pebbles_group
 
+try:
+    from pebbles_voting import get_shop_discount_rate, maybe_get_vote_hint, append_vote_hint
+except ImportError:
+    async def get_shop_discount_rate(user_id: int, db_inst: Any = None) -> float:
+        return 0.0
+
+    async def maybe_get_vote_hint(*args: Any, **kwargs: Any) -> Optional[str]:
+        return None
+
+    def append_vote_hint(footer: Optional[str], hint: Optional[str]) -> Optional[str]:
+        return footer
+
+try:
+    from pebbles_constants import calculate_discounted_price
+except ImportError:
+    def calculate_discounted_price(unit_price: int, discount_rate: float = 0.07) -> int:
+        if discount_rate <= 0:
+            return unit_price
+        return max(1, int(round(unit_price * (1.0 - discount_rate))))
+
 # Locales
 from locales import get_string, resolve_locale
 
@@ -926,6 +946,8 @@ class ShopView(ui.LayoutView):
         lang: str = "en",
         items_per_page: int = 4,
         timeout: float = 180.0,
+        discount_rate: float = 0.0,
+        vote_hint: Optional[str] = None,
     ):
         super().__init__(timeout=timeout)
         self.cog = cog
@@ -936,6 +958,8 @@ class ShopView(ui.LayoutView):
         self.category = category
         self.lang = lang
         self.items_per_page = max(1, items_per_page)
+        self.discount_rate = float(discount_rate or 0.0)
+        self.vote_hint = vote_hint
         self.current_page = 0
         self.total_pages = max(1, math.ceil(len(self.items) / self.items_per_page))
         self.selected_item_id = self.items[0]["id"] if self.items else None
@@ -957,8 +981,13 @@ class ShopView(ui.LayoutView):
 
         header_lines = [
             f"# {EMOJI_SHOP} {title} — {cat_display}",
-            f"{EMOJI_PEBBLE} **{wallet_str}:** {self.user_wallet:,} Pebbles\n",
+            f"{EMOJI_PEBBLE} **{wallet_str}:** {self.user_wallet:,} Pebbles",
         ]
+        if self.discount_rate > 0:
+            pct = int(round(self.discount_rate * 100))
+            banner = _loc("pebbles.vote.shop_discount_banner", self.lang, "{percent}% Top.gg voter discount active!", percent=pct)
+            header_lines.append(f"{EMOJI_STARS} **{banner}**")
+        header_lines.append("")
 
         if not page_items:
             empty_msg = _loc("pebbles.shop.empty", self.lang, "No items available in this category.")
@@ -970,10 +999,16 @@ class ShopView(ui.LayoutView):
                 desc = item["description"]
                 icon = item.get("icon", EMOJI_PEBBLE)
                 item_id = item["id"]
-                header_lines.append(f"{EMOJI_BULLET} {icon} **{name}** (`{item_id}`) — {EMOJI_PEBBLE} {price:,} Pebbles\n-# {desc}")
+                if self.discount_rate > 0:
+                    eff_price = calculate_discounted_price(price, self.discount_rate)
+                    price_str = f"~~{price:,}~~ **{eff_price:,}** Pebbles"
+                else:
+                    price_str = f"{price:,} Pebbles"
+                header_lines.append(f"{EMOJI_BULLET} {icon} **{name}** (`{item_id}`) — {EMOJI_PEBBLE} {price_str}\n-# {desc}")
 
         footer_hint = _loc("pebbles.shop.footer_hint", self.lang, "Select an item below to buy or inspect")
         footer_text = _loc("pebbles.shop.page_footer", self.lang, "Page {page}/{total} • {hint}", page=self.current_page + 1, total=self.total_pages, hint=footer_hint)
+        footer_text = append_vote_hint(footer_text, self.vote_hint) or footer_text
 
         container = ui.Container(
             ui.TextDisplay(content="\n".join(header_lines)),
@@ -990,12 +1025,13 @@ class ShopView(ui.LayoutView):
                 i_id = item["id"]
                 name = item["name"]
                 price = item["buy_price"]
+                eff_price = calculate_discounted_price(price, self.discount_rate) if self.discount_rate > 0 else price
                 is_selected = (i_id == self.selected_item_id)
                 options.append(
                     discord.SelectOption(
                         label=name[:100],
                         value=i_id,
-                        description=f"{price:,} Pebbles — {item.get('category', 'item').capitalize()}"[:100],
+                        description=f"{eff_price:,} Pebbles — {item.get('category', 'item').capitalize()}"[:100],
                         default=is_selected,
                     )
                 )
@@ -1251,7 +1287,13 @@ class InventoryView(ui.LayoutView):
             for b_name, b_val in self.active_buffs.items():
                 exp = b_val if isinstance(b_val, (int, float)) else b_val.get("expires_at", 0)
                 if exp > now_ts:
-                    header_lines.append(_loc("pebbles.inventory.buff_expires", self.lang, "{clock} **{name}:** Expires <t:{exp}:R>", clock=EMOJI_CLOCK, name=b_name.replace("_", " ").title(), exp=int(exp)))
+                    if b_name == "vote_earn_mult":
+                        disp_name = _loc("pebbles.vote.buff_earn_mult_name", self.lang, "10x Vote Earn Multiplier")
+                    elif b_name == "vote_shop_discount":
+                        disp_name = _loc("pebbles.vote.buff_shop_discount_name", self.lang, "7% Vote Shop Discount")
+                    else:
+                        disp_name = b_name.replace("_", " ").title()
+                    header_lines.append(_loc("pebbles.inventory.buff_expires", self.lang, "{clock} **{name}:** Expires <t:{exp}:R>", clock=EMOJI_CLOCK, name=disp_name, exp=int(exp)))
 
         content_str = "\n".join(header_lines)
         avatar_url = getattr(getattr(self.target_user, "display_avatar", None), "url", None)
@@ -1432,7 +1474,13 @@ class ProfileView(ui.LayoutView):
         for b_name, b_val in self.active_buffs.items():
             exp = b_val if isinstance(b_val, (int, float)) else b_val.get("expires_at", 0)
             if exp > now_ts:
-                buff_parts.append(f"{b_name.replace('_', ' ').title()} (<t:{int(exp)}:R>)")
+                if b_name == "vote_earn_mult":
+                    disp_name = _loc("pebbles.vote.buff_earn_mult_name", self.lang, "10x Vote Earn Multiplier")
+                elif b_name == "vote_shop_discount":
+                    disp_name = _loc("pebbles.vote.buff_shop_discount_name", self.lang, "7% Vote Shop Discount")
+                else:
+                    disp_name = b_name.replace("_", " ").title()
+                buff_parts.append(f"{disp_name} (<t:{int(exp)}:R>)")
         buffs_str = " • ".join(buff_parts) if buff_parts else _loc("pebbles.profile.buffs_none", self.lang, "None")
 
         # Dossier content
@@ -1688,6 +1736,8 @@ class PebblesShopCog(commands.Cog, name="PebblesShop"):
         # Get user wallet
         acc = await get_user_account_data(interaction.user.id)
         wallet = acc["wallet"]
+        discount_rate = await get_shop_discount_rate(interaction.user.id)
+        vote_hint = await maybe_get_vote_hint(interaction.user.id, lang=lang, bot=self.bot, context="shop")
 
         view = ShopView(
             cog=self,
@@ -1696,6 +1746,8 @@ class PebblesShopCog(commands.Cog, name="PebblesShop"):
             user_wallet=wallet,
             category=cat,
             lang=lang,
+            discount_rate=discount_rate,
+            vote_hint=vote_hint,
         )
         await interaction.response.send_message(view=view)
         view.message = await interaction.original_response()
@@ -1729,8 +1781,11 @@ class PebblesShopCog(commands.Cog, name="PebblesShop"):
             return
 
         resolved_id = it["id"]
-        unit_price = it["buy_price"]
+        base_unit_price = it["buy_price"]
+        discount_rate = await get_shop_discount_rate(interaction.user.id)
+        unit_price = calculate_discounted_price(base_unit_price, discount_rate) if discount_rate > 0 else base_unit_price
         total_cost = unit_price * quantity
+        savings = (base_unit_price * quantity) - total_cost
 
         # Check straw upgrade limit
         if resolved_id == "straw":
@@ -1782,7 +1837,12 @@ class PebblesShopCog(commands.Cog, name="PebblesShop"):
             cost=total_cost,
             wallet=new_wallet
         )
+        if savings > 0:
+            pct = int(round(discount_rate * 100))
+            msg += "\n" + _loc("pebbles.vote.shop_discount_applied", lang, "Top.gg voter discount (-{percent}%): saved **{saved:,} pebbles**!", percent=pct, saved=savings)
         footer = _loc("pebbles.shop.buy_footer", lang, "View your backpack with `/pebbles shop inventory` or use with `/pebbles shop use {id}`", id=resolved_id)
+        vote_hint = await maybe_get_vote_hint(interaction.user.id, lang=lang, bot=self.bot, context="buy")
+        footer = append_vote_hint(footer, vote_hint)
         succ_view = template.success(title=title, message=msg, footer=footer)
 
         if interaction.response.is_done():

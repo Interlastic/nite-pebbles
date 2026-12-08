@@ -1866,6 +1866,20 @@
       "all_success": "Wypłacono wszystkie zgromadzone kamyki (**{amount:,} kamyków**) ze skarbca bankowego.\nStan portfela: **{wallet:,} kamyków**",
       "success": "Wypłacono **{amount:,} kamyków** ze skarbca bankowego.\nStan portfela: **{wallet:,} kamyków**",
       "title": "Wypłacono Kamyki"
+    },
+    "vote": {
+      "earn_boost_applied": "<:cobo:1493663694289371360> **Bonus za głos Top.gg:** Zastosowano mnożnik {multiplier}x!",
+      "shop_discount_banner": "Aktywna zniżka {percent}% za głos na Top.gg!",
+      "shop_discount_applied": "<:cobo:1493663694289371360> Zniżka za głos Top.gg (-{percent}%): zaoszczędzono **{saved:,} kamyków**!",
+      "buff_earn_mult_name": "Mnożnik zarobków 10x za głos",
+      "buff_shop_discount_name": "Zniżka w sklepie 7% za głos",
+      "hints_non_voter": [
+        "Wskazówka: [Zagłosuj na Nite na Top.gg]({url}), aby otrzymać **{pebbles} kamyków od razu** (1x/dzień), tymczasowy **mnożnik {multiplier}x** i **{discount}% zniżki** w sklepie!",
+        "Chcesz {multiplier}x kamyków za zarobki i {discount}% zniżki w sklepie? [Zagłosuj na Top.gg]({url}) — plus {pebbles} kamyków raz dziennie!",
+        "Zwiększ zapasy: [Głosowanie na Nite]({url}) daje {pebbles} dziennych kamyków, tymczasowe zarobki {multiplier}x i {discount}% taniej w sklepie."
+      ],
+      "hint_voter_active": "Twoje bonusy za głos na Top.gg są aktywne ({multiplier}x zarobki i {discount}% zniżki) — dzięki za wsparcie Nite!",
+      "hint_voter_thanks": "Dzięki za głos na Nite! Twoje 12-godzinne okno głosu jest aktywne — [zagłosuj ponownie na Top.gg]({url}), gdy się odnowi."
     }
   },
   "tickets": {

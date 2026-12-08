@@ -1866,6 +1866,20 @@
         "site_station": "Abandoned Station route",
         "site_glacier": "Crystal Glacier route"
       }
+    },
+    "vote": {
+      "earn_boost_applied": "<:cobo:1493663694289371360> **Top.gg Voter Boost:** {multiplier}x earnings applied!",
+      "shop_discount_banner": "{percent}% Top.gg voter discount active!",
+      "shop_discount_applied": "<:cobo:1493663694289371360> Top.gg voter discount (-{percent}%): saved **{saved:,} pebbles**!",
+      "buff_earn_mult_name": "10x Vote Earn Multiplier",
+      "buff_shop_discount_name": "7% Vote Shop Discount",
+      "hints_non_voter": [
+        "Tip: [Vote for Nite on Top.gg]({url}) for **{pebbles} instant pebbles** (1x/day), a temporary **{multiplier}x earn multiplier**, and **{discount}% off** the shop!",
+        "Want {multiplier}x pebbles on earn commands & {discount}% shop savings? [Vote on Top.gg]({url}) — plus grab {pebbles} pebbles once a day!",
+        "Boost your stash: [Voting for Nite]({url}) gives {pebbles} daily pebbles, temporary {multiplier}x earn rewards, and {discount}% off shop items."
+      ],
+      "hint_voter_active": "Your Top.gg voter perks are active ({multiplier}x earn & {discount}% shop discount) — thanks for supporting Nite!",
+      "hint_voter_thanks": "Thanks for voting for Nite! Your 12h vote window is active — [vote again on Top.gg]({url}) once it refreshes for more perks."
     }
   },
   "economy": {

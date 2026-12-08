@@ -1598,6 +1598,44 @@ class PebblesDBManager:
                 """, user_id, buff_type)
                 return bool(exp and exp > now_utc)
 
+    async def set_active_buff(
+        self,
+        user_id: int,
+        buff_type: str,
+        duration_sec: int,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> datetime.datetime:
+        """Sets or refreshes an active buff with expiration duration_sec from now."""
+        await self.ensure_tables()
+        expires_at = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=duration_sec)
+        meta_json = json.dumps(metadata or {})
+        async with self.acquire() as conn:
+            await conn.execute("""
+                INSERT INTO pebbles_active_buffs (user_id, buff_type, expires_at, metadata)
+                VALUES ($1, $2, $3, $4)
+                ON CONFLICT (user_id, buff_type) DO UPDATE
+                SET expires_at = $3, metadata = $4
+            """, user_id, buff_type, expires_at, meta_json)
+        return expires_at
+
+    async def get_active_buff_expiry(
+        self,
+        user_id: int,
+        buff_type: str,
+    ) -> Optional[datetime.datetime]:
+        """Returns the UTC expiration datetime if the user has an unexpired buff, else None."""
+        await self.ensure_tables()
+        now_utc = datetime.datetime.now(datetime.timezone.utc)
+        async with self.acquire() as conn:
+            row = await conn.fetchrow("""
+                SELECT expires_at FROM pebbles_active_buffs
+                WHERE user_id = $1 AND buff_type = $2
+            """, user_id, buff_type)
+            if not row:
+                return None
+            exp = _parse_datetime(row["expires_at"])
+            return exp if (exp and exp > now_utc) else None
+
     async def get_marriage_record(self, user_id: int) -> Dict[str, Any]:
         """Reads unified marriage/account/inventory state from pebbles_db tables."""
         acc = await self.get_account(user_id)
