@@ -9,49 +9,54 @@
     "min_coins": "Du musst mindestens 1 Münze werfen!",
     "max_coins": "Maximal 20 Münzen auf einmal!",
     "dice_min_sides": "Ein Würfel muss mindestens 2 Seiten haben!",
-    "not_challenger_decline": "Nur der herausgeforderte Spieler kann ablehnen!"
+    "not_challenger_decline": "Nur der herausgeforderte Spieler kann ablehnen!",
+    "command_disabled": "Dieser Befehl ist auf diesem Server derzeit deaktiviert.",
+    "missing_permission": "Du besitzt nicht die erforderlichen Berechtigungen zum Ausführen dieses Befehls.",
+    "not_button_owner": "Diese Schaltfläche ist nicht für deine Interaktion vorgesehen."
   },
   "ui": {
     "buttons": {
       "accept_challenge": "Herausforderung annehmen",
       "decline": "Ablehnen",
-      "rock": "🪨 Stein",
-      "paper": "📄 Papier",
+      "rock": "<:niteleft:1450433564444327946> Stein",
+      "paper": "📜 Papier",
       "scissors": "✂️ Schere",
-      "play_again": "🔄 Nochmal spielen",
-      "joke_image": "🖼️ Bild",
-      "joke_another": "🔄 Noch einer"
+      "play_again": "✨ Nochmal spielen",
+      "joke_image": "✨ Bild",
+      "joke_another": "✨ Noch einer"
     },
     "status": {
       "waiting_opponent": "Du hast **{choice}** gewählt! Warte auf Gegner...",
       "challenge_declined": "{user} hat die Herausforderung abgelehnt.",
-      "choose_move": "Wähle deinen Zug!"
+      "choose_move": "Wähle deinen Zug!",
+      "not_button_owner_general": "Diese Interaktionskomponente wurde von einem anderen Benutzer aufgerufen.",
+      "error_title": "Fehler"
     }
   },
   "games": {
     "rps": {
       "challenge_title": "⚔️ **Schere-Stein-Papier Herausforderung!**",
       "challenge_message": "{challenger} fordert {opponent} zu Schere-Stein-Papier heraus!\\n\\n{opponent_name}, nimmst du an?",
-      "battle_title": "⚔️ **Schere-Stein-Papier Kampf!**",
+      "battle_title": "⚔️ **Schere-Stein-Papier Duell!**",
       "battle_message": "{challenger} gegen {opponent}\\n\\nBeide Spieler: wählt euren Zug!",
-      "results_title": "⚔️ **Schere-Stein-Papier Kampfergebnisse!**",
+      "results_title": "⚔️ **Duell-Ergebnis!**",
       "chose": "{user} hat **{choice}** gewählt",
-      "tie": "🤝 **Unentschieden!**",
-      "winner": "🎉 **{user} gewinnt!**",
-      "you_win": "Du gewinnst! 🎉",
-      "bot_wins": "Ich gewinne! 😈",
+      "tie": "✨ **Unentschieden!**",
+      "winner": "🏆 **{user} gewinnt!**",
+      "you_win": "Du gewinnst! 🏆",
+      "bot_wins": "Ich gewinne! <:niteleft:1450433564444327946>",
       "your_choice": "Du hast **{choice}** gewählt. Ich habe **{bot_choice}** gewählt.\\n{result}"
     },
     "coinflip": {
       "heads": "Kopf",
       "tails": "Zahl",
-      "results": "🪙 **Ergebnisse:** {results}\\n**Zusammenfassung:** {heads} Kopf, {tails} Zahl"
+      "results": "<:pebble:1568716663799676948> **Ergebnisse:** {results}\\n**Zusammenfassung:** {heads} Kopf, {tails} Zahl"
     },
     "dice": {
       "result": "🎲 Du hast eine **{result}** gewürfelt (1-{sides})!"
     },
     "eightball": {
-      "format": "🎱 **Frage:** {question}\\n**Antwort:** {answer}",
+      "format": "✨ **Frage:** {question}\\n**Antwort:** {answer}",
       "responses": [
         "Es ist sicher.",
         "Es ist definitiv so.",
@@ -78,36 +83,37 @@
     "joke": {
       "no_jokes_voted": "Es wurde noch nicht über Witze abgestimmt! Sei der Erste!",
       "leaderboard_title": "🏆 Bestbewertete Witze weltweit",
-      "leaderboard_footer": "Insgesamt weltweit abgegebene Stimmen: {total}"
+      "leaderboard_footer": "Insgesamt weltweit abgegebene Stimmen: {total}",
+      "no_rps_games": "Bisher wurden noch keine Schere-Stein-Papier-Spiele aufgezeichnet."
     },
     "rps_leaderboard": {
       "title": "🏆 Schere-Stein-Papier Rangliste - {server}",
       "server_only": "Dieser Befehl funktioniert nur auf Servern!"
     },
     "guess": {
-      "title": "🔢 Zahlenraten",
+      "title": "<:cl:1481722597312958485> Zahlenraten",
       "start_message": "Ich habe mir eine geheime Zahl zwischen 1 und {max} ausgedacht. Kannst du sie erraten?\\nDu hast **{attempts}** Versuche.",
       "button_label": "Tipp abgeben",
       "modal_title": "Tipp abgeben",
       "modal_input_label": "Gib deinen Tipp ein (1-{max})",
       "invalid_input": "Ungültige Eingabe! Bitte gib eine Zahl zwischen 1 und {max} ein.",
-      "win_title": "🎉 Du hast gewonnen!",
+      "win_title": "🏆 Du hast gewonnen!",
       "win_message": "Herzlichen Glückwunsch! Du hast die Zahl **{number}** in **{attempts}** Versuchen erraten!",
       "lose_title": "Spiel vorbei",
       "lose_message": "Du hast keine Versuche mehr! Die geheime Zahl war **{number}**.",
-      "higher": "Die geheime Zahl ist **höher** 📈",
-      "lower": "Die geheime Zahl ist **niedriger** 📉",
+      "higher": "Die geheime Zahl ist **höher** <:cobo:1493663694289371360>",
+      "lower": "Die geheime Zahl ist **niedriger** ✂️",
       "progress_message": "Dein Tipp: **{guess}**\\n{hint}\\n\\nVerbleibende Versuche: **{attempts}**"
     }
   },
   "fun": {
     "ship": {
-      "title": "💗 **Beziehungs-Rechner** 💗",
+      "title": "❤️ **Beziehungs-Rechner** ❤️",
       "compatibility": "Kompatibilität: **{percentage}%** {emoji}"
     },
     "choose": {
       "no_options": "Bitte gib einige Optionen an!",
-      "response": "🤔 Ich wähle... **{choice}**!"
+      "response": "<:niteleft:1450433564444327946> Ich wähle... **{choice}**!"
     }
   },
   "moderation": {
@@ -218,7 +224,7 @@
       "old_avatar": "Alter Avatar",
       "new_avatar": "Neuer Avatar",
       "gallery_comparison": "Links: Alt, Rechts: Neu",
-      "warning_literally_everything": "⚠️ **Warnung**: Diese Stufe gibt rohe Ereignisdaten zurück und ist nicht vollständig lokalisiert.",
+      "warning_literally_everything": "<:wn:1520360511039082537> **Warnung**: Diese Stufe gibt rohe Ereignisdaten zurück und ist nicht vollständig lokalisiert.",
       "cat_core": "Nachrichten & Mitglieder Kern",
       "cat_structure": "Server & Kanal Struktur",
       "cat_content": "Inhalt & Ereignisse",
@@ -440,7 +446,8 @@
         "stage_create": "Stage-Instanz erstellt: **{topic}** in {channel}",
         "stage_update": "Stage-Thema geändert: **{before}** -> **{after}**",
         "stage_delete": "Stage-Instanz gelöscht in {channel}"
-      }
+      },
+      "": "Moderations-Protokollierung"
     }
   },
   "server_stats": {
@@ -473,8 +480,8 @@
       "add_channel": "Kanal hinzufügen",
       "edit": "Bearbeiten",
       "remove": "Entfernen",
-      "prev_page": "◀",
-      "next_page": "▶",
+      "prev_page": "<",
+      "next_page": ">",
       "track_existing": "Vorhandenen Kanal verfolgen",
       "create_new": "Neuen Statistik-Kanal erstellen",
       "confirm_remove": "Ja, entfernen",
@@ -558,18 +565,18 @@
   },
   "leveling": {
     "rank": {
-      "title": "📊 {user}s Rang",
+      "title": "<:cb:1494012289601503324> {user}s Rang",
       "body": "**Level:** {level}\n**Rang:** #{rank}\n**Gesamt-XP:** {total_xp}\n**Fortschritt:** {current} / {needed} XP\n{progress}\n**Nachrichten:** {messages}"
     },
     "leaderboard": {
       "title": "🏆 Rangliste",
       "empty": "Noch keine XP-Daten — Chatte, um XP zu verdienen!",
-      "prev": "◀ Zurück",
-      "next": "Weiter ▶"
+      "prev": "Zurück",
+      "next": "Weiter"
     },
     "level_up": {
       "title": "Level Up!",
-      "message": "🎉 {user} hat gerade **Level {level}** erreicht!"
+      "message": "✨ {user} hat gerade **Level {level}** erreicht!"
     },
     "give_xp": {
       "title": "XP vergeben",
@@ -592,14 +599,14 @@
       "no_perm_title": "Keine Berechtigung"
     },
     "settings": {
-      "title": "⚙️ Leveling-Einstellungen",
-      "enabled_yes": "✅ Aktiviert",
-      "enabled_no": "❌ Deaktiviert",
+      "title": "<:cb:1494012289601503324> Leveling-Einstellungen",
+      "enabled_yes": "<:ch:1481722599590334565> Aktiviert",
+      "enabled_no": "<:cr:1481722596327297177> Deaktiviert",
       "toggle_enable": "Leveling aktivieren",
       "toggle_disable": "Leveling deaktivieren",
       "overview_desc": "**Status:** {enabled}\n**XP-Bereich:** {xp_min}–{xp_max} pro Nachricht\n**Abkühlzeit:** {cooldown}s\n**Formel:** `{formula}`\n\n**Benötigte XP (Level 1→5):** {sample_xp}",
-      "nav_prev": "◀ Zurück",
-      "nav_next": "Weiter ▶",
+      "nav_prev": "Zurück",
+      "nav_next": "Weiter",
       "page_overview": "Übersicht",
       "page_xp": "XP-Konfiguration",
       "page_channels": "Kanäle",
@@ -607,17 +614,17 @@
       "page_level_roles": "Level-Rollen",
       "page_announcements": "Ankündigungen",
       "page_formula": "Formel",
-      "xp_title": "⚡ XP-Konfiguration",
+      "xp_title": "<:cobo:1493663694289371360> XP-Konfiguration",
       "xp_desc": "**Min. XP pro Nachricht:** {xp_min}\n**Max. XP pro Nachricht:** {xp_max}\n**Abkühlzeit:** {cooldown} Sekunden\n**Mindest-Nachrichtenlänge:** {min_length} Zeichen",
       "xp_edit_btn": "XP-Einstellungen bearbeiten",
-      "channels_title": "📋 Kanalfilter",
+      "channels_title": "<:cb:1494012289601503324> Kanalfilter",
       "channels_desc": "**Modus:** {mode}\n\n**Kanäle:**\n{channels}",
       "channel_mode_blacklist": "Blacklist (XP überall außer gelisteten Kanälen)",
       "channel_mode_whitelist": "Whitelist (XP nur in gelisteten Kanälen)",
       "channel_mode_toggle": "Modus: {mode}",
       "channel_edit_btn": "Kanalliste bearbeiten",
       "channel_list_empty": "*Keine — alle Kanäle gelten*",
-      "roles_title": "🎭 Rolleneinstellungen",
+      "roles_title": "<:hub:1495443239237324922> Rolleneinstellungen",
       "roles_desc": "**Ignorierte Rollen** (kein XP-Gewinn):\n{ignored}\n\n**XP-Multiplikatoren:**\n{multipliers}",
       "roles_edit_ignored": "Ignorierte Rollen bearbeiten",
       "roles_edit_mult": "Multiplikatoren bearbeiten",
@@ -626,7 +633,7 @@
       "level_roles_desc": "Rollen, die automatisch vergeben werden, wenn ein Nutzer ein Level erreicht:\n{roles}",
       "level_roles_edit": "Level-Rollen bearbeiten",
       "level_roles_empty": "*Keine konfiguriert*",
-      "announce_title": "📢 Ankündigungen",
+      "announce_title": "🚨 Ankündigungen",
       "announce_desc": "**Level-Up-Ankündigungsmodus:** {mode}",
       "announce_mode_disabled": "Deaktiviert",
       "announce_mode_current": "Aktueller Kanal",
@@ -634,7 +641,7 @@
       "announce_mode_dm": "Nutzer per DM benachrichtigen",
       "announce_cycle_btn": "Modus: {mode} (klicken zum Wechseln)",
       "announce_channel_btn": "Kanal festlegen",
-      "formula_title": "📐 Level-Kurven-Formel",
+      "formula_title": "<:cobo:1493663694289371360> Level-Kurven-Formel",
       "formula_desc": "**Aktuelle Formel:** `{formula}`\n\nVerwende `level` als Variable. Das Ergebnis ist die XP, die benötigt wird, um von einem Level zum nächsten aufzusteigen.\n\n**Benötigte XP pro Level:**\n{curve}",
       "formula_edit_btn": "Formel bearbeiten",
       "formula_reset_btn": "Auf Standard zurücksetzen"
@@ -664,7 +671,7 @@
       "formula_title": "Level-Formel bearbeiten",
       "formula_label": "Formel (max. 50 Zeichen, 'level' als Variable)",
       "formula_placeholder": "z.B. 100 * level ** 1.5",
-      "formula_fallback_warning": "⚠️ Deine Formel konnte nicht validiert werden — sie fällt auf die Standardkurve zurück (`100 * level ** 1.5`). Überprüfe, ob du nur `level` als Variable und Standard-Rechenoperatoren verwendest."
+      "formula_fallback_warning": "<:wn:1520360511039082537> Deine Formel konnte nicht validiert werden — sie fällt auf die Standardkurve zurück (`100 * level ** 1.5`). Überprüfe, ob du nur `level` als Variable und Standard-Rechenoperatoren verwendest."
     }
   },
   "serverinfo": {
@@ -1006,6 +1013,1286 @@
         "manage_guild": "Server verwalten",
         "moderate_members": "Mitglieder moderieren",
         "ban_members": "Mitglieder bannen"
+      }
+    }
+  },
+  "pebbles": {
+    "balance": {
+      "title": "Kieselguthaben",
+      "card": "**Geldbörse:** {wallet:,} Kiesel\n**Banktresor:** {bank:,} / {capacity:,} Kiesel\n**Gesamtvermögen:** {networth:,} Kiesel\n\n{partner_info}",
+      "partner_married": "💍 **Nest-Partner:** {partner} (Aktiver Tagesbonus: +{bonus}%)",
+      "partner_single": "<:niteleft:1450433564444327946> **Nest-Status:** Alleinstehend (Finde einen Partner für tägliche Boni!)",
+      "btn_deposit_all": "Alles einzahlen",
+      "btn_withdraw_all": "Alles abheben",
+      "wallet_label": "Kiesel-Beutel",
+      "bank_label": "Nest-Tresor",
+      "networth_label": "Gesamtvermögen",
+      "rank_footer": "Rang #{rank} in der Kolonie",
+      "deposit_prompt": "Betrag zum Einzahlen eingeben:",
+      "withdraw_prompt": "Betrag zum Abheben eingeben:",
+      "transfer_prompt": "Empfänger und Betrag eingeben:",
+      "modal_amount_bank_ph": "Betrag eingeben (oder leer lassen für Max)...",
+      "modal_amount_label": "Menge an Kieseln",
+      "modal_amount_transfer_ph": "Zu überweisenden Betrag eingeben...",
+      "modal_error_desc": "Bitte gib eine gültige positive Anzahl an Kieseln ein.",
+      "modal_error_title": "Ungültige Eingabe",
+      "modal_recipient_label": "Empfänger Benutzer-ID oder @Erwähnung",
+      "modal_transfer_invalid": "Bitte gib eine gültige Discord-Benutzer-ID oder @Erwähnung für den Empfänger ein."
+    },
+    "deposit": {
+      "title": "Kiesel eingezahlt",
+      "success": "Du hast **{amount:,} Kiesel** sicher in deinen Banktresor gebracht.\nTresorguthaben: **{bank:,} / {capacity:,} Kiesel**",
+      "all_success": "Du hast all deine losen Kiesel (**{amount:,} Kiesel**) in deinen Banktresor eingezahlt.\nTresorguthaben: **{bank:,} / {capacity:,} Kiesel**"
+    },
+    "withdraw": {
+      "title": "Kiesel abgehoben",
+      "success": "Du hast **{amount:,} Kiesel** aus deinem Banktresor abgehoben.\nGeldbörse: **{wallet:,} Kiesel**",
+      "all_success": "Du hast alle gelagerten Kiesel (**{amount:,} Kiesel**) aus deinem Banktresor abgehoben.\nGeldbörse: **{wallet:,} Kiesel**"
+    },
+    "pay": {
+      "title": "Kiesel übertragen",
+      "success": "Du hast **{amount:,} glänzende Kiesel** an **{target}** überreicht."
+    },
+    "daily": {
+      "title": "Tägliche Kieselbelohnung",
+      "claimed": "Du hast deine Tagesbelohnung von **{amount:,} Kieseln** abgeholt!\\n\\n🔥 **Serie:** {streak} Tage (+{streak_bonus:,} Bonus)\\n{partner_bonus}\\nKomm morgen wieder, um deine Serie aufrechtzuerhalten!",
+      "partner_bonus_line": "<:niteleft:1450433564444327946> **Nest-Bonus:** +{bonus:,} Kiesel von deinem Partner {partner}!",
+      "cooldown": "Du hast deine Kiesel für heute bereits abgeholt!\nDeine nächste Lieferung ist bereit in **{time_left}**.",
+      "milestone": "Meilenstein-Kiste freigeschaltet!",
+      "footer": "Nächste Tagesbelohnung verfügbar {time} • Halte deine Serie aufrecht!",
+      "glacial_ice_saved": "{emoji} **Gletschereis-Schild:** Deine tägliche Serie wurde gerettet!"
+    },
+    "work": {
+      "title": "Arbeitsschicht beendet",
+      "shift_done": "{flavor}\nDu hast **{earned:,} Kiesel** für deine fleißige Arbeit erhalten!",
+      "cooldown": "Deine Flügelchen brauchen eine Pause! Du kannst in **{time_left}** wieder arbeiten.",
+      "flavor_texts": [
+        "Du hast den Vormittag damit verbracht, raue Strandkiesel auf Hochglanz zu polieren.",
+        "Du hast eine wunderschöne Eisskulptur auf dem Dorfplatz gemeißelt.",
+        "Du bist ins eiskalte Wasser getaucht und hast einen Korb voller frischem Krill gefangen.",
+        "Du hast geholfen, festen Schnee für ein neues Gemeinschafts-Iglu zu schichten.",
+        "Du hast eilige Schlittenpost durch einen tosenden Schneesturm transportiert.",
+        "Du hast eine verirrte Kükengruppe sicher über den rutschigen Gletscher geführt.",
+        "Du hast die Trockengestelle am Hafen inspiziert und den Tagesfang sortiert.",
+        "Du hast auf dem hohen Eisberg Wache gehalten und nach hungrigen Schwertwalen Ausschau gehalten.",
+        "Du hast den Hafenleuchtturm kurz vor der Rückkehr der Fischereiflotte repariert.",
+        "Du hast geheimnisvolle Eisproben für die Forschenden katalogisiert.",
+        "Du hast einen Rettungsschlitten beladen und Decken zum Außenposten gebracht.",
+        "Du hast einer Schlange hungriger Küken warme Fischsuppe serviert."
+      ],
+      "challenge_title": "Antarktische Arbeitsschicht",
+      "challenge_desc": "Löse die Pinguin-Aufgabe, um deinen Schichtlohn zu verdienen!",
+      "promoted": "Befördert zu **{career}**!",
+      "blunder": "Schicht-Missgeschick! Du hast verringerten Lohn erhalten.",
+      "footer": "Beruf: {career} • Ruh deine Flossen aus und versuche es in 1 Std. erneut",
+      "krill_bonus": "\nBonuslohn gutgeschrieben!",
+      "situations": {
+        "cold_cargo": {
+          "prompt": "Die Fischlieferung kommt bei Tauwetter an. Wie bleibt sie frisch?",
+          "options": [
+            "Ins Kühlhaus bringen",
+            "Neben die Heizung stellen",
+            "In der Sonne auspacken"
+          ]
+        },
+        "lost_chick": {
+          "prompt": "Ein verlorenes Küken trägt eine blaue Kindergartenmarke. Wohin bringst du es?",
+          "options": [
+            "Zum blauen Kindergarten",
+            "Zum roten Fischmarkt",
+            "Zum grünen Postdepot"
+          ]
+        },
+        "cracked_bridge": {
+          "prompt": "Dein beladener Schlitten erreicht eine Brücke mit frischen Rissen. Was ist sicher?",
+          "options": [
+            "Die markierte Umleitung nehmen",
+            "Schnell über die Risse fahren",
+            "Zuerst mehr Fracht aufladen"
+          ]
+        },
+        "radio_call": {
+          "prompt": "Die Zentrale meldet: Medizin zu Station DREI, nicht Station ZWEI. Wähle das Ziel.",
+          "options": [
+            "Station 3",
+            "Station 2",
+            "Station 1"
+          ]
+        },
+        "nest_repair": {
+          "prompt": "Ein Nest braucht eine weiche, trockene Auskleidung. Was bringst du?",
+          "options": [
+            "Trockenes Neststroh",
+            "Scharfe Eissplitter",
+            "Triefend nassen Seetang"
+          ]
+        },
+        "whiteout": {
+          "prompt": "Ein Schneesturm verdeckt den Weg. Neben euch steht eine markierte Notunterkunft. Was nun?",
+          "options": [
+            "Schutz suchen und Zentrale rufen",
+            "Aufteilen und vorauslaufen",
+            "Einer unmarkierten Spalte folgen"
+          ]
+        },
+        "fish_queue": {
+          "prompt": "Der Markt verkauft nach Eingangsreihenfolge. Welche Kiste kommt zuerst?",
+          "options": [
+            "Die älteste noch frische Kiste",
+            "Die neueste frische Kiste",
+            "Die größte Kiste"
+          ]
+        },
+        "sled_balance": {
+          "prompt": "Ein Schlitten kippt nach links, weil dort alle Kisten liegen. Was hilft?",
+          "options": [
+            "Die Kisten gleichmäßig verteilen",
+            "Links weitere Kisten stapeln",
+            "Die rechte Kufe entfernen"
+          ]
+        },
+        "lighthouse": {
+          "prompt": "Im Hafen bedeutet GRÜN offen und ROT geschlossen. Der Hafen ist geschlossen. Welches Licht?",
+          "options": [
+            "Rotes Licht",
+            "Grünes Licht",
+            "Beide Lichter aus"
+          ]
+        },
+        "geode_sorting": {
+          "prompt": "Das Museum möchte Fossilien statt Edelsteine. Was gehört in die Lieferung?",
+          "options": [
+            "Ein versteinerter Pinguinabdruck",
+            "Ein ungeschliffener Diamant",
+            "Eine funkelnde Eisgeode"
+          ]
+        },
+        "soup_kitchen": {
+          "prompt": "Sechs Pinguine brauchen je zwei Fischportionen. Wie viele bereitest du vor?",
+          "options": [
+            "12 Portionen",
+            "8 Portionen",
+            "3 Portionen"
+          ]
+        },
+        "research_samples": {
+          "prompt": "Eine Forscherin braucht eine Probe mit Fundort. Was notierst du?",
+          "options": [
+            "Den genauen Fundort",
+            "Dein liebstes Fischrezept",
+            "Die Farbe des Schlittens"
+          ]
+        }
+      },
+      "challenge_footer": "Schichtarbeiter: {worker} • {seconds}s zum Antworten",
+      "blunder_footer": "Beruf: {career} • Schicht-Missgeschick! Ruh dich aus und versuche es in 1 Std. erneut",
+      "krill_buff_active": "{emoji} **Krill-Snack-Buff:** +25% Bonuslohn aktiviert!",
+      "success_footer": "Beruf: {career} ({shifts} Schichten) • Ruh deine Flossen aus und versuche es in 1 Std. erneut"
+    },
+    "scavenge": {
+      "title": "Kieselsuche am Ufer",
+      "success": "{flavor}\nDu hast **{earned:,} Kiesel** gesammelt!",
+      "item_found": "{flavor}\nBeim Graben hast du neben **{earned:,} Kieseln** auch einen Gegenstand gefunden: **{item}**!",
+      "cooldown": "Dieser Strandabschnitt ist vorerst abgesucht. Suche erneut in **{time_left}**.",
+      "flavor_texts": [
+        "Du bist am Kieselufer entlang gewatschelt und hast eine Handvoll glatter Steine aufgehoben.",
+        "Du hast in eine schimmernde blaue Eishöhle gespäht und funkelnde Schätze herausgeklopft.",
+        "Du hast auf dem Fischmarkt gestöbert und ein paar verlorene Kiesel entdeckt.",
+        "Du bist über Eisschollen gehüpft und hast glänzende Steine unter dem klaren Eis entdeckt.",
+        "Du bist in den Tangwald getaucht und hast von der Brandung angespülte Kiesel geborgen.",
+        "Du hast unter einem verlassenen Schlitten nachgesehen und im Schnee Kieselsteine gefunden.",
+        "Du hast nach einer Welle die Gezeitentümpel durchsucht.",
+        "Du hast unter dem alten Kakaostand ein vergessenes Trinkgeldglas gefunden.",
+        "Du bist einer Spur glänzender Steine zur Leuchtturmtreppe gefolgt.",
+        "Du hast Schnee von einem Wrackspind gefegt und ein Versteck entdeckt."
+      ],
+      "fail_flavor_texts": [
+        "Die Flut hat deinen Fund weggespült, bevor du ihn erreichen konntest.",
+        "Das glänzende Objekt war nur dein Spiegelbild im Eis.",
+        "Eine neugierige Robbe setzte sich auf das Versteck und blieb sitzen.",
+        "Der verlassene Spind enthielt nur einen sehr alten Fischgeruch."
+      ]
+    },
+    "beg": {
+      "title": "Kiesel erbetteln",
+      "cooldown": "Die anderen Pinguine ignorieren dein Betteln gerade! Versuche es in **{time_left}** erneut.",
+      "success_flavor_texts": [
+        "Ein alter Kaiserpinguin lächelte freundlich und schenkte dir **{earned:,} Kiesel**.",
+        "Ein gutmütiger Fischer warf dir **{earned:,} Kiesel** von seinem Boot aus zu.",
+        "Nite watschelte vorbei und teilte fröhlich **{earned:,} glänzende Kiesel** mit dir!",
+        "Ein Tourist ließ fasziniert **{earned:,} Kiesel** vor deine Füße fallen.",
+        "Mit deinem süßesten Pinguin-Blick konntest du einem Vorbeigehenden **{earned:,} Kiesel** entlocken.",
+        "Der Kakaoverkäufer dankte dir für die geordnete Schlange mit Trinkgeld.",
+        "Ein Leuchtturmwärter teilte ein paar Steine, nachdem du eine Laterne getragen hast.",
+        "Ein reisender Musiker bezahlte dich für einen begeisterten Flossentanz.",
+        "Ein dankbares Küken gab dir seine übrigen Taschenpebbles."
+      ],
+      "fail_flavor_texts": [
+        "Ein mürrisches Walross schnaubte verärgert und spritzte dich mit Eiswasser nass.",
+        "Eine Möwe kreischte spöttisch, pickte nach deiner Mütze und flog davon.",
+        "Der Pinguin schüttelte nur den Kopf und schlitterte wortlos an dir vorbei.",
+        "Du bist auf Glatteis ausgerutscht und hast dich blamiert. Keine Kiesel erhalten.",
+        "Der Tourist bot dir eine Postkarte statt Pebbles an. Sie war schon adressiert.",
+        "Der Musiker lud dich in die Band ein, aber das Trinkgeldglas war leer.",
+        "Der Kakaoverkäufer hatte bereits jeden letzten Stein gespendet.",
+        "Ein sehr lautes Pinguinniesen übertönte deine herzliche Rede."
+      ],
+      "success": "{flavor}\nErhaltene Pebbles: **{earned:,}**.",
+      "bonus_item": "{emoji} Bonusfund: **{item}**!",
+      "fail_footer": "Mehr Glück beim nächsten Mal • Bald wieder versuchen",
+      "success_footer": "Suche abgeschlossen • Bald wieder versuchen"
+    },
+    "crime": {
+      "title": "Antarktischer Raubzug",
+      "cooldown": "Die Pinguin-Wache beobachtet dich ganz genau! Halte die Füße still bis **{time_left}**.",
+      "success_flavor_texts": [
+        "Du hast dich heimlich in die kaiserliche Vorratskammer geschlichen und **{earned:,} Kiesel** stibitzt!",
+        "Du hast einen unbeaufsichtigten Fischkarren entwendet und die Beute für **{earned:,} Kiesel** verkauft!",
+        "Du bist an den Wachrobben vorbeigeschlüpft und hast **{earned:,} funkelnde Kristalle** abgebaut!",
+        "Du hast heißen Kakao durch den Eissturm geschmuggelt und **{earned:,} Kiesel** Gewinn eingesteckt!",
+        "Du hast die königlichen Auktionsschilder vertauscht und **{earned:,} Pebbles** erbeutet!",
+        "Du hast verbotene Luxussardinen am Zoll vorbeigeschmuggelt: **{earned:,} Pebbles**!",
+        "Du hast den Eissafe der Schmuggler geknackt und **{earned:,} Pebbles** gefunden!",
+        "Dein falscher VIP-Flossenstempel öffnete den Galatresor: **{earned:,} Pebbles**!"
+      ],
+      "fail_flavor_texts": [
+        "Die Pinguin-Patrouille hat dich auf frischer Tat ertappt! Du musstest eine Strafe von **{fine:,} Kieseln** zahlen.",
+        "Du hast eine Alarmglocke aus Eiszapfen ausgelöst! Die Wachen holten dich ein und verhängten **{fine:,} Kiesel** Bußgeld.",
+        "Deine Tarnung flog im eisigen Wind auf. Du wurdest festgehalten und um **{fine:,} Kiesel** erleichtert.",
+        "Du bist vom Dach des Iglus direkt in einen Schneehaufen gestürzt. Strafe: **{fine:,} Kiesel**.",
+        "Dein Fluchtschlitten quietschte. Die Patrouille folgte ihm und verlangte **{fine:,} Pebbles** Strafe.",
+        "Auf deinem falschen VIP-Stempel stand V.I.FISCH. Die Wache verlangte **{fine:,} Pebbles**.",
+        "Der Schmugglertunnel endete im Pausenraum der Wache. Strafe: **{fine:,} Pebbles**.",
+        "Eine Sardinenspur führte die Wachen zu deinem Versteck. Du zahltest **{fine:,} Pebbles**."
+      ],
+      "footer": "Raubzug erfolgreich • 2 Std. Abklingzeit • Halt den Kopf unten!",
+      "sentence_imposed": "{story}\n\nStrafe verhängt: Du wurdest für 15 Minuten in die Kühlbox gesperrt!\nEntlassungszeit: {release_time}",
+      "icebox_detained": "🚨 Du wurdest auf frischer Tat ertappt! Du hast eine Strafe von **{fine:,} Kieseln** bezahlt und wurdest für 15 Minuten in den **Eiskasten** gesperrt!",
+      "fail_footer": "Von der Patrouille erwischt • Halte den Kopf unten!",
+      "icebox_sentence": "{emoji} **In die Eisbox verbannt!**\nDu wurdest für 15 Minuten bis {time} eingesperrt.",
+      "success_footer": "Raubzug erfolgreich • 2 Std. Abklingzeit • Bleib unauffällig!"
+    },
+    "rob": {
+      "title": "Diebstahlversuch",
+      "success": "Du hast dich lautlos an **{target}** herangepirscht und **{amount:,} Kiesel** aus der Geldbörse stibitzt!",
+      "failed": "Du wurdest beim Taschendiebstahl an **{target}** erwischt! Du musstest **{fine:,} Kiesel** Schmerzensgeld zahlen.",
+      "padlock_defended": "Die Geldbörse von **{target}** war durch ein **Vorhängeschloss** gesichert! Das Schloss zersprang, aber der Raub schlug fehl.",
+      "target_too_poor": "**{target}** besitzt nicht einmal **{min_amount:,} Kiesel** in der Geldbörse. Lass den armen Pinguin in Ruhe!",
+      "robber_too_poor": "Du brauchst mindestens **{min_amount:,} Kiesel** in deiner Geldbörse, um die Strafe bezahlen zu können, falls du erwischt wirst!",
+      "disabled": "Diebstahl ist auf diesem Server durch Administratoren deaktiviert.",
+      "cooldown": "Die Wachen sind wachsam! Du kannst in **{time_left}** wieder zuschlagen.",
+      "robber_passive": "Du bist im Passiv-Modus und kannst keine anderen Pinguine ausrauben!",
+      "victim_passive": "{target} ist im Passiv-Modus und kann nicht ausgeraubt werden!",
+      "victim_shielded": "{target} wurde kürzlich ausgeraubt und steht unter dem Schutz der Kolonie.",
+      "victim_too_poor": "{target} hat nicht genug Kiesel im Beutel, um ausgeraubt zu werden (Minimum: {min_amount}).",
+      "guard_defended": "Das Wachhaustier von {target} hat deinen Raubversuch abgewehrt!",
+      "rob_failed": "Dein Raubversuch ist fehlgeschlagen! Du wurdest erwischt und musst eine Strafe von {fine} Kieseln zahlen.",
+      "rob_success": "Raub erfolgreich! Du hast {amount} Kiesel von {target} gestohlen."
+    },
+    "gamble": {
+      "coinflip_title": "Münzwurf",
+      "coinflip_win": "Die goldene Pinguinmünze zeigt **{choice}**!\nDu hast **{payout:,} Kiesel** gewonnen!",
+      "coinflip_loss": "Die Münze landete auf der anderen Seite. Du hast **{loss:,} Kiesel** verloren.",
+      "dice_title": "Würfelspiel",
+      "dice_win": "Du hast {player_total} gegen {dealer_total} des Dealers gewürfelt. Du hast gewonnen!",
+      "dice_loss": "Du hast {player_total} gegen {dealer_total} des Dealers gewürfelt. Du hast verloren.",
+      "dice_push": "🎲 Gleichstand! Beide haben **{user_roll}** gewürfelt.\\n70% Rückerstattung von **{payout:,} Kieseln** erhalten.",
+      "slots_title": "Spielautomat",
+      "slots_reels": "[ {r1} | {r2} | {r3} ]",
+      "slots_jackpot": "💎 **JACKPOT! Dreifache Diamanten!** 💎\\nDu hast unglaubliche **{payout:,} Kiesel** abgeräumt (10-facher Multiplikator)!",
+      "slots_win": "✨ Treffer! Du hast **{payout:,} Kiesel** gewonnen ({multiplier}-facher Gewinn)!",
+      "slots_loss": "Keine übereinstimmenden Symbole. Du hast **{loss:,} Kiesel** verloren.",
+      "blackjack_title": "Blackjack",
+      "blackjack_table": "**Deine Hand:** {player_hand} (Wert: **{player_val}**)\n**Nites Hand:** {dealer_hand} (Wert: **{dealer_val}**)",
+      "blackjack_natural": "✨ **Blackjack!** Perfekte 21!\\nDu hast **{payout:,} Kiesel** gewonnen (3:2 Auszahlung)!",
+      "blackjack_win": "✨ Du hast den Dealer geschlagen!\\nDu hast **{payout:,} Kiesel** gewonnen!",
+      "blackjack_loss": "<:cr:1481722596327297177> Der Dealer gewinnt. Du hast **{loss:,} Kiesel** verloren.",
+      "blackjack_push": "<:cl:1481722597312958485> Gleichstand! Beide Hände sind gleich. Dein Einsatz von **{bet:,} Kieseln** wurde zurückgegeben.",
+      "btn_hit": "Karte",
+      "btn_stand": "Halten",
+      "btn_double": "Verdoppeln",
+      "roulette_title": "Antarktisches Roulette",
+      "roulette_spin": "Die Elfenbeinkugel drehte sich im Kessel und landete auf **{result_num} ({result_color})**!",
+      "roulette_win": "Deine Wette auf **{space}** war erfolgreich! Du erhältst **{payout:,} Kiesel**!",
+      "roulette_loss": "Die Kugel landete nicht auf deiner Wette. Du hast **{loss:,} Kiesel** verloren.",
+      "disabled": "Glücksspiel deaktiviert",
+      "rps_title": "Schere Stein Papier",
+      "disabled_title": "Glücksspiel deaktiviert",
+      "disabled_message": "Glücksspiele sind auf diesem Server derzeit deaktiviert.",
+      "invalid_amount": "Ungültiger Einsatzbetrag. Bitte eine positive Zahl eingeben.",
+      "min_bet": "Der Einsatz liegt unter dem Mindesteinsatz von {min_bet:,} Kieselsteinen.",
+      "insufficient_funds": "Du hast nicht genügend Kieselsteine in deiner Geldbörse für diesen Einsatz.",
+      "max_bet": "Der Einsatz überschreitet das Tischlimit von {max_bet:,} Kieselsteinen.",
+      "tax_burned": "Verbrannte Steuer: {amount:,} Kieselsteine",
+      "won_title": "Gewonnen!",
+      "lost_title": "Verloren!",
+      "tie_title": "Unentschieden",
+      "profit_label": "Nettogewinn",
+      "balance_label": "Neuer Geldbörsenstand",
+      "replay_prompt": "Erneut spielen",
+      "double_prompt": "Einsatz verdoppeln",
+      "blackjack_bust": "Überkauft! Dein Handwert hat 21 überschritten.",
+      "blackjack_charlie": "Five-Card Charlie! Du hast 5 Karten gezogen, ohne dich zu überkaufen.",
+      "blackjack_dealer_bust": "Dealer überkauft! Das Haus hat 21 überschritten.",
+      "blackjack_surrender": "Du hast aufgegeben und die Hälfte deines Einsatzes zurückerhalten.",
+      "blackjack_timeout": "Spielzeit wegen Inaktivität abgelaufen. Hand wurde automatisch gehalten.",
+      "coinflip_flipping_desc": "Der Kiesel wirbelt hoch durch die frostige Luft...",
+      "coinflip_flipping_title": "Münze wird geworfen...",
+      "dice_rolling_desc": "Die Eiswürfel klappern über den harten Schnee...",
+      "dice_rolling_title": "Würfel rollen...",
+      "dice_tie": "Beide haben {total} gewürfelt! Unentschieden—70% Rückerstattung von **{payout:,} Kieseln** erhalten.",
+      "slots_spinning_desc": "Die Eiswalzen drehen sich rasend schnell...",
+      "slots_spinning_title": "Walzen drehen sich...",
+      "title": "Kiesel-Casino"
+    },
+    "proposal": {
+      "title": "Pinguin-Heiratsantrag",
+      "message": "<:niteleft:1450433564444327946> **{user}** ist herangewatschelt, hat stolz die Brust gehoben und **{target}** einen makellosen, glänzenden Kiesel vor die Füße gelegt!\\n\\n*{target}, möchtest du diesen Kiesel annehmen und gemeinsam ein Nest bauen?*",
+      "btn_accept": "Kiesel annehmen 💍",
+      "btn_decline": "Fortwatschen 💔",
+      "accepted_title": "Kiesel angenommen — Ein neues Nest beginnt!",
+      "accepted_desc": "<:ch:1481722599590334565> **{target}** hat den Kiesel sanft herangerollt und **{user}**s Antrag freudig angenommen!\\nDas glückliche Paar teilt sich nun ein Nest und erhält tägliche Partnerschafts-Boni.",
+      "declined_title": "Antrag höflich abgelehnt",
+      "declined_desc": "<:cr:1481722596327297177> **{target}** ist vorsichtig weitergewatschelt. **{user}** hat den Kiesel mit einem Seufzen wieder eingesteckt.",
+      "cant_self_respond": "Du kannst deinen eigenen Antrag nicht annehmen oder ablehnen!",
+      "not_target": "Dieser Antrag ist nicht an dich gerichtet.",
+      "timeout_desc": "<:cl:1481722597312958485> **{target}** hat nicht rechtzeitig geantwortet. **{user}** hat den **{ring}** zurückgenommen.",
+      "timeout_title": "Antrag abgelaufen",
+      "wait_for_partner": "Geduld, kleiner Pinguin! Warte darauf, dass {target} eine Entscheidung trifft.",
+      "card_body": "<:niteleft:1450433564444327946> **{user}** ist durch die schneebedeckte Kolonie gewatschelt, hat stolz die Brust herausgestreckt und einen glänzenden **{ring}** vor die Füße von **{target}** gelegt!\n\n*{target}, möchtest du diesen Kiesel annehmen und gemeinsam ein Nest bauen?*",
+      "ring_footer": "Überreichter Kiesel: {emoji} **{ring}** (Startet Level {level} • +{boost}% Nest-Kapazitätsbonus)",
+      "accepted": "<:ch:1481722599590334565> **{target}** hat den Antrag von **{user}** angenommen! Ein neues gemeinsames Nest wurde gegründet.",
+      "declined": "<:cr:1481722596327297177> **{target}** hat den Antrag von **{user}** abgelehnt. Der Balzkiesel wurde zurückgegeben.",
+      "expired": "<:cl:1481722597312958485> Der Balzantrag an **{target}** ist abgelaufen.",
+      "footer": "Pinguin-Werbung • Antworte mit den Buttons unten",
+      "story": "Im kalten antarktischen Wind finden zwei Pinguine Wärme in einem gemeinsamen Kieselstein-Nest."
+    },
+    "marriage": {
+      "title": "Pinguin-Partnerschaft",
+      "status": "<:niteleft:1450433564444327946> **Partner:** {user1} & {user2}\\n📅 **Gemeinsames Nest seit:** {since}\\n✨ **Täglicher Partnerschaftsbonus:** +{bonus}%\\n🪺 **Nest-Stufe:** Stufe {nest_level}",
+      "anniversary_label": "📅 **Gemeinsam seit:** <t:{married_at}:D> (<t:{married_at}:R>)",
+      "btn_gift": "Kiesel schenken 🎁",
+      "btn_nuzzle": "Kuscheln / Zuneigung zeigen ❤️",
+      "gift_amount_label": "Kiesel zum Verschenken",
+      "gift_modal_title": "Partner Kiesel schenken",
+      "last_interact_label": "<:cl:1481722597312958485> **Letzte Zuneigung:** <t:{last_interact}:R>",
+      "level_label": "✨ **Ehe-Level:** Stufe **{level}** / 69 • *{title}*",
+      "love_label": "❤️ **Liebesmeter:**",
+      "nuzzle_cooldown": "Du hast vor kurzem Zuneigung gezeigt! Du kannst wieder kuscheln <t:{timestamp}:R>.",
+      "nuzzle_success": "❤️ Du bist herangewatschelt und hast dich an **{partner}** gekuschelt! Liebesmeter um **+{amount}%** aufgeladen (Jetzt: **{love}%**).",
+      "perks_header": "### ✨ Aktive Nest-Vorteile\n",
+      "ring_label": "💍 **Balzstein:** {emoji} **{ring}**",
+      "status_single": "<:niteleft:1450433564444327946> **Nest-Status:** Alleinstehend (Finde einen Partner mit `/pebbles propose`!)",
+      "dossier_header": "# 💍 Das gemeinsame Nest von {user1} & {user2}\n",
+      "gift_success": "🎁 Du hast deinem Partner **{partner}** **{amount:,} Kiesel** geschenkt! Liebesmeter um **+{love_boost}%** gestiegen.",
+      "dossier_footer": "{id_emoji} Partner-ID: {partner_id} • Antragsteller: {user_id}",
+      "perks": {
+        "anniversary_desc": "Freigeschaltet (+20% gemeinsamer Tagesbonus)",
+        "anniversary_locked": "Benötigt Level 25",
+        "anniversary_name": "Goldene Eispartner",
+        "enduring_devotion_desc": "Freigeschaltet (+10% Bankkapazität)",
+        "enduring_devotion_locked": "Benötigt Level 5",
+        "enduring_devotion_name": "Ewige Hingabe",
+        "eternal_desc": "Freigeschaltet (Maximales Kolonie-Prestige)",
+        "eternal_locked": "Benötigt Level 69",
+        "eternal_name": "Ewige Kolonie-Legende",
+        "guardian_desc": "Freigeschaltet (Diebstahl-Abwehrbonus)",
+        "guardian_locked": "Benötigt Level 50",
+        "guardian_name": "Wächter-Pinguin-Partner",
+        "joint_daily_desc": "Freigeschaltet (+{bonus}% Tagesbonus)",
+        "joint_daily_locked": "Benötigt Level 2",
+        "joint_daily_name": "Gemeinsamer Tagesbonus",
+        "shared_bank_desc": "Freigeschaltet (+{boost}% Kapazitäts-Boost)",
+        "shared_bank_name": "Gemeinsame Bank & Zinsen",
+        "soulmates_desc": "Freigeschaltet (+15% Liebes-Wiederherstellung)",
+        "soulmates_locked": "Benötigt Level 10",
+        "soulmates_name": "Gefiederte Seelenverwandte"
+      },
+      "ranks": {
+        "cozy_nesters": "Gemütliche Nestbauer",
+        "devoted_pair": "Hingebungsvolles Paar",
+        "eternal_colony_legend": "Ewige Kolonie-Legende",
+        "feathered_soulmates": "Gefiederte Seelenverwandte",
+        "golden_ice_partners": "Goldene Eispartner",
+        "guardian_penguin_mates": "Wächter-Pinguin-Partner",
+        "newlyweds": "Frisch vermählt",
+        "silver_colony_companions": "Silberne Kolonie-Gefährten"
+      }
+    },
+    "divorce": {
+      "title": "Nest-Partnerschaft auflösen",
+      "confirm": "Bist du sicher, dass du den Kiesel deines Partners zurückgeben und das Nest mit **{partner}** auflösen möchtest?\n\n<:wn:1520360511039082537> **Konsequenzen:**\n• Alle Nest-Boni und Ehe-Vorteile gehen sofort verloren.\n• Beide Pinguine erhalten eine **7-tägige Heiratssperre**.\n• Diese Aktion ist endgültig und unumkehrbar.",
+      "success": "💔 Du und **{partner}** haben sich getrennt. Das gemeinsame Nest wurde aufgelöst.\nBeide Pinguine haben nun eine 7-tägige Bedenkzeit.",
+      "btn_cancel": "Nest behalten 🪺",
+      "btn_confirm": "Scheidung bestätigen 💔",
+      "cancelled": "Scheidung abgebrochen. Euer Kieselstein-Nest bleibt wohlig warm! 🪺❤️"
+    },
+    "shop": {
+      "title": "Antarktischer Kiesel-Laden",
+      "catalog_header": "Willkommen im Laden! Verwende `/pebbles buy <gegenstand>`, um Gegenstände zu kaufen.",
+      "buy_success": "Du hast erfolgreich **{quantity}x {item}** für **{cost:,} Kiesel** gekauft!",
+      "sell_success": "Du hast **{quantity}x {item}** für **{earned:,} Kiesel** an den Laden verkauft!",
+      "item_not_found": "Gegenstand nicht gefunden",
+      "invalid_quantity": "Ungültige Menge",
+      "nest_limit_reached": "Nest-Limit erreicht",
+      "insufficient_funds": "Nicht genügend Kieselsteine",
+      "wallet_label": "Geldbörsenstand",
+      "empty": "Keine Gegenstände in dieser Kategorie verfügbar.",
+      "footer_hint": "Nutze /pebbles buy <gegenstand> zum Kaufen.",
+      "select_placeholder": "Wähle einen Gegenstand aus, um Details anzuzeigen...",
+      "buy_prompt": "Wähle einen Gegenstand zum Kaufen aus",
+      "buy_custom_prompt": "Gib die gewünschte Kaufmenge ein",
+      "select_item_prompt": "Bitte wähle zuerst einen Gegenstand aus.",
+      "use_title": "Gegenstandsverwendung",
+      "use_failed": "Gegenstand konnte nicht verwendet werden.",
+      "padlock_failed": "Vorhängeschloss konnte nicht ausgerüstet werden.",
+      "guard_failed": "Wach-Pinguin konnte nicht gerufen werden.",
+      "equip_tool_title": "Werkzeug ausrüsten",
+      "trade_resource_title": "Ressource handeln",
+      "nest_max_title": "Nest-Maximum",
+      "straw_limit": "Deine Nest-Bank hat die maximale Kapazitätserweiterung erreicht.",
+      "buy_title": "Kauf erfolgreich",
+      "buy_footer": "Gegenstand wurde in dein Inventar gelegt.",
+      "sell_title": "Verkauf erfolgreich",
+      "select_item_first": "Bitte wähle zuerst einen Gegenstand aus.",
+      "buy_modal_title": "{item} kaufen",
+      "buy_modal_label": "Menge",
+      "buy_modal_placeholder": "Kaufmenge eingeben (1-100)...",
+      "all_goods": "Alle Waren",
+      "page_footer": "Seite {page}/{total} • {hint}"
+    },
+    "items": {
+      "padlock": {
+        "name": "Vorhängeschloss",
+        "description": "Schützt deine Geldbörse vor einem Diebstahlversuch. Zerbricht bei erfolgreicher Abwehr."
+      },
+      "fishing_rod": {
+        "name": "Knochen-Angel",
+        "description": "Erhöht Kiesel- und Fundraten bei Erkundungen und Arbeitsschichten um +20%."
+      },
+      "golden_pebble": {
+        "name": "Goldener Kieselstein",
+        "description": "Edler Antragsstein. Gewährt dauerhaft +10% mehr Kiesel bei täglichen Belohnungen."
+      },
+      "warm_scarf": {
+        "name": "Wollschal",
+        "description": "Schützt vor kaltem Wind und verkürzt die Wartezeit zwischen Arbeitsschichten um 15 Minuten."
+      },
+      "lucky_clover": {
+        "name": "Gletscher-Klee",
+        "description": "Verbrauchsgegenstand. Erhöht deine Gewinnchancen bei Minispielen für 1 Stunde um +10%."
+      },
+      "penguin_plushie": {
+        "name": "Baby-Pinguin Plüschtier",
+        "description": "Ein flauschiger kleiner Gefährte, der dir in der Kälte Gesellschaft leistet."
+      },
+      "vault_upgrade": {
+        "name": "Titan-Tresor Upgrade",
+        "description": "Erweitert deine maximale Banktresor-Kapazität um +10.000 Kiesel."
+      }
+    },
+    "inventory": {
+      "title": "Rucksack von {user}",
+      "empty": "Dein Rucksack ist völlig leer! Schau im `/pebbles shop` vorbei.",
+      "item_entry": "**{item_name}** (x{quantity})\n-# {desc}\n",
+      "durability": "Haltbarkeit",
+      "stats_line": "{clipboard} **Gegenstände:** {count:,} • {networth} **Marktwert:** {value:,} {pebble}\n",
+      "sell_value_label": "Verkaufswert",
+      "active_buffs_header": "\n**Aktive Verbrauchs-Buffs:**",
+      "buff_expires": "{clock} **{name}:** Läuft ab <t:{exp}:R>",
+      "page_footer": "Seite {page}/{total} • Benutzer-ID: {user_id}"
+    },
+    "use": {
+      "title": "Gegenstand verwendet",
+      "success": "Du hast **{item}** verwendet!\nWirkung: {effect}",
+      "straw_max": "Dein Nest hat bereits die maximale Stroh-Verstärkung erreicht!",
+      "generic_success": "Gegenstand erfolgreich verwendet.",
+      "coffee_success": "Du hast eine dampfende Tasse arktischen Kaffee getrunken!\nAlle Müdigkeit verfliegt sofort—deine **/work Arbeitsschicht-Abklingzeit wurde zurückgesetzt**!",
+      "courtship_hint": "Dies ist ein Balzkiesel. Nutze `/pebbles propose @user ring:{item_id}`, um einem anderen Pinguin einen Antrag zu machen!",
+      "guard_success": "Du hast nach deinem treuen **Wachpinguin-Haustier** gepfiffen!\nEs hält nun für 5 Raubangriffe Wache, pickt Diebe und verhängt doppelte Strafen.",
+      "ice_success": "Du hast das uralte Gletschereis beschworen!\nDeine **tägliche Serie wurde geschützt** und vor dem Zerbrechen bewahrt.",
+      "krill_success": "Du hast einen nährstoffreichen Krill-Snack verspeist!\nDeine Flossen fühlen sich voller Energie: **+25% Bonuslohn auf alle /work Schichten** für 1 Stunde (Endet <t:{time}:R>).",
+      "lucky_success": "Du hast deinen Glückskiesel gerieben, bis er kaltblau erstrahlt!\n**+10% Glück bei Casinospielen und Erkundungsbeute** für 30 Minuten (Endet <t:{time}:R>).",
+      "padlock_success": "Du hast das **Eis-Vorhängeschloss** an deinem Kieselbeutel befestigt!\nEs wehrt den nächsten Raubversuch ab und zerspringt, um dein Portemonnaie zu schützen.",
+      "resource_hint": "Dieser Gegenstand kann nicht direkt verbraucht werden. Du kannst ihn im `/pebbles shop` für Kiesel verkaufen!",
+      "straw_success": "Du hast dein Kieselstein-Nest mit weichem Niststroh ausgepolstert!\nNestbank-Kapazität dauerhaft um **+15.000 Kiesel** erweitert.\nNeue Nestkapazität: **{capacity:,} Kiesel**",
+      "tool_hint": "Werkzeuge werden automatisch bei Sammelaktivitäten verwendet! Nutze `/pebbles fish` oder `/pebbles dig`.",
+      "failed_use": "Gegenstand konnte nicht benutzt werden. Bitte überprüfe dein Inventar.",
+      "failed_padlock": "Eis-Vorhängeschloss konnte nicht am Beutel angebracht werden.",
+      "failed_guard": "Wachpinguin konnte nicht zum Nest gerufen werden.",
+      "guard_armed": "Dein **Wachpinguin-Haustier** patrouilliert bereits aus deinem Inventar! Es verteidigt dein Nest automatisch gegen Diebstahlversuche.",
+      "padlock_armed": "Dein **Eis-Vorhängeschloss** ist bereits in deinem Inventar scharfgestellt! Es schützt deine Geldbörse automatisch vor dem nächsten Raubversuch."
+    },
+    "leaderboard": {
+      "title": "🏆 Kiesel-Bestenliste ({scope})",
+      "empty": "Noch keine Kieselkonten vorhanden. Sammle Kiesel, um die Rangliste anzuführen!",
+      "entry": "**#{rank}** {user} — **{networth:,} Kiesel** (Geldbörse: {wallet:,} | Tresor: {bank:,})",
+      "your_rank": "Dein Kolonie-Rang",
+      "footer": "Zeigt die reichsten Pinguine der Kolonie"
+    },
+    "settings": {
+      "title": "Kiesel-Wirtschaftseinstellungen",
+      "overview": "**Wirtschaftssystem:** {status}\n**Diebstahl:** {rob_status}\n**Glücksspiel:** {gamble_status}\n\n*Verwende die Buttons unten, um Funktionen für diesen Server anzupassen.*",
+      "enabled": "Aktiviert",
+      "disabled": "Deaktiviert",
+      "toggle_enable": "Wirtschaft aktivieren",
+      "toggle_disable": "Wirtschaft deaktivieren",
+      "toggle_rob": "Diebstahl umschalten",
+      "toggle_gamble": "Glücksspiel umschalten",
+      "updated": "**{setting}** wurde auf **{value}** gesetzt.",
+      "disabled_notice": "Das Kieselstein-Wirtschaftssystem ist auf diesem Server deaktiviert.\nEin Administrator kann es jederzeit mit `/pebbles settings` einschalten.",
+      "disabled_title": "Einstellungen nicht verfügbar"
+    },
+    "disabled_user_title": "Kiesel-Wirtschaft deaktiviert",
+    "disabled_user_message": "Die Kiesel-Wirtschaft ist auf diesem Server derzeit deaktiviert. Bitte einen Administrator, sie zu aktivieren!",
+    "disabled_admin_title": "Kiesel-Wirtschaft deaktiviert",
+    "disabled_admin_message": "Die Kiesel-Wirtschaft ist auf diesem Server derzeit deaktiviert. Klicke unten, um sie sofort zu aktivieren.",
+    "buttons": {
+      "enable_now": "Wirtschaft jetzt aktivieren <:niteleft:1450433564444327946>",
+      "disable_now": "Kiesel deaktivieren",
+      "configure": "Wirtschaft konfigurieren",
+      "deposit": "Einzahlen",
+      "withdraw": "Abheben",
+      "transfer": "Überweisen",
+      "buy_one": "1x Kaufen",
+      "buy_custom": "Menge kaufen",
+      "double_down": "Verdoppeln",
+      "disable": "Deaktivieren",
+      "toggle_robbing": "Diebstahl umschalten"
+    },
+    "channel_restricted_title": "Falscher Kanal",
+    "channel_restricted_message": "Kiesel-Befehle sind auf bestimmte Kanäle beschränkt:\n{channels}",
+    "config": {
+      "status_title": "Kiesel-Wirtschaftskonfiguration",
+      "enabled_title": "Kiesel-Wirtschaft aktiviert",
+      "enabled_message": "Die Kiesel-Wirtschaft wurde erfolgreich für diesen Server aktiviert! Viel Spaß beim Pinguin-Leben.",
+      "disabled_title": "Wirtschaft deaktiviert",
+      "disabled_message": "Das Kieselstein-Währungssystem wurde für diesen Server deaktiviert.",
+      "robbery_toggled": "Diebstahl wurde gesetzt auf: **{status}**.",
+      "channel_added": "{channel} wurde zu den erlaubten Kiesel-Kanälen hinzugefügt.",
+      "channel_removed": "{channel} wurde aus den erlaubten Kiesel-Kanälen entfernt.",
+      "channels_cleared": "Kanalbeschränkungen aufgehoben. Kiesel können nun serverweit genutzt werden.",
+      "channels_list_title": "Erlaubte Kiesel-Kanäle",
+      "channels_list_all": "Kiesel können in allen Kanälen verwendet werden (keine Einschränkungen).",
+      "channels_list_restricted": "Kiesel sind auf die folgenden Kanäle beschränkt:\n{channels}",
+      "limits_updated": "Server-Limits aktualisiert: Max. Einsatz: **{max_bet:,} Kiesel** | Steuersatz: **{tax_rate}%**."
+    },
+    "dashboard": {
+      "button_label": "Kiesel-Wirtschaft",
+      "title": "Kiesel-Wirtschaftseinstellungen",
+      "status_enabled": "Aktiviert",
+      "status_disabled": "Deaktiviert",
+      "robbery_label": "Diebstahl",
+      "channels_all": "Alle Kanäle",
+      "btn_toggle_enable": "Wirtschaft aktivieren",
+      "btn_toggle_disable": "Wirtschaft deaktivieren",
+      "btn_robbery_enable": "Diebstahl aktivieren",
+      "btn_robbery_disable": "Diebstahl deaktivieren",
+      "btn_refresh": "Aktualisieren",
+      "no_permission": "Du besitzt keine 'Server verwalten'-Berechtigung für das Dashboard.",
+      "status_label": "Systemstatus",
+      "robbing_label": "PvP-Diebstahl"
+    },
+    "errors": {
+      "insufficient_wallet": "Du hast nicht genügend Kiesel in deiner Geldbörse!\nBenötigt: **{needed:,} Kiesel** (Vorhanden: **{have:,} Kiesel**)",
+      "insufficient_bank": "Du hast nicht genügend Kiesel in deinem Banktresor!\nBenötigt: **{needed:,} Kiesel** (Gelagert: **{have:,} Kiesel**)",
+      "bank_full": "Dein Banktresor ist voll!\nKapazität: **{capacity:,} Kiesel** (Freier Platz: **{space:,} Kiesel**)",
+      "invalid_amount": "Bitte gib eine gültige, positive Kieselanzahl an.",
+      "cannot_pay_self": "Du kannst dir nicht selbst Kiesel überweisen!",
+      "cannot_pay_bot": "Bots können mit glänzenden Kieseln leider nichts anfangen!",
+      "cooldown_active": "Bitte warte noch **{time_left}**, bevor du `{command}` erneut nutzt.",
+      "already_married": "Du teilst bereits ein Nest mit **{partner}**! Du musst dich zuerst trennen.",
+      "target_married": "**{target}** teilt bereits ein Nest mit jemand anderem!",
+      "cannot_propose_self": "Du kannst dir nicht selbst einen Antrag machen, egal wie sehr du dein Gefieder liebst!",
+      "cannot_propose_bot": "Nite und andere Bots fühlen sich geschmeichelt, können aber keine Kiesel annehmen!",
+      "not_married": "Du bist derzeit in keiner Nest-Partnerschaft.",
+      "item_not_found": "Es konnte kein Gegenstand passend zu {query} gefunden werden.",
+      "not_enough_items": "Du besitzt nicht genügend von diesem Gegenstand (**{item}**).",
+      "not_button_owner": "Diese Interaktion ist nicht für dich gedacht!",
+      "guild_only_title": "Server-Kontext erforderlich",
+      "guild_only_message": "Pinguin-Werbung und Heiratsbefehle können nur auf einem Server ausgeführt werden.",
+      "missing_manage_server": "Du benötigst die Berechtigung 'Server verwalten', um Wirtschaftseinstellungen anzupassen.",
+      "unsellable": "Unverkäuflicher Gegenstand",
+      "no_items_owned": "Keine Gegenstände im Besitz",
+      "insufficient_items": "Nicht genügend Gegenstände",
+      "transaction_failed": "Transaktion fehlgeschlagen",
+      "item_not_owned": "Gegenstand nicht im Besitz",
+      "menu_not_for_user": "Dieses Menü ist nicht für dich bestimmt.",
+      "generic_sell_fail": "Gegenstandsverkauf konnte nicht abgeschlossen werden.",
+      "remarry_cooldown_target": "**{target}** hat kürzlich ein Nest aufgelöst und ist noch auf Abkühlung (<t:{time}:R>).",
+      "remarry_cooldown_user": "Du hast kürzlich ein Nest aufgelöst! Du musst bis <t:{time}:R> warten, bevor du erneut einen Antrag stellen kannst.",
+      "insufficient_funds_ring": "Du hast nicht genügend Kiesel, um einen **{ring}** zu erwerben!\nBenötigt: **{cost:,} Kiesel** (Du hast: **{have:,} Kiesel**)\nNutze `/pebbles work` oder `/pebbles daily`, um mehr Kiesel zu sammeln!",
+      "challenge_self": "Du kannst dich nicht selbst herausfordern!",
+      "challenge_bot": "Du kannst keinen Bot zum Duell herausfordern! Spiele gegen Nite, indem du den Gegner frei lässt.",
+      "active_proposal_exists": "Du hast bereits einen aktiven Antrag laufen! Warte auf eine Antwort, bevor du erneut fragst.",
+      "partner_already_married": "Einer der Pinguine ist bereits verheiratet! Antrag abgebrochen und Kiesel erstattet.",
+      "select_item_first": "Bitte wähle zuerst einen Gegenstand aus.",
+      "generic_use_fail": "Gegenstand konnte nicht verwendet werden. Bitte überprüfe dein Inventar.",
+      "target_has_active_proposal": "**{target}** prüft gerade einen anderen Antrag! Bitte warte einen Moment.",
+      "owner_only": "Nur der Bot-Besitzer kann diesen Befehl verwenden."
+    },
+    "admin": {
+      "title": "Admin Kiesel-Verwaltung",
+      "give_title": "Kieselsteine gutgeschrieben",
+      "give_success": "**{amount:,} Kieselsteine** wurden **{target}** erfolgreich gutgeschrieben! Neue Geldbörse: **{new_balance:,} Kieselsteine**.",
+      "take_title": "Kieselsteine abgezogen",
+      "take_success": "**{amount:,} Kieselsteine** wurden **{target}** erfolgreich abgezogen! Neue Geldbörse: **{new_balance:,} Kieselsteine**.",
+      "reset_title": "Wirtschaftskonto zurückgesetzt",
+      "reset_success": "Das Wirtschaftskonto von **{target}** wurde erfolgreich auf die Kolonie-Standardwerte zurückgesetzt.",
+      "invalid_amount": "Der Betrag muss eine echt positive Ganzzahl sein.",
+      "user_not_found": "Der angegebene Benutzer konnte nicht gefunden werden."
+    },
+    "common": {
+      "economy_disabled_title": "Wirtschaft deaktiviert",
+      "economy_disabled": "Das Kieselstein-Währungssystem ist auf diesem Server derzeit deaktiviert.",
+      "error_title": "Fehler"
+    },
+    "icebox": {
+      "title": "In der Kühlbox",
+      "warning": "Du bist derzeit wegen Unruhestiftung in der Kühlbox inhaftiert. Entlassung: {time_left}."
+    },
+    "fish": {
+      "title": "Eisfischen",
+      "missing_rod": "Du benötigst eine Angelrute, um im Eis zu fischen!",
+      "rod_broken": "Deine Angelrute ist bei einem schweren Fang zerbrochen!",
+      "footer": "Fang zum Inventar hinzugefügt • Verkaufe deinen Fisch mit /pebbles sell",
+      "success": "Du hast deine Angelschnur ins eiskalte Wasser geworfen und einen **{item}** geangelt ({rarity}, Wert: **{value:,} Kiesel**)!\n🎣 **Ruten-Haltbarkeit:** {durability}/25",
+      "bait_used": "{emoji} **Fischköder verbraucht:** Chance auf seltene Fänge erhöht!"
+    },
+    "dig": {
+      "title": "Permafrost-Ausgrabung",
+      "missing_pick": "Du benötigst eine Eispickel-Spitzhacke, um im Permafrost zu graben!",
+      "pick_broken": "Deine Eispickel-Spitzhacke ist am harten Eis zerbrochen!",
+      "footer": "Geoden zum Inventar hinzugefügt • Verkaufe deine Funde mit /pebbles sell",
+      "success": "Du hast deine Spitzhacke in das ewige Eis geschlagen und einen **{item}** ausgegraben ({rarity}, Wert: **{value:,} Kiesel**)!\n⛏️ **Spitzhacken-Haltbarkeit:** {durability}/30"
+    },
+    "search": {
+      "title": "Antarktis-Erkundung",
+      "choose": "Wähle 1 von 3 Orten, um nach vergrabenen Schätzen zu suchen:",
+      "scarf_saved": "Dein gemütlicher Schal hat dich vor dem eisigen Schneesturm geschützt!",
+      "hazard_fail": "Du bist in eine versteckte Gletscherspalte gestürzt und hast deine Beute verloren!",
+      "success": "Du hast **{location}** erkundet und **{reward:,} Kiesel** entdeckt!",
+      "footer": "Erkundung beendet • Ruh dich aus und suche bald wieder",
+      "cooldown": "Du kommst noch zu Atem! Erkunde die Gegend erneut in **{time_left}**.",
+      "locations": {
+        "rocky_beach": "Felsige Küste",
+        "penguin_nursery": "Pinguinkindergarten",
+        "seaweed_bank": "Seetangbank",
+        "abandoned_igloo": "Verlassenes Iglu",
+        "kelp_forest": "Tangwald",
+        "glacier_crevasse": "Gletscherspalte",
+        "polar_lab": "Polarforschungslabor",
+        "sea_leopard_den": "Seeleopardenhöhle",
+        "tide_pools": "Gefrorene Gezeitentümpel",
+        "mail_depot": "Schlittenpostdepot",
+        "cocoa_stand": "Kakaostand der Kolonie",
+        "old_lighthouse": "Alter Eisleuchtturm",
+        "blue_ice_cave": "Blaue Eishöhle",
+        "shipwreck": "Verschneites Schiffswrack",
+        "storm_station": "Sturmbeobachtungsstation",
+        "volcanic_ridge": "Vulkanischer Eisgrat"
+      },
+      "location_details": "• **{location}**: {minimum}–{maximum} Pebbles • Gefahr: **{risk}%** • Maximaler Verlust: **{penalty}**",
+      "choice_footer": "Wähle einen Ort. Ein Polarschal schützt vor Gefahrenverlusten.",
+      "bonus_item": "{emoji} Bonusfund: **{item}**!",
+      "hazard_footer": "Pass auf dem Eis auf! • Bald wieder suchen",
+      "scarf_footer": "Geschützt durch Kuschelschal • Bald wieder suchen",
+      "success_footer": "Erkundung abgeschlossen • Ruh dich aus und suche bald wieder"
+    },
+    "tx": {
+      "amount_label": "Betrag",
+      "wallet_label": "Geldbörsenstand",
+      "bank_label": "Bankguthaben",
+      "recipient_label": "Empfänger",
+      "tax_label": "Verbrannte Überweisungssteuer"
+    },
+    "cooldown": {
+      "title": "Aktion in Abklingzeit",
+      "footer": "Abklingzeit aktiv • Gönn deinen Flossen eine Pause!",
+      "message": "<:cl:1481722597312958485> Du hast eine Abklingzeit für /{command}! Du kannst den Befehl in **{time_left}** wieder nutzen."
+    },
+    "titles": {
+      "economy_disabled": "Wirtschaft Deaktiviert",
+      "in_icebox": "Im Eiskasten",
+      "invalid_bet": "Ungültiger Einsatz",
+      "bet_too_low": "Einsatz Zu Niedrig",
+      "insufficient_pebbles": "Nicht Genug Kiesel",
+      "table_limit_exceeded": "Tischlimit Überschritten",
+      "transaction_error": "Transaktionsfehler",
+      "invalid_opponent": "Ungültiger Gegner",
+      "opponent_too_poor": "Gegner Hat Zu Wenig Kiesel",
+      "channel_restricted": "Kanal Eingeschränkt",
+      "gift_sent": "Geschenk Gesendet!",
+      "item_not_found": "Gegenstand Nicht Gefunden",
+      "invalid_quantity": "Ungültige Menge",
+      "nest_limit_reached": "Nestlimit Erreicht",
+      "unsellable_item": "Nicht Verkaufbar",
+      "no_items_owned": "Keine Gegenstände Im Besitz",
+      "insufficient_items": "Nicht Genug Gegenstände",
+      "transaction_failed": "Transaktion Fehlgeschlagen",
+      "item_not_owned": "Gegenstand Nicht Im Besitz",
+      "courtship_pebble": "Balzkiesel",
+      "equip_tool": "Werkzeug Ausrüsten",
+      "trade_resource": "Handelsressource",
+      "nest_maximum": "Nest Maximum",
+      "duel_draw": "Duell Unentschieden!",
+      "duel_victory": "Duell-Sieg!",
+      "gambling_disabled": "Kasino geschlossen"
+    },
+    "rps": {
+      "not_turn": "Du bist nicht an der Reihe! Warte auf die Wahl von {opponent}."
+    },
+    "profile": {
+      "title": "Pinguin-Dossier: {user}",
+      "wallet_line": "{pebble} **Geldbörse:** {wallet:,} Pebbles",
+      "bank_line": "{bank} **Nest-Tresor:** {bank_val:,} / {capacity:,} Pebbles",
+      "networth_line": "{networth} **Gesamtvermögen:** {net_worth:,} Pebbles",
+      "career_line": "\n**Karriere & Level:** Level {level} {job} (Schicht-XP: {job_xp:,})",
+      "streak_line": "**Tägliche Serie:** {streak} Tage",
+      "partner_line": "**Nest-Partnerschaft:** {partner}",
+      "defenses_line": "**Sicherheit & Schutz:** {defenses}",
+      "buffs_line": "**Aktive Buffs:** {buffs}",
+      "badges_line": "\n**Verdiente Abzeichen:** {badges}",
+      "footer": "ID: {user_id} • Rang: #{rank} Global • Koloniemitglied",
+      "married_status": "{ring} Verheiratet mit <@{partner_id}> • Nest-Level {level} • Liebe: {love:.0f}%",
+      "married_simple": "{ring} Verheiratet mit <@{spouse_id}> • Liebe: {love}%",
+      "single_status": "{pebble} Ledig • Bereit zur Balz (/pebbles marriage propose)",
+      "padlock_active": "{lock} Eis-Vorhängeschloss (Aktiv)",
+      "guard_active": "{guard} Wach-Pinguin ({charges} Ladungen)",
+      "defenses_none": "Keine (Anfällig für /rob)",
+      "buffs_none": "Keine"
+    },
+    "adventure": {
+      "title": "Pebbles-Abenteuer",
+      "owner": "Diese Auswahl gehört einem anderen Entdecker. Öffne deinen eigenen Befehl.",
+      "none": "Noch keine",
+      "yes": "Ja",
+      "no": "Nein",
+      "refresh": "Aufträge aktualisieren",
+      "loot": "**Reisebeute:** {pebbles:,} Pebbles\n**Gegenstände:** {items}",
+      "errors": {
+        "cooldown": "Deine nächste Expedition beginnt <t:{timestamp}:R>.",
+        "poor": "Du brauchst {cost:,} Pebbles für Vorräte. Ohne Vorräte ist die Reise kostenlos.",
+        "stale": "Diese Entscheidung wurde bereits getroffen. Setze deine Reise mit /pebbles expedition fort.",
+        "expired": "Die Tagesaufträge haben gewechselt. Aktualisiere die Übersicht.",
+        "claimed": "Du hast diesen Auftrag heute bereits abgegeben.",
+        "missing": "Für diese Lieferung brauchst du {quantity} × {item} im Inventar."
+      },
+      "expedition": {
+        "title": "Antarktis-Expedition",
+        "choose": "Wähle eine Route mit drei Begegnungen und eigenen Entdeckungen.\nDie Reise ist kostenlos. Optionale Vorräte kosten 100 Pebbles und verbessern riskante Aktionen um 10 Prozentpunkte. Ein Polarschal bringt weitere 10 Punkte.",
+        "odds": "Vorsichtig: garantiert 50–100 Pebbles.\nRiskant: **{chance}% Erfolg**, 120–220 Pebbles und ein Gegenstand. Ein Fehlschlag kostet die gesamte Reisebeute; dein bisheriges Guthaben und Inventar bleiben sicher.",
+        "careful": "Vorsichtig vorgehen",
+        "risky": "Für eine Entdeckung riskieren",
+        "return": "Mit der Beute zurückkehren",
+        "returned": "Du bist sicher zurück. Deine Reisebeute liegt nun im Geldbeutel und Inventar. Nach allen drei Begegnungen wird die Route in deiner Sammlung vermerkt.",
+        "lost": "Ein plötzlicher Sturm erzwang eine Rettung. Die Reisebeute ging verloren; dein bisheriges Guthaben und Inventar bleiben erhalten.",
+        "careful_done": "Du hast den sicheren Weg genommen und weitere Pebbles eingepackt.",
+        "risky_done": "Dein Wagnis hat sich gelohnt: mehr Pebbles und eine Entdeckung im Gepäck!",
+        "equipment": "Vorräte: **{supplies}** • Polarschal: **{scarf}**",
+        "footer": "Beute wird bei Rückkehr gesichert. Nach drei Begegnungen endet die Reise automatisch. Fortsetzen mit /pebbles expedition. Neue Reise: einmal pro Stunde."
+      },
+      "routes": {
+        "coast": {
+          "name": "Schiffswrackküste",
+          "stage0": "**1/3 · Gezeitentümpel.** Folge der geschützten Küste oder suche im rauen Wasser nach Silberfischen.",
+          "stage1": "**2/3 · Fischkutterwrack.** Durchsuche das trockene Deck oder steige zum Zahnfisch im überfluteten Laderaum hinab.",
+          "stage2": "**3/3 · Schmugglerbucht.** Sammle Steine oberhalb der Brandung oder greife nach einer versiegelten Flasche hinter den Wellen."
+        },
+        "station": {
+          "name": "Verlassene Station",
+          "stage0": "**1/3 · Verschneites Tor.** Räume den Gehweg frei oder suche im halb eingestürzten Lager nach glatten Steinen.",
+          "stage1": "**2/3 · Gefrorenes Labor.** Sortiere die Kisten draußen oder stelle den Strom für eine funkelnde Geode wieder her.",
+          "stage2": "**3/3 · Versiegeltes Archiv.** Katalogisiere den Eingang oder überquere morsche Dielen für ein urzeitliches Fossil."
+        },
+        "glacier": {
+          "name": "Kristallgletscher",
+          "stage0": "**1/3 · Blaue Höhle.** Folge dem markierten Weg oder steige über einen glatten Felsvorsprung zur Geode hinab.",
+          "stage1": "**2/3 · Verborgener See.** Durchsuche das Ufer oder überquere dünnes Eis für einen seltenen Gletscherlachs.",
+          "stage2": "**3/3 · Kristallspalte.** Sammle lose Steine oder wage dich für einen Rohdiamanten in einen bebenden Eistunnel."
+        }
+      },
+      "contracts": {
+        "title": "Kolonieaufträge",
+        "intro": "Liefere Gegenstände aus deinem Inventar. Jeder Auftrag ist einmal pro UTC-Tag möglich.\nNeue Aufträge: <t:{timestamp}:R>. Gelieferte Gegenstände werden verbraucht.",
+        "line": "**{name}** · {status}\n{quantity} × {item} • Im Inventar: {owned}\nBezahlung: **{reward:,} Pebbles**",
+        "done": "Abgegeben",
+        "open": "Verfügbar",
+        "deliver": "Liefern: {name}",
+        "paid": "Lieferung angenommen! **{reward:,} Pebbles** wurden gutgeschrieben.",
+        "jobs": {
+          "nursery": "Kükenmahlzeiten",
+          "banquet": "Königliches Bankett",
+          "research": "Kristallforschung",
+          "museum": "Museumsausstellung",
+          "paving": "Koloniepflaster",
+          "kitchen": "Suppenküche"
+        }
+      },
+      "collection": {
+        "title": "Entdeckertagebuch",
+        "intro": "Entdeckungen bleiben nach Verkauf und Abgabe erhalten. Dein aktuelles Inventar wird automatisch erfasst. Vollständige Sets bringen einen dauerhaften Titel und eine einmalige Belohnung. Entdeckerrouten erfordern alle drei Begegnungen.",
+        "set": "**{name} · {count}/{total}** · {status}\nBelohnung: **{reward:,} Pebbles** + Titel **{title}**",
+        "entry": "{status} · {item}",
+        "found": "Erfasst",
+        "unknown": "Unentdeckt",
+        "claimed": "Belohnung abgeholt · Titel freigeschaltet",
+        "ready": "Abholbereit",
+        "progress": "In Arbeit",
+        "claim": "Vollständige Sets einlösen",
+        "paid": "Sammlungsbelohnungen abgeholt: **{reward:,} Pebbles**!",
+        "sets": {
+          "ocean": "Meeresschätze",
+          "earth": "Unter dem Eis",
+          "explorer": "Quer durch die Antarktis"
+        },
+        "titles": {
+          "ocean": "Hüter des Meeres",
+          "earth": "Eisarchivar",
+          "explorer": "Antarktis-Pionier"
+        }
+      },
+      "items": {
+        "common_fish": "Antarktischer Silberfisch",
+        "rare_cod": "Antarktischer Zahnfisch",
+        "glacier_salmon": "Gletscherlachs",
+        "emperor_squid": "Kaiserkalmar",
+        "sunken_bottle": "Flaschenpost",
+        "pebble_cluster": "Glatter Kieselverbund",
+        "ice_geode": "Funkelnde Eisgeode",
+        "ancient_fossil": "Urzeitliches Pinguinfossil",
+        "uncut_diamond": "Ungeschliffener Gletscherdiamant",
+        "site_coast": "Route: Schiffswrackküste",
+        "site_station": "Route: Verlassene Station",
+        "site_glacier": "Route: Kristallgletscher"
+      }
+    }
+  },
+  "economy": {
+    "gamble": {
+      "won_title": "Sieg!",
+      "lost_title": "Niederlage",
+      "tie_title": "Unentschieden (Push)",
+      "profit": "Netto-Auszahlung",
+      "new_balance": "Neuer Geldbörsen-Stand",
+      "disabled_title": "Casino Geschlossen",
+      "disabled_message": "Kiesel-Glücksspiel ist auf diesem Server derzeit deaktiviert.",
+      "invalid_amount": "Der Einsatz muss eine positive Kiesel-Zahl sein.",
+      "min_bet": "Der Mindesteinsatz an diesem Tisch beträgt {min_bet:,} Kiesel.",
+      "insufficient_funds": "Du hast nicht genug Kiesel! Deine Börse enthält {wallet:,} Kiesel.",
+      "max_bet": "Der Einsatz überschreitet das Limit von {max_bet:,} Kieselsteinen.",
+      "tax_burned": "Verbrannte Steuer: {amount:,} Kieselsteine",
+      "bet_capped": "Dein Einsatz von {bet:,} überschreitet das Tischlimit von {max_bet:,} Kieseln (Anti-Martingale-Limit: max. 20% der Börse, bis zu 100.000).",
+      "house_rules_footer": "Hausregeln: 2% Steuer auf Gewinne • Spiele verantwortungsbewusst"
+    },
+    "blackjack": {
+      "title": "Blackjack-Tisch",
+      "bust": "Überkauft! Hand hat 21 überschritten.",
+      "charlie": "7-Card Charlie! 7 Karten ohne Überkaufen gezogen! Automatischer 2:1 Gewinn!",
+      "dealer_bust": "Dealer überkauft! Spieler gewinnt 1:1.",
+      "surrender": "Spieler hat aufgegeben. 50% des Einsatzes wurden erstattet.",
+      "timeout": "Blackjack-Tisch ist abgelaufen! Dein Einsatz verfällt wegen Inaktivität.",
+      "natural": "✨ Natürlicher Blackjack! Ass + 10er-Karte im Deal! Zahlt 3:2!",
+      "both_natural": "Sowohl du als auch Nite haben einen Natural Blackjack! Unentschieden – deine **{bet:,} Kiesel** wurden zurückerstattet.",
+      "dealer_natural": "Nite hat einen Natural Blackjack (**{card1} {card2}**) aufgedeckt! Mehr Glück bei der nächsten Hand.",
+      "player_natural": "{stars} **Natural Blackjack!** Ass + 10er-Karte beim Austeilen! Sofortige 3:2-Auszahlung!"
+    },
+    "coinflip": {
+      "title": "Kieselwurf",
+      "flipping_title": "Kiesel wirbelt...",
+      "flipping_desc": "Der glatte antarktische Stein dreht sich durch die eisige Polarluft...",
+      "landed": "<:pebble:1568716663799676948> **Deine Vorhersage:** {choice}\n<:niteleft:1450433564444327946> **Der Kiesel landete auf:** {flipped_side}!",
+      "details": "{coin} **Dein Tipp:** {called}\n{pebble} **Der Kiesel landete auf:** {landed}!"
+    },
+    "dice": {
+      "title": "Würfelduell gegen Nite",
+      "rolling_title": "Würfel rollen...",
+      "rolling_desc": "Zwei frostige Würfel rollen gegen Nite den Pinguin!",
+      "win": "Du hast höher gewürfelt als Nite! 1:1 Gewinn ausgezahlt.",
+      "loss": "Nite hat höher gewürfelt als du! Mehr Glück beim nächsten Mal.",
+      "tie": "Beide haben {total} gewürfelt! Unentschieden—70% Rückerstattung gewährt.",
+      "details": "🎲 **Dein Wurf:** [{p1}] + [{p2}] = **{player_total}**\n<:niteleft:1450433564444327946> **Nites Wurf:** [{n1}] + [{n2}] = **{nite_total}**\n\n{outcome}",
+      "roll_details": "{dice} **Dein Wurf:** [{p1}] + [{p2}] = **{player_total}**\n{penguin} **Nites Wurf:** [{n1}] + [{n2}] = **{nite_total}**\n\n{outcome}"
+    },
+    "slots": {
+      "title": "Antarktische Spielautomaten",
+      "spinning_title": "Walzen drehen sich...",
+      "spinning_desc": "[ 🎰 | 🎰 | 🎰 ]\nDie arktischen Walzen drehen sich blitzschnell...",
+      "details": "{reels}\n\n**Muster:** {pattern}\n**Multiplikator:** {multiplier:.2f}x"
+    },
+    "rps": {
+      "title": "Schere-Stein-Papier",
+      "challenge_sent": "⚔️ Herausforderung an {opponent} gesendet! Warte auf Antwort...",
+      "declined": "Herausforderung abgelehnt oder abgelaufen. Einsatz vollständig erstattet.",
+      "tie": "Beide Spieler wählten {choice}! Unentschieden—alle Einsätze erstattet.",
+      "winner": "🏆 **{winner}** gewinnt das Duell mit {win_move} gegen {lose_move}!\nPott: {pot:,} Kiesel (2% Serversteuer verbrannt: {tax:,} Kiesel).",
+      "accept_poor": "Du brauchst mindestens **{bet}** Kiesel in deiner Geldbörse, um dieses Duell anzunehmen!",
+      "btn_accept": "Duell annehmen",
+      "btn_decline": "Ablehnen",
+      "challenge_body": "{swords} **Kiesel-Papier-Schere-Duell!**\n\n{challenger} hat {opponent} zu einem Duell herausgefordert!\n{pebble} **Einsatz:** jeweils {bet} Kiesel\n{trophy} **Gewinner-Pott:** {winner_pot} Kiesel (2% Steuer: {tax})",
+      "challenge_footer": "Herausforderung läuft in 2 Minuten ab • Klicke Annehmen oder Ablehnen",
+      "declined_desc": "{opponent} hat die Duell-Herausforderung von {challenger} abgelehnt. Der Einsatz von **{bet}** Kieseln wurde erstattet.",
+      "declined_title": "Duell abgelehnt",
+      "duel_prompt": "{swords} **Duell angenommen!**\n{challenger} gegen {opponent} — wähle unten deinen Zug!",
+      "escrow_failed": "Dein Einsatz konnte nicht hinterlegt werden. Bitte versuche es erneut.",
+      "move_paper": "Papier",
+      "move_pebble": "Kiesel",
+      "move_shears": "Schere",
+      "only_opponent": "Nur {opponent} kann auf diese Duell-Herausforderung reagieren.",
+      "opponent_too_poor": "{opponent} hat nur **{wallet}** Kiesel in der Geldbörse und kann den Einsatz von **{bet}** Kieseln nicht decken.",
+      "pvp_draw": "{challenger} wählte {c_str} • {opponent} wählte {o_str}\n\n{check} **Unentschieden!** Beide Einsätze von **{bet}** Kieseln wurden erstattet.",
+      "pvp_victory": "{pebble} **Duell-Ergebnis**\n{challenger}: {c_str}\n{opponent}: {o_str}\n\n{check} **{winner}** gewinnt mit {w_choice} gegen {l_choice}!\n{fire} **Auszahlung:** {payout} Kiesel (Verbrannte Steuer: {tax})",
+      "solo_details": "{pebble} **Dein Zug:** {c_str}\n{penguin} **Nites Zug:** {n_str}\n\n{outcome}",
+      "solo_draw": "Beide wählten {c_str}! Unentschieden.",
+      "solo_loss": "{n_str} schlägt {c_str}! Nite gewinnt!",
+      "solo_win": "{c_str} schlägt {n_str}! Du gewinnst!"
+    }
+  },
+  "tickets": {
+    "default_panel_title": "Support-Tickets",
+    "default_panel_description": "Brauchst du Hilfe vom Server-Team? Klicke auf den Button unten, um einen privaten Support-Ticket-Thread zu eröffnen.",
+    "default_button_label": "Ticket öffnen",
+    "default_panel_footer": "Privates Thread-Ticketsystem • Nur du und das Team können dein Ticket sehen",
+    "default_welcome_message": "Danke für deine Anfrage! Beschreibe dein Anliegen unten möglichst genau, ein Teammitglied meldet sich gleich bei dir.",
+    "claim_button": "Ticket übernehmen",
+    "claimed_button": "Übernommen",
+    "transfer_button": "Weiterleiten",
+    "snippet_button": "Vorlagen",
+    "close_button": "Ticket schließen",
+    "reopen_button": "Ticket wieder öffnen",
+    "create_modal": {
+      "title": "Support-Ticket öffnen",
+      "topic_label": "Wobei brauchst du Hilfe?",
+      "topic_placeholder": "Beschreibe kurz dein Problem oder deine Frage (optional)"
+    },
+    "close_modal": {
+      "title": "Ticket schließen",
+      "reason_label": "Grund für die Schließung",
+      "reason_placeholder": "Optionale Zusammenfassung oder Lösungsnotiz"
+    },
+    "welcome_title": "Ticket #{number:04d}",
+    "welcome_meta": "**Eröffnet von:** {user}\n**Thema:** {topic}\n**Status:** {status}",
+    "welcome_footer": "Nutze die Buttons unten oder /ticket close, sobald dein Anliegen geklärt ist.",
+    "no_topic": "Kein Thema angegeben",
+    "status_open": "Offen",
+    "status_claimed": "Übernommen von {staff}",
+    "status_closed": "Geschlossen",
+    "staff_ping": "{opener} {staff_mentions}",
+    "opened_title": "Ticket erstellt",
+    "opened_message": "Dein privater Ticket-Thread ist bereit: {thread}",
+    "claimed_title": "Ticket übernommen",
+    "claimed_message": "{staff} hat Ticket #{number:04d} übernommen.",
+    "closed_title": "Ticket geschlossen",
+    "closed_message": "Ticket #{number:04d} wurde von {closer} geschlossen.\n**Grund:** {reason}",
+    "closed_footer": "Dieser private Thread ist jetzt archiviert und gesperrt.",
+    "no_reason": "Kein Grund angegeben",
+    "log_title": "Ticket #{number:04d} geschlossen",
+    "log_body": "**Eröffnet von:** {opener} (`{opener_id}`)\n**Geschlossen von:** {closer}\n**Übernommen von:** {claimer}\n**Thema:** {topic}\n**Grund:** {reason}\n**Thread:** {thread}",
+    "log_rating_line": "**Bewertung:** `{stars}/5`",
+    "log_comment_line": "**Feedback:** {comment}",
+    "added_user_title": "Mitglied hinzugefügt",
+    "added_user_message": "{member} wurde zu diesem Ticket-Thread hinzugefügt.",
+    "removed_user_title": "Mitglied entfernt",
+    "removed_user_message": "{member} wurde aus diesem Ticket-Thread entfernt.",
+    "setup_title": "Ticketsystem konfiguriert",
+    "setup_success": "**Status:** {status}\n**Panel-Kanal:** {panel_channel}\n**Support-Rollen:** {support_roles}\n**Log-Kanal:** {log_channel}\n**Limits:** {max_user}/Nutzer • {max_guild}/Server • {cooldown}s Cooldown",
+    "panel_posted_title": "Ticket-Panel gesendet",
+    "panel_posted_message": "Das interaktive Ticket-Panel wurde in {channel} gesendet.",
+    "disabled_title": "Ticketsystem deaktiviert",
+    "disabled_message": "Es können keine neuen Tickets mehr geöffnet werden. Aktuell offene Tickets: **{open_count}**.",
+    "status_title": "Ticketsystem-Status",
+    "status_body": "**Status:** {status}\n**Panel-Kanal:** {panel_channel}\n**Panel-Nachricht:** {panel_link}\n**Support-Rollen:** {support_roles}\n**Log-Kanal:** {log_channel}\n**Offene Tickets:** {open_count} / {max_guild}\n**Limit pro Nutzer:** {max_user}\n**Cooldown:** {cooldown}s",
+    "status_enabled": "Aktiviert",
+    "status_disabled": "Deaktiviert",
+    "none": "Keine",
+    "error_title": "Ticket-Fehler",
+    "not_configured": "Das Ticketsystem wurde auf diesem Server noch nicht eingerichtet. Ein Admin kann `/ticket setup` ausführen oder Nite bitten, es einzurichten.",
+    "disabled": "Das Ticketsystem ist auf diesem Server derzeit deaktiviert.",
+    "db_unavailable": "Die Datenbank ist derzeit nicht verfügbar, daher können Tickets momentan nicht erstellt oder aktualisiert werden.",
+    "invalid_channel": "Bitte wähle einen normalen Textkanal für das Ticket-Panel aus.",
+    "missing_bot_perms": "Mir fehlen erforderliche Berechtigungen in {channel}: `{perms}`.",
+    "missing_user_perms": "Du benötigst die Berechtigung `Server verwalten`, um das Ticketsystem zu konfigurieren.",
+    "not_a_ticket": "Dieser Befehl kann nur in einem aktiven Ticket-Thread verwendet werden.",
+    "already_closed": "Dieses Ticket ist bereits geschlossen.",
+    "already_claimed": "Dieses Ticket wurde bereits von {staff} übernommen.",
+    "not_staff": "Nur konfigurierte Support-Mitarbeiter oder Moderatoren können diese Aktion ausführen.",
+    "cannot_close": "Nur der Ticket-Ersteller oder das Support-Team kann dieses Ticket schließen.",
+    "cannot_remove_opener": "Du kannst den Ticket-Ersteller nicht aus seinem eigenen Ticket entfernen.",
+    "user_limit_reached": "Du hast bereits die maximale Anzahl offener Tickets erreicht ({count}/{max_user}): {threads}",
+    "guild_limit_reached": "Dieser Server hat das Limit für offene Tickets erreicht ({count}/{max_guild}). Bitte warte, bis bestehende Tickets geschlossen werden.",
+    "discord_thread_limit": "Dieser Server ist nahe am Discord-Limit für aktive Threads, daher kann gerade kein neuer Ticket-Thread erstellt werden.",
+    "cooldown_active": "Bitte warte kurz, bevor du ein weiteres Ticket öffnest. Du kannst {ready_at} ein neues Ticket öffnen.",
+    "create_failed": "Privater Ticket-Thread konnte nicht erstellt werden: `{error}`",
+    "panel_send_failed": "Ticket-Panel konnte in {channel} nicht gesendet oder aktualisiert werden: `{error}`",
+    "member_update_failed": "Thread-Mitgliedschaft für {member} konnte nicht aktualisiert werden: `{error}`",
+    "category_label": "**Kategorie:** {path}",
+    "reopened_title": "Ticket wieder geöffnet",
+    "reopened_message": "Ticket #{number:04d} wurde von {staff} wieder geöffnet.",
+    "not_closed": "Dieses Ticket ist nicht geschlossen.",
+    "reopen_failed": "Ticket-Thread konnte nicht wieder geöffnet werden: `{error}`",
+    "transfer_title": "Ticket weiterleiten oder eskalieren",
+    "transfer_subtitle": "Weise dieses Ticket einem anderen Teammitglied zu oder eskaliere es an eine Support-Rolle.",
+    "transfer_user_placeholder": "Teammitglied für die Übernahme auswählen...",
+    "transfer_role_placeholder": "Support-Rolle für die Eskalation auswählen...",
+    "transfer_need_target": "Bitte wähle ein Mitglied oder eine Rolle zum Weiterleiten/Eskalieren aus.",
+    "transfer_invalid_member": "Du kannst ein Ticket nicht an einen Bot weiterleiten.",
+    "transfer_invalid_role": "Du kannst ein Ticket nicht an `@everyone` eskalieren.",
+    "transferred_title": "Ticket weitergeleitet",
+    "transferred_member_message": "{actor} hat dieses Ticket an {member} weitergeleitet.",
+    "escalated_role_message": "{actor} hat dieses Ticket an {role} eskalieren lassen.",
+    "transferred_both_message": "{actor} hat dieses Ticket an {member} weitergeleitet und an {role} eskaliert.",
+    "auto_close_actor": "Auto-Schließung (Inaktivität)",
+    "auto_close_reason": "Automatisch nach {hours} Std. Inaktivität geschlossen.",
+    "inactivity_warn_title": "Inaktivitätswarnung",
+    "inactivity_warn_message": "{opener} Dieses Ticket ist seit **{idle_hours} Std.** inaktiv. Bitte antworte, falls du noch Hilfe brauchst — sonst wird es in **{remaining_hours} Std.** automatisch geschlossen.",
+    "dm": {
+      "title": "Ticket #{number:04d} Beleg — {server}",
+      "body": "Dein Support-Ticket **#{number:04d}** auf **{server}** wurde geschlossen.\n**Kategorie:** {category}\n**Thema:** {topic}\n**Grund:** {reason}",
+      "rating_prompt": "Wie zufrieden warst du mit dem Support? Klicke unten auf eine Bewertung (1 = Schlecht, 5 = Hervorragend):",
+      "footer": "Dein Ticket-Transkript (.txt) ist oben angehängt."
+    },
+    "rating": {
+      "button_label": "{score}/5",
+      "thank_you": "**Deine Bewertung:** `{stars}/5` — Vielen Dank für dein Feedback!",
+      "already_rated": "Du hast dieses Ticket bereits mit `{stars}/5` bewertet.",
+      "not_allowed": "Nur der Ersteller dieses Tickets kann eine Bewertung abgeben.",
+      "not_found": "Dieses Ticket wurde nicht gefunden oder kann nicht bewertet werden.",
+      "btn_add_comment": "Kommentar hinzufügen",
+      "comment_modal_title": "Optionales Support-Feedback",
+      "comment_label": "Dein Feedback-Kommentar",
+      "comment_placeholder": "Schreibe kurz, was gut lief oder verbessert werden kann...",
+      "comment_saved": "**Feedback-Kommentar:** {comment}",
+      "comment_already_sent": "Du hast bereits einen Feedback-Kommentar zu diesem Ticket abgegeben.",
+      "log_title": "Ticket #{number:04d} bewertet ({stars}/5)",
+      "log_body": "**Bewertet von:** {opener}\n**Bewertung:** `{stars}/5`\n**Team:** {staff}\n**Thread:** {thread}",
+      "log_comment_title": "Ticket #{number:04d} Feedback-Kommentar",
+      "log_comment_body": "**Von:** {opener} • **Bewertung:** `{stars}/5` • **Team:** {staff}\n**Kommentar:** {comment}\n**Thread:** {thread}"
+    },
+    "queue": {
+      "title": "Ticket-Warteschlange — {server}",
+      "subtitle": "**Filter:** {filter} • **Treffer:** `{count}`",
+      "empty": "Keine Tickets für diesen Filter gefunden.",
+      "filter_placeholder": "Tickets nach Status filtern...",
+      "filter_active": "Offen & Übernommen",
+      "filter_open": "Offen (Unbearbeitet)",
+      "filter_claimed": "Übernommen",
+      "filter_closed": "Geschlossen",
+      "filter_all": "Alle Tickets",
+      "row": "**#{number:04d}** {thread} • `{status}` • {opener}{category}{when}",
+      "btn_prev": "Zurück",
+      "btn_refresh": "Aktualisieren",
+      "btn_next": "Weiter",
+      "footer": "Ticket-Warteschlange • Seite {page}/{total_pages} ({count} gesamt)"
+    },
+    "snippets": {
+      "manager_title": "Team-Vorlagen — {server}",
+      "manager_subtitle": "Erstelle wiederverwendbare Schnellantworten ({count}/{max_snippets} gespeichert). Platzhalter: `{{user}}` und `{{ticket}}`.",
+      "empty": "Noch keine Vorlagen gespeichert. Klicke unten auf **Vorlage hinzufügen**, um deine erste Antwort zu erstellen.",
+      "select_placeholder": "Vorlage zum Ansehen, Bearbeiten oder Löschen wählen...",
+      "preview": "**Kürzel:** `/{name}`\n**Titel:** {title}\n**Nachricht:**\n{content}",
+      "btn_add": "Vorlage hinzufügen",
+      "btn_edit": "Bearbeiten",
+      "btn_delete": "Löschen",
+      "btn_back": "Zurück",
+      "modal_add_title": "Team-Vorlage erstellen",
+      "modal_edit_title": "Team-Vorlage bearbeiten",
+      "modal_name_label": "Kürzel (Buchstaben, Ziffern, - oder _)",
+      "modal_name_placeholder": "z. B. rueckerstattung",
+      "modal_title_label": "Kartentitel (optional)",
+      "modal_title_placeholder": "z. B. Rückerstattungsrichtlinie",
+      "modal_content_label": "Antworttext",
+      "modal_content_placeholder": "Hallo {user}, zu deinem Ticket {ticket}...",
+      "invalid_name": "Ungültiger Vorlagenname: `{error}`",
+      "max_reached": "Du hast das Maximum von {max_snippets} gespeicherten Vorlagen erreicht.",
+      "picker_title": "Team-Vorlage senden",
+      "picker_subtitle": "Wähle eine gespeicherte Schnellantwort für diesen Ticket-Thread:",
+      "picker_placeholder": "Vorlage zum Senden auswählen...",
+      "none_configured": "Auf diesem Server wurden noch keine Vorlagen erstellt. Admins können sie in `/ticket snippets` oder `/ticket setup` anlegen.",
+      "not_found": "Keine Vorlage mit dem Namen `{name}` gefunden.",
+      "sent_title": "Vorlage gesendet",
+      "sent_message": "Vorlage `{name}` wurde in diesen Ticket-Thread gesendet.",
+      "sent_footer": "Gesendet von {staff}",
+      "footer": "Team-Vorlagen • {count}/{max_snippets} gespeichert"
+    },
+    "stats": {
+      "title": "Ticket-Bewertungen & Team-Statistik — {server}",
+      "staff_title": "Ticket-Statistik — {staff}",
+      "overview": "**Tickets gesamt:** `{total}` (`{open_count}` offen • `{closed_count}` geschlossen)\n**Bewertete Tickets:** `{rated_count}`\n**Durchschnitt:** `{avg}`",
+      "distribution_line": "**Verteilung:** 5/5: `{r5}` • 4/5: `{r4}` • 3/5: `{r3}` • 2/5: `{r2}` • 1/5: `{r1}`",
+      "staff_header": "Team-Leistung",
+      "staff_row": "• {staff} — `{handled}` bearbeitet • `{rated}` bewertet • Schnitt: `{avg}`",
+      "no_ratings": "Noch keine Bewertungen",
+      "no_staff_data": "Noch keine Team-Aktivität erfasst."
+    },
+    "picker": {
+      "title": "Ticket-Kategorie wählen",
+      "subtitle": "Wähle das passende Thema aus, bevor du deine Nachricht schreibst.",
+      "category_placeholder": "Kategorie auswählen...",
+      "sub_title": "{category} — Unterkategorie wählen",
+      "sub_subtitle": "Wähle einen Bereich unter **{category}**, bevor du deine Nachricht schreibst.",
+      "sub_placeholder": "Unterkategorie auswählen...",
+      "btn_back": "Zurück zu Kategorien",
+      "not_owner": "Dieses Ticket-Auswahlmenü gehört einem anderen Benutzer.",
+      "footer": "Schritt {step}/{total} • Danach gibst du deine Nachricht ein"
+    },
+    "dashboard": {
+      "dash_button": "Support-Tickets",
+      "title": "Support-Tickets",
+      "subtitle": "**Status:** {status} • **Offene Tickets:** `{open_count}/{max_guild}` • **Panel-Kanal:** {panel_channel}",
+      "on_short": "AN",
+      "off_short": "AUS",
+      "status_on": "Aktiviert",
+      "status_off": "Deaktiviert",
+      "not_menu_owner": "Dieses Konfigurationsmenü gehört einem anderen Benutzer.",
+      "server_only": "Die Ticket-Konfiguration kann nur auf einem Server verwendet werden.",
+      "default_label": "(Standard)",
+      "footer": "Tickets-Dashboard • Tab {page}/{total}",
+      "tabs": {
+        "setup": "Setup & Kanäle",
+        "categories": "Kategorien",
+        "messages": "Panel & Texte",
+        "limits": "Limits & Schutz"
+      },
+      "setup": {
+        "header": "Setup & Kanäle",
+        "panel_channel_label": "Ticket-Panel-Kanal (hier stehen der Button und die privaten Threads)",
+        "panel_channel_placeholder": "Textkanal für das Ticket-Panel auswählen...",
+        "support_roles_label": "Support-Rollen (werden in neue Tickets gepingt & dürfen übernehmen/schließen)",
+        "support_roles_placeholder": "Bis zu 10 Support-Rollen auswählen (optional)...",
+        "auto_add_owner_label": "Server-Inhaber automatisch hinzufügen (Lautlos)",
+        "auto_add_owner_desc": "Fügt den Server-Inhaber ohne Ping still zu neuen Ticket-Threads hinzu, damit sie immer sichtbar sind.",
+        "log_channel_label": "Transkript-Log-Kanal (optional)",
+        "log_channel_placeholder": "Log-Kanal für geschlossene Ticket-Transkripte wählen...",
+        "missing_perms_warning": "Fehlende Bot-Berechtigungen in {channel}: `{perms}`",
+        "panel_status_posted": "**Panel-Nachricht:** [Zum Panel springen]({jump_url})",
+        "panel_status_not_posted": "**Panel-Nachricht:** Noch nicht gesendet — wähle oben einen Kanal und klicke **Panel senden**.",
+        "btn_post_panel": "Panel senden",
+        "btn_update_panel": "Panel aktualisieren",
+        "btn_repost_panel": "Neu senden",
+        "btn_delete_panel": "Panel löschen",
+        "panel_deleted_title": "Panel gelöscht",
+        "panel_deleted_message": "Die Ticket-Panel-Nachricht wurde entfernt. Klicke **Panel senden**, um sie wieder zu veröffentlichen."
+      },
+      "messages": {
+        "header": "Panel & Ticket-Nachrichten",
+        "preview_panel_label": "**Panel-Titel:** {title}\n**Button-Text:** `{button}`\n**Panel-Beschreibung:**\n{description}",
+        "preview_welcome_label": "**Willkommensnachricht in neuen Tickets:**\n{welcome}",
+        "btn_edit_panel": "Panel-Text bearbeiten",
+        "btn_edit_welcome": "Willkommenstext bearbeiten",
+        "btn_reset_texts": "Texte zurücksetzen",
+        "btn_manage_snippets": "Vorlagen verwalten",
+        "texts_reset_title": "Texte zurückgesetzt",
+        "texts_reset_message": "Panel- und Willkommenstexte wurden auf die lokalisierten Standards zurückgesetzt.",
+        "dm_transcript_label": "Transkript per DM beim Schließen",
+        "dm_transcript_desc": "Sendet dem Ersteller beim Schließen automatisch das .txt-Transkript per Direktnachricht.",
+        "rating_label": "1–5 Sterne-Bewertung beim Schließen",
+        "rating_desc": "Sendet dem Ersteller nach dem Schließen eine 1–5-Bewertung per DM für die Team-Statistik.",
+        "rating_comment_label": "Optionaler Feedback-Kommentar",
+        "rating_comment_desc": "Zeigt nach der 1–5-Bewertung per DM einen optionalen Kommentar-Button an.",
+        "log_ratings_label": "Bewertungen im Log-Kanal posten",
+        "log_ratings_desc": "Sendet eine kurze Benachrichtigung in den Transkript-Log-Kanal, sobald ein Ticket bewertet wird."
+      },
+      "limits": {
+        "header": "Limits & Schutz",
+        "summary_body": "**Limit pro Nutzer:** `{max_user}`\n**Server-Limit:** `{open_count} / {max_guild}`\n**Abklingzeit:** `{cooldown}s` *(Team ausgenommen)*\n**Aktive Server-Threads:** `{active_threads} / {thread_cap}` *(Discord-Schutzlimit)*",
+        "edit_section_title": "Ticket-Limits anpassen",
+        "edit_section_desc": "Verhindere Ticket-Spam und halte aktive Threads sicher unter dem Discord-Limit.",
+        "auto_close_label": "Auto-Schließung bei Inaktivität (standardmäßig AUS)",
+        "auto_close_desc_on": "Aktiviert: warnt nach **{warn_hours} Std.** und schließt nach **{close_hours} Std.** Inaktivität.",
+        "auto_close_desc_off": "Deaktiviert (standardmäßig aus). Wenn aktiv: warnt nach **{warn_hours} Std.** und schließt nach **{close_hours} Std.**.",
+        "btn_edit_limits": "Limits & Cooldown ändern",
+        "btn_edit_autoclose": "Auto-Close-Zeiten ändern",
+        "btn_recommended": "Empfohlene Standards",
+        "recommended_done_title": "Empfohlene Limits übernommen",
+        "recommended_done_message": "Limits auf **1/Nutzer**, **50/Server** und **60s Cooldown** gesetzt.",
+        "invalid_limits": "Ungültige Werte. Nutze Ganzzahlen: pro Nutzer `1-10`, pro Server `1-500`, Cooldown `0-86400` Sekunden.",
+        "invalid_autoclose": "Ungültige Zeiten. Nutze Ganzzahlen: Warnung `1-720` Std., Schließung `2-1440` Std., und Schließung muss größer als Warnung sein."
+      },
+      "modals": {
+        "panel_text_title": "Ticket-Panel-Text bearbeiten",
+        "panel_title_label": "Panel-Titel (leer = Standard)",
+        "panel_title_placeholder": "z. B. Support-Tickets",
+        "panel_desc_label": "Panel-Beschreibung (leer = Standard)",
+        "panel_desc_placeholder": "Erkläre, wann und wie Mitglieder ein Ticket öffnen sollen...",
+        "button_label_label": "Button-Beschriftung (leer = Standard)",
+        "button_label_placeholder": "z. B. Ticket öffnen",
+        "welcome_title": "Willkommensnachricht bearbeiten",
+        "welcome_label": "Willkommensnachricht (leer = Standard)",
+        "welcome_placeholder": "Nachricht, die in jedem neuen privaten Ticket-Thread gesendet wird...",
+        "limits_title": "Ticket-Limits & Cooldown",
+        "max_user_label": "Max. offene Tickets pro Nutzer (1-10)",
+        "max_guild_label": "Max. offene Tickets pro Server (1-500)",
+        "cooldown_label": "Abklingzeit in Sekunden (0-86400)",
+        "autoclose_title": "Auto-Close-Zeiten bei Inaktivität",
+        "warn_hours_label": "Warnung nach Inaktivität (Std., 1-720)",
+        "close_hours_label": "Schließen nach Inaktivität (Std., 2-1440)",
+        "category_add_title": "Ticket-Kategorie hinzufügen",
+        "category_edit_title": "Ticket-Kategorie bearbeiten",
+        "category_name_label": "Kategoriename",
+        "category_name_placeholder": "z. B. Fehler melden",
+        "category_desc_label": "Kurze Beschreibung (optional)",
+        "category_desc_placeholder": "Wird Nutzern im Auswahlmenü angezeigt...",
+        "category_subs_label": "Unterkategorien (optional, Komma/Zeilen)",
+        "category_subs_placeholder": "z. B. App, Website, Backend",
+        "form_fields_title": "Eigene Formularfelder bearbeiten",
+        "form_fields_label": "Bis zu 4 Felder (eine Zeile pro Feld)",
+        "form_fields_placeholder": "App-Version | z. B. 2.4.1 | required | short"
+      },
+      "categories": {
+        "header": "Ticket-Kategorien & Unterkategorien",
+        "empty": "Noch keine Kategorien eingerichtet. Nutzer gelangen direkt zum Nachrichten-Modal, bis mindestens eine Kategorie hinzugefügt wird.",
+        "list_item": "• **{name}** → {subs}",
+        "list_item_no_subs": "• **{name}** *(keine Unterkategorien)*",
+        "select_placeholder": "Kategorie zum Bearbeiten oder Löschen wählen...",
+        "target_placeholder": "Routing/Formular für Kategorie oder Unterkategorie wählen...",
+        "target_category_default": "{category} (Kategorie-Standard)",
+        "roles_label": "Routing-Rollen für {target} (leer = Server-Standard)",
+        "roles_placeholder": "Support-Rollen für diese Auswahl überschreiben (optional)...",
+        "inherits_default": "Erbt Server-/Kategorie-Standard",
+        "default_topic_prompt": "Standard-Themenfeld",
+        "selected_preview": "**Bearbeitungsziel:** **{name}**\n**Beschreibung:** {desc}\n**Unterkategorien:** {subs}\n**Routing-Rollen:** {roles}\n**Formularfelder:** {fields}",
+        "btn_add": "Kategorie hinzufügen",
+        "btn_edit": "Ausgewählte bearbeiten",
+        "btn_form_fields": "Formularfelder",
+        "btn_delete": "Ausgewählte löschen",
+        "btn_clear": "Alle leeren",
+        "deleted_title": "Kategorie gelöscht",
+        "deleted_message": "Kategorie **{name}** wurde entfernt.",
+        "cleared_title": "Kategorien geleert",
+        "cleared_message": "Alle Ticket-Kategorien wurden entfernt. Nutzer überspringen die Kategorieauswahl.",
+        "invalid_category": "Bitte gib eine gültige Kategorie-Konfiguration an: `{error}`",
+        "invalid_form_fields": "Ungültige Formularfelder: `{error}`"
+      },
+      "form_builder": {
+        "title": "Formular-Editor — {target}",
+        "subtitle": "Konfiguriere bis zu {max_fields} Fragen, die Nutzer beim Öffnen eines Tickets beantworten ({count}/{max_fields} aktiv).",
+        "empty": "Noch keine eigenen Felder. Nutzer sehen das Standard-Themenfeld. Klicke unten auf **Feld hinzufügen**, um deine erste Frage zu erstellen.",
+        "req_on": "Pflichtfeld",
+        "req_off": "Optional",
+        "style_short": "Kurzantwort",
+        "style_paragraph": "Absatz",
+        "field_line": "**{idx}. {label}** — *{req} • {style}*",
+        "field_hint_line": "-# Hinweis: {placeholder}",
+        "select_placeholder": "Formularfeld zum Bearbeiten oder Sortieren wählen...",
+        "btn_required_on": "Pflicht: AN",
+        "btn_required_off": "Pflicht: AUS",
+        "btn_style_short": "Stil: Kurz",
+        "btn_style_paragraph": "Stil: Absatz",
+        "btn_up": "Nach oben",
+        "btn_down": "Nach unten",
+        "btn_add": "Feld hinzufügen",
+        "btn_edit": "Text bearbeiten",
+        "btn_delete": "Löschen",
+        "btn_clear": "Alle leeren",
+        "btn_back": "Zurück",
+        "max_reached": "Es sind maximal {max_fields} eigene Formularfelder möglich.",
+        "footer": "Formular-Editor • {count}/{max_fields} Felder",
+        "modal_add_title": "Formularfeld hinzufügen",
+        "modal_edit_title": "Formularfeld bearbeiten",
+        "modal_label_title": "Feldname / Frage",
+        "modal_label_placeholder": "z. B. App-Version, Nutzername, Gerät",
+        "modal_hint_title": "Platzhalter-Hinweis (optional)",
+        "modal_hint_placeholder": "z. B. Windows 11 / v2.4.1"
       }
     }
   }
