@@ -1871,7 +1871,7 @@
       "earn_boost_applied": "<:cobo:1493663694289371360> **Top.gg-Voter-Boost:** {multiplier}x-Verdienst angewendet!",
       "shop_discount_banner": "{percent}% Top.gg-Voter-Rabatt aktiv!",
       "shop_discount_applied": "<:cobo:1493663694289371360> Top.gg-Voter-Rabatt (-{percent}%): **{saved:,} Pebbles** gespart!",
-      "buff_earn_mult_name": "10x Vote-Verdienstmultiplikator",
+      "buff_earn_mult_name": "2x Vote-Verdienstmultiplikator",
       "buff_shop_discount_name": "7% Vote-Shop-Rabatt",
       "hints_non_voter": [
         "Tipp: [Stimme auf Top.gg für Nite ab]({url}) für **{pebbles} sofortige Pebbles** (1x/Tag), einen temporären **{multiplier}x-Verdienstmultiplikator** und **{discount}% Rabatt** im Shop!",

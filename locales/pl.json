@@ -1871,7 +1871,7 @@
       "earn_boost_applied": "<:cobo:1493663694289371360> **Bonus za głos Top.gg:** Zastosowano mnożnik {multiplier}x!",
       "shop_discount_banner": "Aktywna zniżka {percent}% za głos na Top.gg!",
       "shop_discount_applied": "<:cobo:1493663694289371360> Zniżka za głos Top.gg (-{percent}%): zaoszczędzono **{saved:,} kamyków**!",
-      "buff_earn_mult_name": "Mnożnik zarobków 10x za głos",
+      "buff_earn_mult_name": "Mnożnik zarobków 2x za głos",
       "buff_shop_discount_name": "Zniżka w sklepie 7% za głos",
       "hints_non_voter": [
         "Wskazówka: [Zagłosuj na Nite na Top.gg]({url}), aby otrzymać **{pebbles} kamyków od razu** (1x/dzień), tymczasowy **mnożnik {multiplier}x** i **{discount}% zniżki** w sklepie!",

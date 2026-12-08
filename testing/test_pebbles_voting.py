@@ -190,45 +190,45 @@ class TestPebblesVoting(unittest.IsolatedAsyncioTestCase):
         # Grant active vote buffs
         await pebbles_db.set_active_buff(user_id, BUFF_VOTE_EARN_MULT, 3600)
 
-        # 1. /pebbles earn daily -> 10x
+        # 1. /pebbles earn daily -> 2x
         inter_daily = _make_interaction(user_id)
         await cog.daily(inter_daily)
         acc = await pebbles_db.get_account(user_id)
         expected_daily = STARTING_WALLET + (DAILY_BASE * VOTE_EARN_MULTIPLIER)
         self.assertEqual(acc.wallet_balance, expected_daily)
 
-        # 2. /pebbles earn work -> 10x
+        # 2. /pebbles earn work -> 2x
         inter_work = _make_interaction(user_id)
         with patch("pebbles_earning.random.randint", return_value=100):
             await cog.resolve_work_shift(inter_work, inter_work.user, CAREER_TIERS[0], True, "en")
         acc = await pebbles_db.get_account(user_id)
-        # base 100 * 1.25 = 125 * 10 = 1250
-        self.assertEqual(acc.wallet_balance, expected_daily + 1250)
+        # base 100 * 1.25 = 125 * 2 = 250
+        self.assertEqual(acc.wallet_balance, expected_daily + 250)
 
-        # 3. /pebbles earn beg -> 10x
+        # 3. /pebbles earn beg -> 2x
         inter_beg = _make_interaction(user_id)
         with patch("pebbles_earning.random.random", side_effect=[0.1, 0.9, 0.99]), \
              patch("pebbles_earning.random.randint", return_value=20):
             await cog.beg(inter_beg)
         acc = await pebbles_db.get_account(user_id)
-        self.assertEqual(acc.wallet_balance, expected_daily + 1250 + 200)
+        self.assertEqual(acc.wallet_balance, expected_daily + 250 + 40)
 
-        # 4. /pebbles earn search -> 10x
+        # 4. /pebbles earn search -> 2x
         inter_search = _make_interaction(user_id)
         loc = {"id": "rocky_beach", "name": "Rocky Shoreline", "risk": 0.0, "min": 40, "max": 40, "penalty": 0}
         with patch("pebbles_earning.random.random", side_effect=[0.5, 0.9, 0.99]), \
              patch("pebbles_earning.random.randint", return_value=40):
             await cog.resolve_search_location(inter_search, inter_search.user, loc, "en")
         acc = await pebbles_db.get_account(user_id)
-        self.assertEqual(acc.wallet_balance, expected_daily + 1250 + 200 + 400)
+        self.assertEqual(acc.wallet_balance, expected_daily + 250 + 40 + 80)
 
-        # 5. /pebbles earn crime -> 10x
+        # 5. /pebbles earn crime -> 2x
         inter_crime = _make_interaction(user_id)
         with patch("pebbles_earning.random.random", side_effect=[0.1, 0.99]), \
              patch("pebbles_earning.random.randint", return_value=500):
             await cog.crime(inter_crime)
         acc = await pebbles_db.get_account(user_id)
-        self.assertEqual(acc.wallet_balance, expected_daily + 1250 + 200 + 400 + 5000)
+        self.assertEqual(acc.wallet_balance, expected_daily + 250 + 40 + 80 + 1000)
 
         # 6. Expired buff -> back to 1x
         await pebbles_db.set_active_buff(user_id, BUFF_VOTE_EARN_MULT, -10)
@@ -281,7 +281,7 @@ class TestPebblesVoting(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(hint_nv)
         self.assertIn("https://top.gg/bot/777888999/vote", hint_nv)
         self.assertIn("100", hint_nv)
-        self.assertIn("10x", hint_nv)
+        self.assertIn("2x", hint_nv)
         self.assertIn("7%", hint_nv)
 
         # Cooldown blocks immediate second hint for same non-voter
@@ -297,7 +297,7 @@ class TestPebblesVoting(unittest.IsolatedAsyncioTestCase):
         rng_voter.random.return_value = 0.01
         hint_v = await maybe_get_vote_hint(voter_id, lang="en", bot=bot, rng=rng_voter)
         self.assertIsNotNone(hint_v)
-        self.assertIn("10x", hint_v)
+        self.assertIn("2x", hint_v)
         self.assertIn("7%", hint_v)
 
         # Cooldown blocks immediate second hint for voter
