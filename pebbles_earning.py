@@ -1033,11 +1033,8 @@ class PebblesEarning(commands.Cog, name="Pebbles Earning"):
             partner_mention = f"<@{partner_id}>"
             partner_line = _tr("pebbles.daily.partner_bonus_line", lang, bonus=marriage_bonus, partner=partner_mention)
 
-        total_reward = base_payout + marriage_bonus + milestone_bonus
-
         vote_mult = await get_earn_multiplier(user_id)
-        if vote_mult > 1:
-            total_reward *= vote_mult
+        total_reward = (base_payout + marriage_bonus) * vote_mult + milestone_bonus
 
         # Persist credits & streak atomically
         await db_adapter.atomic_credit_wallet(user_id, total_reward)

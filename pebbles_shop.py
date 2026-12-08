@@ -1288,7 +1288,7 @@ class InventoryView(ui.LayoutView):
                 exp = b_val if isinstance(b_val, (int, float)) else b_val.get("expires_at", 0)
                 if exp > now_ts:
                     if b_name == "vote_earn_mult":
-                        disp_name = _loc("pebbles.vote.buff_earn_mult_name", self.lang, "10x Vote Earn Multiplier")
+                        disp_name = _loc("pebbles.vote.buff_earn_mult_name", self.lang, "2x Vote Earn Multiplier")
                     elif b_name == "vote_shop_discount":
                         disp_name = _loc("pebbles.vote.buff_shop_discount_name", self.lang, "7% Vote Shop Discount")
                     else:
@@ -1475,7 +1475,7 @@ class ProfileView(ui.LayoutView):
             exp = b_val if isinstance(b_val, (int, float)) else b_val.get("expires_at", 0)
             if exp > now_ts:
                 if b_name == "vote_earn_mult":
-                    disp_name = _loc("pebbles.vote.buff_earn_mult_name", self.lang, "10x Vote Earn Multiplier")
+                    disp_name = _loc("pebbles.vote.buff_earn_mult_name", self.lang, "2x Vote Earn Multiplier")
                 elif b_name == "vote_shop_discount":
                     disp_name = _loc("pebbles.vote.buff_shop_discount_name", self.lang, "7% Vote Shop Discount")
                 else:

@@ -581,10 +581,10 @@ SEARCH_LOCATIONS: Dict[str, SearchLocation] = {
 
 VOTE_INSTANT_PEBBLES = 100
 VOTE_DAILY_PEBBLES_COOLDOWN = 86400        # 24 hours (1x per day cap)
-VOTE_EARN_MULTIPLIER = 10                  # 10x multiplier on earn commands
+VOTE_EARN_MULTIPLIER = 2                   # 2x multiplier on earn commands
 VOTE_SHOP_DISCOUNT_RATE = 0.07             # 7% discount on shop items
 VOTE_SHOP_DISCOUNT_PERCENT = 7
-VOTE_BUFF_DURATION_SECONDS = 3600          # 1 hour temporary perks
+VOTE_BUFF_DURATION_SECONDS = 7200          # 2 hours temporary perks
 VOTE_ACTIVE_WINDOW_SECONDS = 43200         # 12 hours (Top.gg vote window)
 
 VOTE_HINT_CHANCE_NON_VOTER = 0.25          # 25% chance for non-voters
