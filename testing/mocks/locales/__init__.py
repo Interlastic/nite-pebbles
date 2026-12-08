@@ -34,10 +34,33 @@ def get_string(key, lang="en", **kwargs):
     except Exception as e:
         return f"[{key}]"
 def get_list(key, lang="en", **kwargs):
+    locales_dir = Path(__file__).parent.parent.parent.parent / "locales"
+    for candidate in dict.fromkeys((lang, "en")):
+        path = locales_dir / f"{candidate}.json"
+        if not path.exists():
+            continue
+        with path.open(encoding="utf-8") as handle:
+            value = json.load(handle)
+        for part in key.split("."):
+            value = value.get(part) if isinstance(value, dict) else None
+        if isinstance(value, list):
+            return value
     return []
 
+class _AwaitableStr(str):
+    def __await__(self):
+        async def _coro():
+            return str(self)
+        return _coro().__await__()
+
 def resolve_locale(interaction):
-    return "en"
+    return _AwaitableStr("en")
 
 def get_localized(interaction, key, **kwargs):
     return get_string(key, "en", **kwargs)
+
+_command_translations_cache = {}
+
+def load_command_translations(command_name, lang="en"):
+    return {}
+
