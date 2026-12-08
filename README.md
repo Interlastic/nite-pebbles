@@ -379,6 +379,18 @@ Each entry must include a `name` and a short summary of the `contributions`.
 
 ## Testing Your Pebble
 
+### Pebbles adventures
+
+The `pebbles_adventures` extension adds three commands to the existing `/pebbles` group:
+
+- `/pebbles expedition [supplies]`: start or resume a three-encounter trip along Shipwreck Coast, the Abandoned Station, or Crystal Glacier. Careful choices guarantee 50–100 pebbles; risky choices offer 120–220 plus an item with a 65% base success rate. Optional supplies cost 100 pebbles and add 10 percentage points; owning a Polar Scarf adds another 10. Return early to secure loot, or finish all three encounters to record the route. Failure loses only the current trip's unsecured loot. New trips have a one-hour cooldown.
+- `/pebbles contracts`: three shared daily delivery contracts, rotating at midnight UTC. Deliver inventory items for a fixed reward once per contract per day. Refresh the board after gathering more items.
+- `/pebbles collection`: a permanent journal of ocean finds, minerals and fossils, and completed expedition routes. Claim completed sets for one-time pebble rewards and journal titles. Selling or delivering an item does not remove its discovery record.
+
+Trips, deliveries, claims, and supply charges use the existing Pebbles database and ledger. Unfinished trips resume through the command after a menu times out or the bot restarts. Current inventory is backfilled into the journal; previously sold items cannot be reconstructed. PostgreSQL persists progress across restarts; the existing in-memory testing fallback does not.
+
+The extension is registered in `pebbles.json` and includes English, German, and Polish text. Restart/reload the extension and synchronize the bot's command tree to expose the new commands in Discord.
+
 Since NiteBot's core is closed-source, there's a **Testing Shim** that lets you run your Pebbles locally with a mock environment.
 
 ### 1. Setup
