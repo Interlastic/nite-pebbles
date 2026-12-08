@@ -578,7 +578,7 @@ class GuessModal(discord.ui.Modal):
 
         if guess == self.state.secret_number:
             # Win
-            stats = await db.get_user_info(self.state.user.id, ["guess_wins", "guess_played"])
+            stats = await db.get_user_info(self.state.user.id, ["guess_wins", "guess_played"]) or {}
             wins = (stats.get("guess_wins") or 0) + 1
             played = (stats.get("guess_played") or 0) + 1
             await db.save_user_info(self.state.user.id, {"guess_wins": wins, "guess_played": played})
@@ -590,7 +590,7 @@ class GuessModal(discord.ui.Modal):
             await interaction.response.edit_message(view=view)
         elif self.state.attempts_left == 0:
             # Lose
-            stats = await db.get_user_info(self.state.user.id, ["guess_played"])
+            stats = await db.get_user_info(self.state.user.id, ["guess_played"]) or {}
             played = (stats.get("guess_played") or 0) + 1
             await db.save_user_info(self.state.user.id, {"guess_played": played})
 
