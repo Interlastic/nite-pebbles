@@ -306,3 +306,76 @@ def unregister_dashboard_button(button_cls):
 def get_registered_dashboard_buttons():
     """Returns a copy of all registered dashboard button classes/factories."""
     return list(_REGISTERED_DASHBOARD_BUTTONS)
+
+
+# ---------------------------------------------------------------------------
+# CommandTree Unification & Cooldown Helpers
+# ---------------------------------------------------------------------------
+import time
+from typing import Tuple
+import discord
+from discord import app_commands
+from discord.ext import commands
+
+
+def get_or_create_pebbles_group(bot: commands.Bot) -> app_commands.Group:
+    """
+    Retrieves the existing root /pebbles group or creates and mounts one on the bot's CommandTree.
+    Guarantees cross-cog group sharing without duplicate registration collisions.
+    """
+    cmd = bot.tree.get_command("pebbles")
+    if isinstance(cmd, app_commands.Group):
+        return cmd
+    group = app_commands.Group(
+        name="pebbles",
+        description="Pebbles economy, currency games, marriage & items",
+        allowed_installs=app_commands.AppInstallationType(guild=True, user=True),
+        allowed_contexts=app_commands.AppCommandContext(guild=True, dm_channel=True, private_channel=True),
+    )
+    bot.tree.add_command(group)
+    return group
+
+
+async def get_cooldown_remaining(db, user_id: int, cooldown_name: str, duration_sec: int) -> Tuple[bool, int]:
+    """
+    Checks if a named cooldown is active without consuming it.
+    Returns: (is_ready, remaining_seconds)
+    """
+    if hasattr(db, "get_cooldown_remaining"):
+        return await db.get_cooldown_remaining(user_id, cooldown_name, duration_sec)
+    now = time.time()
+    await db.ensure_tables()
+    async with db.acquire() as conn:
+        row = await conn.fetchrow(
+            "SELECT last_used_at FROM pebbles_cooldowns WHERE user_id = $1 AND cooldown_name = $2",
+            user_id,
+            cooldown_name,
+        )
+        if row:
+            last_used = float(row["last_used_at"])
+            remaining = int(last_used + duration_sec - now)
+            if remaining > 0:
+                return False, remaining + 1
+        return True, 0
+
+
+async def record_cooldown(db, user_id: int, cooldown_name: str, effective_last_used: float) -> None:
+    """
+    Sets or updates the last_used_at timestamp for a user's named cooldown.
+    """
+    if hasattr(db, "record_cooldown"):
+        return await db.record_cooldown(user_id, cooldown_name, effective_last_used)
+    await db.ensure_tables()
+    async with db.acquire() as conn:
+        await conn.execute(
+            """
+            INSERT INTO pebbles_cooldowns (user_id, cooldown_name, last_used_at)
+            VALUES ($1, $2, $3)
+            ON CONFLICT (user_id, cooldown_name) DO UPDATE
+            SET last_used_at = $3
+            """,
+            user_id,
+            cooldown_name,
+            effective_last_used,
+        )
+
