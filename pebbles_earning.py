@@ -122,7 +122,7 @@ EMOJI_CHECK = getattr(pc, "EMOJI_CHECK", "<:ch:1481722599590334565>")
 EMOJI_CROSS = getattr(pc, "EMOJI_CROSS", "<:cr:1481722596327297177>")
 EMOJI_WARNING = getattr(pc, "EMOJI_WARNING", "<:wn:1520360511039082537>")
 EMOJI_CLOCK = getattr(pc, "EMOJI_CLOCK", "<:cl:1481722597312958485>")
-EMOJI_CLIPBOARD = getattr(pc, "EMOJI_CLIPBOARD", "<:cb:1494012289601503324>")
+EMOJI_CLIPBOARD = "📋"
 EMOJI_BOOST = getattr(pc, "EMOJI_BOOST", "<:cobo:1493663694289371360>")
 EMOJI_SECURITY = getattr(pc, "EMOJI_SECURITY", "<:mosw:1493663587682484234>")
 EMOJI_FISH = getattr(pc, "EMOJI_FISH", "🐟")
@@ -773,7 +773,7 @@ class WorkMinigameView(ui.LayoutView):
         desc = f"{desc}\n\n{prompt}"
 
         container = ui.Container(
-            ui.TextDisplay(content=f"# <:cb:1494012289601503324> {title}"),
+            ui.TextDisplay(content=f"# 💼 {title}"),
             ui.TextDisplay(content=desc),
             ui.Separator(visible=True),
             ui.TextDisplay(content="-# " + _tr("pebbles.work.challenge_footer", self.lang, worker=self.author.display_name, seconds=int(self.timeout))),
@@ -861,7 +861,7 @@ class SearchLocationView(ui.LayoutView):
             desc_lines.append(_tr("pebbles.search.location_details", self.lang, location=name, minimum=loc["min"], maximum=loc["max"], risk=risk_pct, penalty=loc["penalty"]))
 
         container = ui.Container(
-            ui.TextDisplay(content=f"# <:mosw:1493663587682484234> {title}"),
+            ui.TextDisplay(content=f"# 🧭 {title}"),
             ui.TextDisplay(content="\n".join(desc_lines)),
             ui.Separator(visible=True),
             ui.TextDisplay(content="-# " + _tr("pebbles.search.choice_footer", self.lang)),

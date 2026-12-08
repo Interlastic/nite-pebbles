@@ -33,12 +33,12 @@ EMOJI_CROSS = "<:cr:1481722596327297177>"
 EMOJI_WARNING = "<:wn:1520360511039082537>"
 EMOJI_CLOCK = "<:cl:1481722597312958485>"
 EMOJI_TIMEOUT = "<:tout:1493663578010550374>"
-EMOJI_BANK = "<:cb:1494012289601503324>"
+EMOJI_BANK = "🏦"
 EMOJI_NETWORTH = "<:cobo:1493663694289371360>"
-EMOJI_SWORDS = "<:mosw:1493663587682484234>"
+EMOJI_SWORDS = "⚔️"
 EMOJI_BULLET = "<:pending:1505930291175358665>"
-EMOJI_SHOP = "<:hub:1495443239237324922>"
-EMOJI_USER = "<:uad:1493663591239254046>"
+EMOJI_SHOP = "🛒"
+EMOJI_USER = "🐧"
 EMOJI_ID = "<:ID:1493663589246963812>"
 EMOJI_LOADING = "<a:ld:1480645826803142839>"
 
@@ -651,7 +651,7 @@ class ShopView(ui.LayoutView):
         wallet_str = _loc("pebbles.shop.wallet_label", self.lang, "Your Wallet")
 
         header_lines = [
-            f"# {EMOJI_SHOP} {title}",
+            f"# {title}",
             f"{EMOJI_PEBBLE} **{wallet_str}:** {self.user_wallet:,} Pebbles\n",
         ]
 

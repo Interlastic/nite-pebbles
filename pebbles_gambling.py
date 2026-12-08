@@ -54,7 +54,7 @@ EMOJI_CLOCK = getattr(constants, "EMOJI_CLOCK", "<:cl:1481722597312958485>")
 EMOJI_LOADING = "<a:ld:1480645826803142839>"
 EMOJI_SWORDS = getattr(constants, "EMOJI_SWORD", "⚔️")
 EMOJI_NETWORTH = getattr(constants, "EMOJI_BOOST", "<:cobo:1493663694289371360>")
-EMOJI_BANK = getattr(constants, "EMOJI_CLIPBOARD", "<:cb:1494012289601503324>")
+EMOJI_BANK = "🏦"
 EMOJI_PENGUIN = getattr(constants, "EMOJI_PENGUIN", "<:niteleft:1450433564444327946>")
 EMOJI_HEART = getattr(constants, "EMOJI_HEART", "❤️")
 EMOJI_LOCK = getattr(constants, "EMOJI_LOCK", "🔒")
@@ -422,7 +422,7 @@ class BlackjackGameView(ui.LayoutView):
         p_score = f"{p_val}{' (Soft)' if p_soft and p_val != 21 else ''}"
 
         content_lines = [
-            f"# {EMOJI_SWORDS} Blackjack Table vs Nite",
+            f"# 🃏 Blackjack Table vs Nite",
             f"**Wagered Bet:** `{self.bet:,}` Pebbles",
             "",
             f"{EMOJI_PENGUIN} **Nite's Hand:** {dealer_str} `(Count: {d_score})`",
