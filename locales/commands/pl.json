@@ -1,0 +1,736 @@
+{
+  "joke": {
+    "name": "żart",
+    "description": "Polecenia sucharów (Dad jokes)",
+    "parameters": {}
+  },
+  "joke random": {
+    "name": "losowy",
+    "description": "Pobierz losowy suchar",
+    "parameters": {}
+  },
+  "joke leaderboard": {
+    "name": "ranking",
+    "description": "Zobacz najlepiej oceniane żarty na świecie",
+    "parameters": {}
+  },
+  "coinflip": {
+    "name": "rzut_monetą",
+    "description": "Rzuć jedną lub więcej monetami!",
+    "parameters": {
+      "count": {
+        "name": "ilość",
+        "description": "Liczba monet do rzucenia (1-20)"
+      }
+    }
+  },
+  "rps": {
+    "name": "rps",
+    "description": "Polecenia Kamień, Papier, Nożyce",
+    "parameters": {}
+  },
+  "rps play": {
+    "name": "graj",
+    "description": "Zagraj w Kamień, Papier, Nożyce przeciwko botowi",
+    "parameters": {
+      "choice": {
+        "name": "wybór",
+        "description": "Twój ruch"
+      }
+    }
+  },
+  "rps challenge": {
+    "name": "wyzwij",
+    "description": "Wyzwij innego użytkownika na Kamień, Papier, Nożyce",
+    "parameters": {
+      "opponent": {
+        "name": "przeciwnik",
+        "description": "Użytkownik do wyzwania"
+      }
+    }
+  },
+  "rps leaderboard": {
+    "name": "ranking",
+    "description": "Zobacz ranking serii zwycięstw RPS na tym serwerze",
+    "parameters": {}
+  },
+  "message": {
+    "name": "wiadomość",
+    "description": "Polecenia edycji wiadomości",
+    "parameters": {}
+  },
+  "message mock": {
+    "name": "drwij",
+    "description": "KoNwErTuJ tEkSt Na WiElKiE i MaŁe LiTeRy",
+    "parameters": {
+      "text": {
+        "name": "tekst",
+        "description": "Tekst do przedrwienia"
+      }
+    }
+  },
+  "message reverse": {
+    "name": "odwróć",
+    "description": "ćśomodaiw ąjows ćórwdO",
+    "parameters": {
+      "text": {
+        "name": "tekst",
+        "description": "Tekst do odwrócenia"
+      }
+    }
+  },
+  "message redact": {
+    "name": "redact",
+    "description": "⬛prawie⬛⬛⬛pliki⬛",
+    "parameters": {
+      "text": {
+        "name": "tekst",
+        "description": "⬛⬛⬛ na ⬛⬛"
+      },
+      "chance": {
+        "name": "szansa",
+        "description": "Szansa na zastąpienie słowa przez ⬛"
+      }
+    }
+  },
+  "message ascii": {
+    "name": "ascii",
+    "description": "Konwertuj tekst na grafikę ASCII",
+    "parameters": {
+      "text": {
+        "name": "tekst",
+        "description": "Tekst do konwersji"
+      },
+      "search": {
+        "name": "szukaj",
+        "description": "Szukaj czcionki (domyślnie: Standard)"
+      }
+    }
+  },
+  "8ball": {
+    "name": "8ball",
+    "description": "Zadaj pytanie magicznej kuli 8",
+    "parameters": {
+      "question": {
+        "name": "pytanie",
+        "description": "Pytanie, które chcesz zadać"
+      }
+    }
+  },
+  "dice": {
+    "name": "kostka",
+    "description": "Rzuć kostką",
+    "parameters": {
+      "sides": {
+        "name": "ścianki",
+        "description": "Liczba ścianek (domyślnie 6)"
+      }
+    }
+  },
+  "ship": {
+    "name": "ship",
+    "description": "Oblicz dopasowanie (ship) między dwoma użytkownikami",
+    "parameters": {
+      "user1": {
+        "name": "użytkownik1",
+        "description": "Pierwszy użytkownik"
+      },
+      "user2": {
+        "name": "użytkownik2",
+        "description": "Drugi użytkownik"
+      }
+    }
+  },
+  "choose": {
+    "name": "wybierz",
+    "description": "Wybierz losową opcję z listy",
+    "parameters": {
+      "options": {
+        "name": "opcje",
+        "description": "Opcje oddzielone przecinkami (np. Pizza, Burger, Sushi)"
+      }
+    }
+  },
+  "moderation": {
+    "name": "moderacja",
+    "description": "Polecenia związane z moderacją",
+    "parameters": {}
+  },
+  "moderation settings": {
+    "name": "ustawienia",
+    "description": "Otwórz menu ustawień moderacji",
+    "parameters": {}
+  },
+  "moderation ban": {
+    "name": "banuj",
+    "description": "Zbanuj użytkownika na serwerze",
+    "parameters": {
+      "user": {
+        "name": "użytkownik",
+        "description": "Użytkownik do zbanowania"
+      },
+      "reason": {
+        "name": "powód",
+        "description": "Powód bana"
+      },
+      "delete_messages": {
+        "name": "usuń_wiadomości",
+        "description": "Ile historii jego wiadomości usunąć"
+      }
+    }
+  },
+  "moderation softban": {
+    "name": "softban",
+    "description": "Zbanuj i natychmiast odbanuj użytkownika, aby wyczyścić jego wiadomości",
+    "parameters": {
+      "user": {
+        "name": "użytkownik",
+        "description": "Użytkownik do softbana"
+      },
+      "reason": {
+        "name": "powód",
+        "description": "Powód softbana"
+      },
+      "delete_messages": {
+        "name": "usuń_wiadomości",
+        "description": "Ile historii jego wiadomości usunąć"
+      }
+    }
+  },
+  "moderation unban": {
+    "name": "odbanuj",
+    "description": "Odbanuj użytkownika na serwerze",
+    "parameters": {
+      "username": {
+        "name": "nazwa_użytkownika",
+        "description": "Użytkownik do odbanowania (autouzupełnianie)"
+      },
+      "reason": {
+        "name": "powód",
+        "description": "Powód odbanowania"
+      }
+    }
+  },
+  "moderation kick": {
+    "name": "wyrzuć",
+    "description": "Wyrzuć użytkownika z serwera",
+    "parameters": {
+      "user": {
+        "name": "użytkownik",
+        "description": "Użytkownik do wyrzucenia"
+      },
+      "reason": {
+        "name": "powód",
+        "description": "Powód wyrzucenia"
+      }
+    }
+  },
+  "moderation timeout": {
+    "name": "timeout",
+    "description": "Wycisz użytkownika na serwerze (timeout)",
+    "parameters": {
+      "user": {
+        "name": "użytkownik",
+        "description": "Użytkownik, który ma zostać wyciszony"
+      },
+      "duration": {
+        "name": "czas_trwania",
+        "description": "Czas trwania wyciszenia"
+      },
+      "reason": {
+        "name": "powód",
+        "description": "Powód wyciszenia"
+      }
+    }
+  },
+  "moderation untimeout": {
+    "name": "untimeout",
+    "description": "Zdejmij wyciszenie użytkownika",
+    "parameters": {
+      "user": {
+        "name": "użytkownik",
+        "description": "Użytkownik, któremu należy zdjąć wyciszenie"
+      },
+      "reason": {
+        "name": "powód",
+        "description": "Powód zdjęcia wyciszenia"
+      }
+    }
+  },
+  "serverinfo": {
+    "name": "serverinfo",
+    "description": "Wyświetl szczegółowe informacje i statystyki dotyczące tego serwera",
+    "parameters": {}
+  },
+  "info": {
+    "name": "info",
+    "description": "Informacje o serwerze, użytkownikach, awatarach i banerach",
+    "parameters": {}
+  },
+  "info server": {
+    "name": "serwer",
+    "description": "Wyświetl szczegółowe informacje i statystyki tego serwera",
+    "parameters": {}
+  },
+  "info user": {
+    "name": "użytkownik",
+    "description": "Wyświetl szczegółowe informacje o użytkowniku lub członku",
+    "parameters": {
+      "user": {
+        "name": "użytkownik",
+        "description": "Użytkownik, którego informacje chcesz wyświetlić"
+      }
+    }
+  },
+  "info avatar": {
+    "name": "awatar",
+    "description": "Wyświetl i pobierz awatar użytkownika",
+    "parameters": {
+      "user": {
+        "name": "użytkownik",
+        "description": "Użytkownik, którego awatar chcesz wyświetlić"
+      }
+    }
+  },
+  "info banner": {
+    "name": "baner",
+    "description": "Wyświetl i pobierz baner profilu użytkownika",
+    "parameters": {
+      "user": {
+        "name": "użytkownik",
+        "description": "Użytkownik, którego baner chcesz wyświetlić"
+      }
+    }
+  },
+  "pebbles": {
+    "name": "kamyki",
+    "description": "Ekonomia kamyków, gry, małżeństwo i przedmioty",
+    "parameters": {}
+  },
+  "pebbles balance": {
+    "name": "saldo",
+    "description": "Sprawdź stan portfela i skarbca kamyków",
+    "parameters": {
+      "user": {
+        "name": "uzytkownik",
+        "description": "Pingwin, którego saldo chcesz sprawdzić"
+      }
+    }
+  },
+  "pebbles deposit": {
+    "name": "wplac",
+    "description": "Wpłać kamyki do bezpiecznego skarbca bankowego",
+    "parameters": {
+      "amount": {
+        "name": "kwota",
+        "description": "Liczba kamyków do wpłaty lub 'all', 'max'"
+      }
+    }
+  },
+  "pebbles withdraw": {
+    "name": "wyplac",
+    "description": "Wypłać kamyki ze swojego skarbca bankowego",
+    "parameters": {
+      "amount": {
+        "name": "kwota",
+        "description": "Liczba kamyków do wypłaty lub 'all'"
+      }
+    }
+  },
+  "pebbles pay": {
+    "name": "przelej",
+    "description": "Przelej kamyki innemu pingwinowi",
+    "parameters": {
+      "target": {
+        "name": "odbiorca",
+        "description": "Pingwin, któremu chcesz wysłać kamyki"
+      },
+      "amount": {
+        "name": "kwota",
+        "description": "Liczba kamyków do przelania"
+      }
+    }
+  },
+  "pebbles rob": {
+    "name": "okradnij",
+    "description": "Spróbuj ukraść kamyki z portfela innego pingwina",
+    "parameters": {
+      "target": {
+        "name": "cel",
+        "description": "Pingwin, którego portfel chcesz okraść"
+      }
+    }
+  },
+  "pebbles leaderboard": {
+    "name": "ranking",
+    "description": "Zobacz listę najbogatszych pingwinów",
+    "parameters": {
+      "category": {
+        "name": "kategoria",
+        "description": "Kategoria rankingu: net_worth, wallet lub bank"
+      },
+      "scope": {
+        "name": "zasieg",
+        "description": "Zasięg rankingu: server lub global"
+      }
+    }
+  },
+  "pebbles earn": {
+    "name": "zarabiaj",
+    "description": "Aktywności i kariery do zarabiania kamyków",
+    "parameters": {}
+  },
+  "pebbles earn daily": {
+    "name": "codzienne",
+    "description": "Odbierz dzienną porcję kamyków z bonusami za serię",
+    "parameters": {}
+  },
+  "pebbles earn work": {
+    "name": "praca",
+    "description": "Rozpocznij antarktyczną zmianę, aby zarabiać i awansować",
+    "parameters": {}
+  },
+  "pebbles earn beg": {
+    "name": "zebranie",
+    "description": "Poproś przechodniów i starszyznę kolonii o kilka kamyków",
+    "parameters": {}
+  },
+  "pebbles earn scavenge": {
+    "name": "szperanie",
+    "description": "Przeszukuj antarktyczne wybrzeże w poszukiwaniu kamyków i łupów",
+    "parameters": {}
+  },
+  "pebbles earn search": {
+    "name": "poszukiwania",
+    "description": "Zbadaj 1 z 3 antarktycznych lokacji w poszukiwaniu reliktów",
+    "parameters": {}
+  },
+  "pebbles earn forage": {
+    "name": "zbieranie",
+    "description": "Zbieraj kamyki, wodorosty i skamieliny w lodowej tundrze",
+    "parameters": {}
+  },
+  "pebbles earn crime": {
+    "name": "kradziez",
+    "description": "Podejmij ryzykowny skok po duży łup (Ryzyko: Lodownia)",
+    "parameters": {}
+  },
+  "pebbles earn fish": {
+    "name": "lowienie",
+    "description": "Zarzuć wędkę w przeręblu po kryl, dorsze i relikty",
+    "parameters": {}
+  },
+  "pebbles earn dig": {
+    "name": "kopanie",
+    "description": "Rozkopuj wieczną zmarzlinę kilofem w poszukiwaniu geod i skamielin",
+    "parameters": {}
+  },
+  "pebbles gamble": {
+    "name": "kasyno",
+    "description": "Kasyno kamyków i minigry hazardowe",
+    "parameters": {}
+  },
+  "pebbles gamble coinflip": {
+    "name": "rzut-moneta",
+    "description": "Obstaw kamyki w rzucie Gładką lub Szorstką stroną (97% RTP)",
+    "parameters": {
+      "choice": {
+        "name": "wybor",
+        "description": "Wybierz Gładką (Orzeł) lub Szorstką (Reszka)"
+      },
+      "bet": {
+        "name": "stawka",
+        "description": "Liczba kamyków do postawienia"
+      }
+    }
+  },
+  "pebbles gamble dice": {
+    "name": "kosci",
+    "description": "Rzuć 2k6 przeciwko Nite w lodowym pojedynku (96,6% RTP)",
+    "parameters": {
+      "bet": {
+        "name": "stawka",
+        "description": "Liczba kamyków do postawienia w pojedynku 2k6"
+      }
+    }
+  },
+  "pebbles gamble slots": {
+    "name": "automaty",
+    "description": "Zakręć 3-bębnowym antarktycznym automatem (Jackpot 100x, 93,8% RTP)",
+    "parameters": {
+      "bet": {
+        "name": "stawka",
+        "description": "Liczba kamyków do postawienia na automatach"
+      }
+    }
+  },
+  "pebbles gamble blackjack": {
+    "name": "blackjack",
+    "description": "Zagraj w blackjacka przeciwko Nite (5 talii, 3:2 Natural)",
+    "parameters": {
+      "bet": {
+        "name": "stawka",
+        "description": "Liczba kamyków do postawienia przy stole Blackjacka"
+      }
+    }
+  },
+  "pebbles gamble rps": {
+    "name": "kpn",
+    "description": "Zagraj w Kamyk-Papier-Nożyce z Nite lub wyzwij innego członka",
+    "parameters": {
+      "choice": {
+        "name": "wybor",
+        "description": "Twój ruch: Kamyk, Papier lub Nożyce"
+      },
+      "bet": {
+        "name": "stawka",
+        "description": "Liczba kamyków do postawienia"
+      },
+      "opponent": {
+        "name": "przeciwnik",
+        "description": "Opcjonalny gracz do pojedynku PvP"
+      }
+    }
+  },
+  "pebbles marriage": {
+    "name": "malzenstwo",
+    "description": "Pingwinie zaloty, małżeństwo i wspólne gniazdo",
+    "parameters": {}
+  },
+  "pebbles marriage propose": {
+    "name": "oswiadczyny",
+    "description": "Oświadcz się pingwinowi za pomocą cennego kamyka zalotów",
+    "parameters": {
+      "target": {
+        "name": "cel",
+        "description": "Pingwin, z którym chcesz zbudować wspólne gniazdo"
+      },
+      "ring": {
+        "name": "pierscien",
+        "description": "Kamyk zalotów lub pierścionek na oświadczyny"
+      }
+    }
+  },
+  "pebbles marriage divorce": {
+    "name": "rozwod",
+    "description": "Rozwiąż pingwinie małżeństwo i zlikwiduj wspólne gniazdo",
+    "parameters": {}
+  },
+  "pebbles marriage love": {
+    "name": "milosc",
+    "description": "Sprawdź akta gniazda, wskaźnik miłości i aktywne bonusy",
+    "parameters": {
+      "partner": {
+        "name": "partner",
+        "description": "Opcjonalny partner do sprawdzenia akt małżeństwa"
+      }
+    }
+  },
+  "pebbles shop": {
+    "name": "sklep",
+    "description": "Rynek kamyków, ekwipunek i profil",
+    "parameters": {}
+  },
+  "pebbles shop browse": {
+    "name": "przegladaj",
+    "description": "Przeglądaj narzędzia, obronę, przedmioty użytkowe i pierścienie",
+    "parameters": {
+      "category": {
+        "name": "kategoria",
+        "description": "Filtruj wg kategorii (all, tools, defense, consumables, upgrades, courtship)"
+      }
+    }
+  },
+  "pebbles shop buy": {
+    "name": "kup",
+    "description": "Kup przedmioty ze sklepu za kamyki z portfela",
+    "parameters": {
+      "item_id": {
+        "name": "przedmiot",
+        "description": "ID lub nazwa przedmiotu do kupienia"
+      },
+      "quantity": {
+        "name": "ilosc",
+        "description": "Liczba sztuk do kupienia (domyślnie: 1)"
+      }
+    }
+  },
+  "pebbles shop sell": {
+    "name": "sprzedaj",
+    "description": "Sprzedaj ryby, geody, skamieliny, relikty i przedmioty za kamyki",
+    "parameters": {
+      "item_id": {
+        "name": "przedmiot",
+        "description": "ID lub nazwa przedmiotu do sprzedaży"
+      },
+      "quantity": {
+        "name": "ilosc",
+        "description": "Liczba sztuk lub 'all' (domyślnie: 1)"
+      }
+    }
+  },
+  "pebbles shop inventory": {
+    "name": "ekwipunek",
+    "description": "Sprawdź przedmioty w plecaku, wytrzymałość i wycenę majątku",
+    "parameters": {
+      "user": {
+        "name": "uzytkownik",
+        "description": "Pingwin, którego plecak chcesz obejrzeć (opcjonalnie)"
+      }
+    }
+  },
+  "pebbles shop use": {
+    "name": "uzyj",
+    "description": "Aktywuj wzmocnienie, załóż ochronę lub powiększ pojemność gniazda",
+    "parameters": {
+      "item_id": {
+        "name": "przedmiot",
+        "description": "ID lub nazwa przedmiotu do użycia"
+      }
+    }
+  },
+  "pebbles shop profile": {
+    "name": "profil",
+    "description": "Zobacz szczegółowe akta pingwina z saldami, odznakami i statusem",
+    "parameters": {
+      "user": {
+        "name": "uzytkownik",
+        "description": "Pingwin, którego profil chcesz zobaczyć (opcjonalnie)"
+      }
+    }
+  },
+  "pebbles expedition": {
+    "name": "ekspedycja",
+    "description": "Zbadaj trzy antarktyczne trasy; wróć z łupem lub idź głębiej",
+    "parameters": {
+      "supplies": {
+        "name": "zapasy",
+        "description": "Kup pakiet zapasów za 100 kamyków (+10 pkt proc. przy ryzyku)"
+      }
+    }
+  },
+  "pebbles contracts": {
+    "name": "kontrakty",
+    "description": "Dostarczaj zebrane przedmioty za codzienne nagrody kontraktowe",
+    "parameters": {}
+  },
+  "pebbles collection": {
+    "name": "kolekcja",
+    "description": "Śledź odkrycia i odbieraj stałe kamienie milowe kolekcji",
+    "parameters": {}
+  },
+  "ticket": {
+    "name": "ticket",
+    "description": "Zarządzaj i otwieraj tickety wsparcia",
+    "parameters": {}
+  },
+  "ticket setup": {
+    "name": "konfiguracja",
+    "description": "Otwórz interaktywne menu konfiguracji i ustawień ticketów",
+    "parameters": {}
+  },
+  "ticket settings": {
+    "name": "ustawienia",
+    "description": "Otwórz interaktywne menu ustawień ticketów",
+    "parameters": {}
+  },
+  "ticket open": {
+    "name": "otworz",
+    "description": "Otwórz nowy prywatny wątek zgłoszenia wsparcia",
+    "parameters": {
+      "topic": {
+        "name": "temat",
+        "description": "Krótki temat lub opis problemu"
+      }
+    }
+  },
+  "ticket claim": {
+    "name": "przejmij",
+    "description": "Przejmij bieżący ticket jako członek wsparcia",
+    "parameters": {}
+  },
+  "ticket close": {
+    "name": "zamknij",
+    "description": "Zamknij i zarchiwizuj bieżący wątek zgłoszenia",
+    "parameters": {
+      "reason": {
+        "name": "powod",
+        "description": "Opcjonalny powód zamknięcia"
+      }
+    }
+  },
+  "ticket add": {
+    "name": "dodaj",
+    "description": "Dodaj członka do bieżącego wątku ticketu",
+    "parameters": {
+      "member": {
+        "name": "czlonek",
+        "description": "Członek do dodania do ticketu"
+      }
+    }
+  },
+  "ticket remove": {
+    "name": "usun",
+    "description": "Usuń członka z bieżącego wątku ticketu",
+    "parameters": {
+      "member": {
+        "name": "czlonek",
+        "description": "Członek do usunięcia z ticketu"
+      }
+    }
+  },
+  "ticket reopen": {
+    "name": "otworz-ponownie",
+    "description": "Otwórz ponownie zamknięty wątek zgłoszenia wsparcia",
+    "parameters": {}
+  },
+  "ticket transfer": {
+    "name": "przekaz",
+    "description": "Przekaż ticket innemu członkowi zespołu lub eskaluj do roli",
+    "parameters": {
+      "member": {
+        "name": "czlonek",
+        "description": "Członek zespołu wsparcia do przypisania ticketu"
+      },
+      "role": {
+        "name": "rola",
+        "description": "Rola wsparcia, do której eskalować ticket"
+      }
+    }
+  },
+  "ticket stats": {
+    "name": "statystyki",
+    "description": "Wyświetl oceny CSAT ticketów i statystyki zespołu",
+    "parameters": {
+      "staff": {
+        "name": "czlonek-zespolu",
+        "description": "Opcjonalny członek zespołu do filtrowania statystyk"
+      }
+    }
+  },
+  "ticket list": {
+    "name": "lista",
+    "description": "Wyświetl kolejkę otwartych, aktywnych lub zamkniętych ticketów",
+    "parameters": {
+      "status": {
+        "name": "status",
+        "description": "Które tickety wyświetlić"
+      }
+    }
+  },
+  "ticket snippet": {
+    "name": "szablon",
+    "description": "Wyślij zapisaną szybką odpowiedź zespołu w tym tickecie",
+    "parameters": {
+      "name": {
+        "name": "nazwa",
+        "description": "Skrót zapisanego szablonu"
+      }
+    }
+  },
+  "ticket snippets": {
+    "name": "szablony",
+    "description": "Twórz, edytuj lub usuwaj szybkie odpowiedzi zespołu na tym serwerze",
+    "parameters": {}
+  }
+}
