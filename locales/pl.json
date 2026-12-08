@@ -9,23 +9,28 @@
     "min_coins": "Musisz rzucić co najmniej 1 monetą!",
     "max_coins": "Maksymalnie 20 monet naraz!",
     "dice_min_sides": "Kostka musi mieć co najmniej 2 strony!",
-    "not_challenger_decline": "Tylko wyzwany gracz może odrzucić!"
+    "not_challenger_decline": "Tylko wyzwany gracz może odrzucić!",
+    "command_disabled": "To polecenie jest obecnie wyłączone na tym serwerze.",
+    "missing_permission": "Nie posiadasz wymaganych uprawnień do wykonania tego polecenia.",
+    "not_button_owner": "Ten przycisk nie jest przeznaczony dla twojej interakcji."
   },
   "ui": {
     "buttons": {
       "accept_challenge": "Akceptuj Wyzwanie",
       "decline": "Odrzuć",
-      "rock": "🪨 Kamień",
-      "paper": "📄 Papier",
+      "rock": "<:niteleft:1450433564444327946> Kamień",
+      "paper": "📜 Papier",
       "scissors": "✂️ Nożyce",
-      "play_again": "🔄 Zagraj Ponownie",
-      "joke_image": "🖼️ Obraz",
-      "joke_another": "🔄 Kolejny"
+      "play_again": "✨ Zagraj Ponownie",
+      "joke_image": "✨ Obraz",
+      "joke_another": "✨ Kolejny"
     },
     "status": {
       "waiting_opponent": "Wybrałeś **{choice}**! Oczekiwanie na przeciwnika...",
       "challenge_declined": "{user} odrzucił wyzwanie.",
-      "choose_move": "Wybierz swój ruch!"
+      "choose_move": "Wybierz swój ruch!",
+      "error_title": "Błąd",
+      "not_button_owner_general": "Ten komponent interakcji został wywołany przez innego użytkownika."
     }
   },
   "games": {
@@ -36,22 +41,22 @@
       "battle_message": "{challenger} vs {opponent}\\n\\nObaj gracze: wybierzcie ruch!",
       "results_title": "⚔️ **Wyniki Bitwy RPS!**",
       "chose": "{user} wybrał **{choice}**",
-      "tie": "🤝 **Remis!**",
-      "winner": "🎉 **{user} wygrywa!**",
-      "you_win": "Wygrywasz! 🎉",
-      "bot_wins": "Wygrywam! 😈",
+      "tie": "✨ **Remis!**",
+      "winner": "🏆 **{user} wygrywa!**",
+      "you_win": "Wygrywasz! 🏆",
+      "bot_wins": "Wygrywam! <:niteleft:1450433564444327946>",
       "your_choice": "Wybrałeś **{choice}**. Ja wybrałem **{bot_choice}**.\\n{result}"
     },
     "coinflip": {
       "heads": "Orzeł",
       "tails": "Reszka",
-      "results": "🪙 **Wyniki:** {results}\\n**Podsumowanie:** {heads} Orzeł, {tails} Reszka"
+      "results": "<:pebble:1568716663799676948> **Wyniki:** {results}\n**Podsumowanie:** {heads} Orzeł, {tails} Reszka"
     },
     "dice": {
       "result": "🎲 Wyrzuciłeś **{result}** (1-{sides})!"
     },
     "eightball": {
-      "format": "🎱 **Pytanie:** {question}\\n**Odpowiedź:** {answer}",
+      "format": "✨ **Pytanie:** {question}\n**Odpowiedź:** {answer}",
       "responses": [
         "To pewne.",
         "Zdecydowanie tak.",
@@ -78,36 +83,37 @@
     "joke": {
       "no_jokes_voted": "Jeszcze nie zagłosowano na żadne żarty! Bądź pierwszy!",
       "leaderboard_title": "🏆 Najlepiej Oceniane Żarty Na Świecie",
-      "leaderboard_footer": "Łączna liczba głosów na świecie: {total}"
+      "leaderboard_footer": "Łączna liczba głosów na świecie: {total}",
+      "no_rps_games": "Nie zarejestrowano jeszcze żadnych gier w kamień, papier, nożyce."
     },
     "rps_leaderboard": {
       "title": "🏆 Ranking RPS - {server}",
       "server_only": "Ta komenda działa tylko na serwerach!"
     },
     "guess": {
-      "title": "🔢 Zgadywanie Liczb",
+      "title": "<:cl:1481722597312958485> Zgadywanie Liczb",
       "start_message": "Wymyśliłem tajną liczbę od 1 do {max}. Czy potrafisz ją odgadnąć?\\nMasz **{attempts}** prób.",
       "button_label": "Zgadnij",
       "modal_title": "Zgadnij liczbę",
       "modal_input_label": "Wpisz swoją liczbę (1-{max})",
       "invalid_input": "Nieprawidłowe wejście! Proszę wpisać liczbę od 1 do {max}.",
-      "win_title": "🎉 Wygrałeś!",
+      "win_title": "🏆 Wygrałeś!",
       "win_message": "Gratulacje! Odgadłeś liczbę **{number}** w **{attempts}** próbach!",
       "lose_title": "Koniec Gry",
       "lose_message": "Skończyły ci się próby! Tajna liczba to **{number}**.",
-      "higher": "Tajna liczba jest **większa** 📈",
-      "lower": "Tajna liczba jest **mniejsza** 📉",
+      "higher": "Tajna liczba jest **większa** <:cobo:1493663694289371360>",
+      "lower": "Tajna liczba jest **mniejsza** ✂️",
       "progress_message": "Twój typ: **{guess}**\\n{hint}\\n\\nPozostałe próby: **{attempts}**"
     }
   },
   "fun": {
     "ship": {
-      "title": "💗 **Kalkulator Relacji** 💗",
+      "title": "❤️ **Kalkulator Relacji** ❤️",
       "compatibility": "Dopasowanie: **{percentage}%** {emoji}"
     },
     "choose": {
       "no_options": "Podaj jakieś opcje!",
-      "response": "🤔 Wybieram... **{choice}**!"
+      "response": "<:niteleft:1450433564444327946> Wybieram... **{choice}**!"
     }
   },
   "moderation": {
@@ -218,7 +224,7 @@
       "old_avatar": "Stary awatar",
       "new_avatar": "Nowy awatar",
       "gallery_comparison": "Lewo: Stary, Prawo: Nowy",
-      "warning_literally_everything": "⚠️ **Ostrzeżenie**: Ten poziom zwraca surowe dane zdarzeń i nie jest w pełni zlokalizowany.",
+      "warning_literally_everything": "<:wn:1520360511039082537> **Ostrzeżenie**: Ten poziom zwraca surowe dane zdarzeń i nie jest w pełni zlokalizowany.",
       "cat_core": "Rdzeń wiadomości i członków",
       "cat_structure": "Struktura serwera i kanałów",
       "cat_content": "Treść i wydarzenia",
@@ -440,7 +446,8 @@
         "stage_create": "Instancja Stage utworzona: **{topic}** w {channel}",
         "stage_update": "Temat Stage zmieniony: **{before}** -> **{after}**",
         "stage_delete": "Instancja Stage usunięta w {channel}"
-      }
+      },
+      "": "Dzienniki Moderacji"
     }
   },
   "server_stats": {
@@ -473,8 +480,8 @@
       "add_channel": "Dodaj kanał",
       "edit": "Edytuj",
       "remove": "Usuń",
-      "prev_page": "◀",
-      "next_page": "▶",
+      "prev_page": "<",
+      "next_page": ">",
       "track_existing": "Śledź istniejący kanał",
       "create_new": "Utwórz nowy kanał statystyk",
       "confirm_remove": "Tak, usuń",
@@ -558,18 +565,18 @@
   },
   "leveling": {
     "rank": {
-      "title": "📊 Rang {user}",
+      "title": "<:cb:1494012289601503324> Ranga {user}",
       "body": "**Poziom:** {level}\n**Ranga:** #{rank}\n**Łączne XP:** {total_xp}\n**Postęp:** {current} / {needed} XP\n{progress}\n**Wiadomości:** {messages}"
     },
     "leaderboard": {
       "title": "🏆 Tablica wyników",
       "empty": "Brak danych XP — zacznij pisząć na czacie!",
-      "prev": "◀ Poprzednia",
-      "next": "Następna ▶"
+      "prev": "Poprzednia",
+      "next": "Następna"
     },
     "level_up": {
       "title": "Nowy poziom!",
-      "message": "🎉 {user} osiągnął właśnie **Poziom {level}**!"
+      "message": "✨ {user} osiągnął właśnie **Poziom {level}**!"
     },
     "give_xp": {
       "title": "XP dodane",
@@ -592,14 +599,14 @@
       "no_perm_title": "Brak uprawnień"
     },
     "settings": {
-      "title": "⚙️ Ustawienia poziomów",
-      "enabled_yes": "✅ Włączony",
-      "enabled_no": "❌ Wyłączony",
+      "title": "<:cb:1494012289601503324> Ustawienia poziomów",
+      "enabled_yes": "<:ch:1481722599590334565> Włączony",
+      "enabled_no": "<:cr:1481722596327297177> Wyłączony",
       "toggle_enable": "Włącz system poziomów",
       "toggle_disable": "Wyłącz system poziomów",
       "overview_desc": "**Status:** {enabled}\n**Zakres XP:** {xp_min}–{xp_max} na wiadomość\n**Czas oczekiwania:** {cooldown}s\n**Formuła:** `{formula}`\n\n**Wymagane XP (Poz. 1→5):** {sample_xp}",
-      "nav_prev": "◀ Wstecz",
-      "nav_next": "Dalej ▶",
+      "nav_prev": "Wstecz",
+      "nav_next": "Dalej",
       "page_overview": "Przegląd",
       "page_xp": "Konfiguracja XP",
       "page_channels": "Kanały",
@@ -607,26 +614,26 @@
       "page_level_roles": "Role poziomów",
       "page_announcements": "Ogłoszenia",
       "page_formula": "Formuła",
-      "xp_title": "⚡ Konfiguracja XP",
+      "xp_title": "<:cobo:1493663694289371360> Konfiguracja XP",
       "xp_desc": "**Min. XP na wiadomość:** {xp_min}\n**Maks. XP na wiadomość:** {xp_max}\n**Czas oczekiwania:** {cooldown} sekund\n**Minimalna długość wiadomości:** {min_length} znaków",
       "xp_edit_btn": "Edytuj ustawienia XP",
-      "channels_title": "📋 Filtry kanałów",
+      "channels_title": "<:cb:1494012289601503324> Filtry kanałów",
       "channels_desc": "**Tryb:** {mode}\n\n**Kanały:**\n{channels}",
       "channel_mode_blacklist": "Czarna lista (XP wszędzie poza wymienionymi)",
       "channel_mode_whitelist": "Biała lista (XP tylko w wymienionych kanałach)",
       "channel_mode_toggle": "Tryb: {mode}",
       "channel_edit_btn": "Edytuj listę kanałów",
       "channel_list_empty": "*Brak — obowiązują wszystkie kanały*",
-      "roles_title": "🎭 Ustawienia rół",
+      "roles_title": "<:hub:1495443239237324922> Ustawienia ról",
       "roles_desc": "**Ignorowane role** (brak XP):\n{ignored}\n\n**Mnożniki XP:**\n{multipliers}",
       "roles_edit_ignored": "Edytuj ignorowane role",
       "roles_edit_mult": "Edytuj mnożniki",
       "roles_none": "*Brak*",
-      "level_roles_title": "🏅 Nagrody rół za poziomy",
+      "level_roles_title": "🏅 Nagrody ról za poziomy",
       "level_roles_desc": "Role przyznawane automatycznie po osiągnięciu poziomu:\n{roles}",
       "level_roles_edit": "Edytuj role poziomów",
       "level_roles_empty": "*Nic nie skonfigurowano*",
-      "announce_title": "📢 Ogłoszenia",
+      "announce_title": "🚨 Ogłoszenia",
       "announce_desc": "**Tryb ogłoszeń o nowym poziomie:** {mode}",
       "announce_mode_disabled": "Wyłączone",
       "announce_mode_current": "Bieżący kanał",
@@ -634,7 +641,7 @@
       "announce_mode_dm": "Wiadomość prywatna",
       "announce_cycle_btn": "Tryb: {mode} (kliknij, aby zmienić)",
       "announce_channel_btn": "Ustaw kanał",
-      "formula_title": "📐 Formuła krzywej poziomów",
+      "formula_title": "<:cobo:1493663694289371360> Formuła krzywej poziomów",
       "formula_desc": "**Aktualna formuła:** `{formula}`\n\nUżyj `level` jako zmiennej. Wynik to XP potrzebne do przejścia na następny poziom.\n\n**Wymagane XP na poziom:**\n{curve}",
       "formula_edit_btn": "Edytuj formułę",
       "formula_reset_btn": "Przywróć domyślne"
@@ -664,7 +671,7 @@
       "formula_title": "Edytuj formułę poziomów",
       "formula_label": "Formuła (maks. 50 znaków, użyj 'level' jako zmiennej)",
       "formula_placeholder": "np. 100 * level ** 1.5",
-      "formula_fallback_warning": "⚠️ Formuła nie mogła zostać zweryfikowana — zostanie użyta domyślna krzywa (`100 * level ** 1.5`). Sprawdź, czy używasz tylko `level` jako zmiennej i standardowych operatorów matematycznych."
+      "formula_fallback_warning": "<:wn:1520360511039082537> Formuła nie mogła zostać zweryfikowana — zostanie użyta domyślna krzywa (`100 * level ** 1.5`). Sprawdź, czy używasz tylko `level` jako zmiennej i standardowych operatorów matematycznych."
     }
   },
   "serverinfo": {
@@ -1007,6 +1014,1286 @@
         "moderate_members": "Moderowanie członków",
         "ban_members": "Banowanie członków"
       }
+    }
+  },
+  "pebbles": {
+    "work": {
+      "situations": {
+        "cold_cargo": {
+          "prompt": "Dostawa ryb przybywa podczas odwilży. Jak zachowasz świeżość?",
+          "options": [
+            "Przenieś ją do chłodni",
+            "Zostaw obok grzejnika",
+            "Rozpakuj na słońcu"
+          ]
+        },
+        "lost_chick": {
+          "prompt": "Zagubione pisklę ma niebieską plakietkę żłobka. Dokąd je zaprowadzisz?",
+          "options": [
+            "Do niebieskiego żłobka",
+            "Na czerwony targ rybny",
+            "Do zielonej poczty"
+          ]
+        },
+        "cracked_bridge": {
+          "prompt": "Załadowane sanie docierają do mostu ze świeżymi pęknięciami. Co jest najbezpieczniejsze?",
+          "options": [
+            "Wybierz oznaczony objazd",
+            "Przyspiesz na pęknięciach",
+            "Najpierw dołóż ładunku"
+          ]
+        },
+        "radio_call": {
+          "prompt": "Dyspozytor mówi: leki do stacji TRZECIEJ, nie DRUGIEJ. Wybierz cel.",
+          "options": [
+            "Stacja 3",
+            "Stacja 2",
+            "Stacja 1"
+          ]
+        },
+        "nest_repair": {
+          "prompt": "Gniazdo potrzebuje miękkiej, suchej wyściółki. Co przyniesiesz?",
+          "options": [
+            "Suchą słomę",
+            "Ostre odłamki lodu",
+            "Przemoczone wodorosty"
+          ]
+        },
+        "whiteout": {
+          "prompt": "Zamieć zasłania szlak. Obok jest oznaczone schronienie. Co teraz?",
+          "options": [
+            "Schronić się i wezwać centralę",
+            "Rozdzielić się i biec dalej",
+            "Iść wzdłuż nieoznaczonej szczeliny"
+          ]
+        },
+        "fish_queue": {
+          "prompt": "Targ sprzedaje według kolejności dostaw. Która skrzynia idzie pierwsza?",
+          "options": [
+            "Najstarsza świeża dostawa",
+            "Najnowsza świeża dostawa",
+            "Największa skrzynia"
+          ]
+        },
+        "sled_balance": {
+          "prompt": "Sanie przechylają się w lewo, bo tam są wszystkie skrzynie. Co pomoże?",
+          "options": [
+            "Rozłóż skrzynie równomiernie",
+            "Dołóż skrzynie po lewej",
+            "Usuń prawą płozę"
+          ]
+        },
+        "lighthouse": {
+          "prompt": "W porcie ZIELONE oznacza otwarty, a CZERWONE zamknięty. Port jest zamknięty. Wybierz światło.",
+          "options": [
+            "Czerwone światło",
+            "Zielone światło",
+            "Oba światła wyłączone"
+          ]
+        },
+        "geode_sorting": {
+          "prompt": "Muzeum prosi o skamieniałości zamiast klejnotów. Co dostarczysz?",
+          "options": [
+            "Skamieniały ślad pingwina",
+            "Nieoszlifowany diament",
+            "Błyszczącą lodową geodę"
+          ]
+        },
+        "soup_kitchen": {
+          "prompt": "Sześć pingwinów potrzebuje po dwie porcje ryby. Ile porcji przygotujesz?",
+          "options": [
+            "12 porcji",
+            "8 porcji",
+            "3 porcje"
+          ]
+        },
+        "research_samples": {
+          "prompt": "Badacz potrzebuje próbki z miejscem pobrania. Co zapiszesz?",
+          "options": [
+            "Dokładne miejsce pobrania",
+            "Ulubiony przepis na rybę",
+            "Kolor sań"
+          ]
+        }
+      },
+      "challenge_footer": "Pracownik: {worker} • {seconds}s na odpowiedź",
+      "flavor_texts": [
+        "Spędzasz poranek na polerowaniu szorstkich kamyków z plaży na wysoki połysk.",
+        "Rzeźbisz majestatycznego lodowego pingwina na głównym placu.",
+        "Nurkujesz w lodowatym oceanie i wyciągasz kosz pełen świeżego kryla.",
+        "Pomagasz ubijać świeży śnieg na solidne igloo dla kolonii.",
+        "Dostarczasz pilną pocztę saniami przez wirującą zamieć.",
+        "Prowadzisz zagubione stadko piskląt przez śliski lodowiec.",
+        "Sprawdzasz nadbrzeżne stojaki z rybami i porządkujesz dzisiejszy połów.",
+        "Pełnisz wartę na wysokiej górze lodowej, wypatrując podstępnych orek.",
+        "Naprawiasz latarnię tuż przed powrotem floty rybackiej.",
+        "Katalogujesz tajemnicze próbki lodu dla badaczy kolonii.",
+        "Dostarczasz koce saniami ratunkowymi do odległego posterunku.",
+        "Podajesz ciepłą zupę rybną kolejce głodnych piskląt."
+      ],
+      "blunder": "Wpadka na zmianie! Otrzymałeś obniżone wynagrodzenie.",
+      "blunder_footer": "Kariera: {career} • Wpadka na zmianie! Odpocznij i spróbuj ponownie za 1 godz.",
+      "challenge_desc": "Rozwiąż pingwinie zadanie, aby zarobić swoją płacę za zmianę!",
+      "challenge_title": "Antarktyczna Zmiana Pracy",
+      "cooldown": "Jesteś wyczerpany! Daj odpocząć płetwom i pracuj ponownie **{time_left}**.",
+      "footer": "Kariera: {career} • Daj odpocząć płetwom i spróbuj ponownie za 1 godz.",
+      "krill_bonus": "\nDodatkowa płaca naliczona!",
+      "krill_buff_active": "{emoji} **Wzmocnienie Przekąską z Kryla:** +25% bonusu do płacy zastosowane!",
+      "promoted": "Awansowano na **{career}**!",
+      "shift_done": "{flavor}\nZarobiłeś **{earned:,} kamyków** za swoją ciężką pracę!",
+      "success_footer": "Kariera: {career} ({shifts} zmian) • Daj odpocząć płetwom i spróbuj ponownie za 1 godz.",
+      "title": "Zmiana Pracy Zakończona"
+    },
+    "search": {
+      "locations": {
+        "rocky_beach": "Kamienisty brzeg",
+        "penguin_nursery": "Żłobek pingwinów",
+        "seaweed_bank": "Ławica wodorostów",
+        "abandoned_igloo": "Opuszczone igloo",
+        "kelp_forest": "Las wodorostów",
+        "glacier_crevasse": "Szczelina lodowcowa",
+        "polar_lab": "Laboratorium polarne",
+        "sea_leopard_den": "Legowisko lamparta morskiego",
+        "tide_pools": "Zamarznięte baseny pływowe",
+        "mail_depot": "Poczta saniowa",
+        "cocoa_stand": "Stoisko z kakao",
+        "old_lighthouse": "Stara lodowa latarnia",
+        "blue_ice_cave": "Błękitna lodowa jaskinia",
+        "shipwreck": "Wrak w śniegu",
+        "storm_station": "Stacja obserwacji burz",
+        "volcanic_ridge": "Wulkaniczna lodowa grań"
+      },
+      "location_details": "• **{location}**: {minimum}–{maximum} kamyków • Ryzyko: **{risk}%** • Maksymalna strata: **{penalty}**",
+      "choice_footer": "Wybierz miejsce. Szalik polarny chroni przed stratami wskutek zagrożeń.",
+      "bonus_item": "{emoji} Dodatkowe znalezisko: **{item}**!",
+      "choose": "Wybierz 1 z 3 lokacji, aby poszukać ukrytych skarbów:",
+      "cooldown": "Wciąż łapiesz oddech! Wyrusz na poszukiwania ponownie **{time_left}**.",
+      "footer": "Poszukiwania zakończone • Odpocznij i szukaj wkrótce ponownie",
+      "hazard_fail": "Wpadłeś do ukrytej szczeliny i straciłeś swój łup!",
+      "hazard_footer": "Uważaj na lodzie! • Szukaj ponownie wkrótce",
+      "scarf_footer": "Ochrona Przytulnego Szalika • Szukaj ponownie wkrótce",
+      "scarf_saved": "Twój Przytulny Szalik ochronił cię przed mroźną zamiecią!",
+      "success": "Zbadałeś **{location}** i odkryłeś **{reward:,} kamyków**!",
+      "success_footer": "Poszukiwania zakończone • Odpocznij i szukaj wkrótce ponownie",
+      "title": "Antarktyczne Poszukiwania"
+    },
+    "beg": {
+      "success": "{flavor}\nOtrzymane kamyki: **{earned:,}**.",
+      "success_flavor_texts": [
+        "Starszy pingwin cesarski uśmiechnął się ciepło i podarował ci **{earned:,} kamyków**.",
+        "Przyjazny kapitan statku rzucił ci **{earned:,} kamyków** ze swojej łodzi rybackiej.",
+        "Nite podreptał obok i chętnie podzielił się z tobą **{earned:,} błyszczącymi kamykami**!",
+        "Hojny turysta upuścił **{earned:,} kamyków** wprost przed twoje płetwy.",
+        "Zrobiłeś słodkie pingwinie oczka przechodniowi i dostałeś **{earned:,} kamyków**.",
+        "Sprzedawca kakao daje ci napiwek za uporządkowanie kolejki.",
+        "Latarnik dzieli się kamykami za pomoc w niesieniu lampy.",
+        "Wędrowny muzyk płaci ci za entuzjastyczny taniec płetwami.",
+        "Wdzięczne pisklę oddaje ci zapasowe kamyki."
+      ],
+      "fail_flavor_texts": [
+        "Zrzędliwy mors parsknął głośno i ochlapał cię lodowatą wodą.",
+        "Mewa zleciała w dół, zaśmiała się szyderczo i odleciała z pustym dziobem.",
+        "Przechodzień zerknął na ciebie, pokręcił głową i poślizgał się dalej.",
+        "Poślizgnąłeś się na czarnym lodzie i najadłeś wstydu. Zero kamyków.",
+        "Turysta proponuje pocztówkę zamiast kamyków. Jest już zaadresowana.",
+        "Muzyk zaprasza cię do zespołu, ale słoik na napiwki jest pusty.",
+        "Sprzedawca kakao oddał już wszystkie kamyki.",
+        "Bardzo głośne kichnięcie pingwina zagłusza twoją przemowę."
+      ],
+      "bonus_item": "{emoji} Dodatkowe znalezisko: **{item}**!",
+      "cooldown": "Inne pingwiny ignorują twoje prośby! Spróbuj żebrać ponownie **{time_left}**.",
+      "fail_footer": "Powodzenia następnym razem • Spróbuj ponownie wkrótce",
+      "success_footer": "Zbieranie zakończone • Spróbuj ponownie wkrótce",
+      "title": "Żebranie o Kamyki"
+    },
+    "scavenge": {
+      "flavor_texts": [
+        "Wędrujesz wzdłuż kamienistej plaży i zbierasz garść gładkich kamyków.",
+        "Zaglądasz do świecącej niebieskiej jaskini lodowej i odłupujesz lśniące skarby.",
+        "Przekopujesz tętniący życiem portowy targ rybny i znajdujesz luźne kamyki.",
+        "Przeskakujesz po pływających krach i dostrzegasz błyszczące kamyki pod czystym lodem.",
+        "Nurkujesz w lesie wodorostów i wyławiasz kamyki wyrzucone przez przypływ.",
+        "Zagladasz pod porzucone sanie i znajdujesz kamyki zgubione w śniegu.",
+        "Przeszukujesz baseny pływowe po odpływie fali.",
+        "Znajdujesz zapomniany słoik na napiwki pod stoiskiem z kakao.",
+        "Ślad błyszczących kamieni prowadzi do schodów latarni.",
+        "Zmiatasz śnieg ze schowka we wraku i odkrywasz skrytkę."
+      ],
+      "fail_flavor_texts": [
+        "Fala zmywa znalezisko, zanim do niego docierasz.",
+        "Błyszczący przedmiot okazuje się twoim odbiciem w lodzie.",
+        "Ciekawska foka siada na skrytce i nie chce się ruszyć.",
+        "Opuszczony schowek zawiera tylko bardzo stary zapach ryby."
+      ],
+      "cooldown": "Dokładnie przeszukałeś już tę okolicę. Szperaj ponownie **{time_left}**.",
+      "item_found": "{flavor}\nPodczas kopania odkryłeś **{item}** oraz **{earned:,} kamyków**!",
+      "success": "{flavor}\nZnalazłeś **{earned:,} kamyków**!",
+      "title": "Szperanie na Wybrzeżu"
+    },
+    "crime": {
+      "success_flavor_texts": [
+        "Po cichu wślizgnąłeś się do królewskiego skarbca Cesarza i wyniosłeś **{earned:,} kamyków**!",
+        "Przejąłeś niestrzeżony wóz z rybami i spieniężyłeś ładunek za **{earned:,} kamyków**!",
+        "Ominąłeś strażników lodowej jaskini i wydobyłeś **{earned:,} lśniących kamyków** z zakazanej szczeliny!",
+        "Przemieściłeś przez granicę ciepłe kakao i zgarnąłeś **{earned:,} kamyków** zysku!",
+        "Zamieniasz tabliczki królewskiej aukcji i uciekasz z **{earned:,} kamykami**!",
+        "Przemycasz luksusowe sardynki przez odprawę za **{earned:,} kamyków**!",
+        "Otwierasz lodowy sejf przemytników i znajdujesz **{earned:,} kamyków**!",
+        "Fałszywy stempel VIP otwiera skarbiec gali: **{earned:,} kamyków**!"
+      ],
+      "fail_flavor_texts": [
+        "Patrol Pingwinów złapał cię na gorącym uczynku! Musiałeś zapłacić grzywnę **{fine:,} kamyków**.",
+        "Potrąciłeś dzwonek alarmowy z sopli! Foki strażnicze złapały cię i ukarały grzywną **{fine:,} kamyków**.",
+        "Twoje przebranie rozpadło się na mroźnym wietrze. Policja skonfiskowała **{fine:,} kamyków**.",
+        "Zsunąłeś się z dachu skarbca prosto w zaspę. Złapano cię i ukarano grzywną **{fine:,} kamyków**.",
+        "Płoza sań ucieczkowych skrzypiała. Patrol znalazł cię i nałożył grzywnę: **{fine:,} kamyków**.",
+        "Na fałszywym stemplu VIP było V.I.RYBA. Ochrona nałożyła grzywnę: **{fine:,} kamyków**.",
+        "Tunel przemytników prowadził do pokoju socjalnego patrolu. Grzywna: **{fine:,} kamyków**.",
+        "Ślad zgubionych sardynek zdradził twoją kryjówkę. Płacisz **{fine:,} kamyków**."
+      ],
+      "cooldown": "Patrol Pingwinów obserwuje cię jak jastrząb! Przyczaj się do **{time_left}**.",
+      "fail_footer": "Złapany przez Patrol • Nie rzucaj się w oczy!",
+      "footer": "Skok udany • Odnowienie 2 godz. • Siedź cicho!",
+      "icebox_detained": "🚨 Zostałeś złapany na gorącym uczynku! Zapłaciłeś grzywnę **{fine:,} kamyków** i trafiłeś do **Lodowni** na 15 minut!",
+      "icebox_sentence": "{emoji} **Skazany na Lodownię!**\nZostałeś zamknięty na 15 minut do {time}.",
+      "sentence_imposed": "{story}\n\nWyrok: Zostałeś zamknięty w Lodowni na 15 minut!\nCzas zwolnienia: {release_time}",
+      "success_footer": "Skok udany • Odnowienie 2 godz. • Siedź cicho!",
+      "title": "Antarktyczny Skok"
+    },
+    "adventure": {
+      "title": "Przygody z kamykami",
+      "owner": "Te wybory należą do innego odkrywcy. Uruchom własne polecenie.",
+      "none": "Jeszcze brak",
+      "yes": "Tak",
+      "no": "Nie",
+      "refresh": "Odśwież tablicę",
+      "loot": "**Łup wyprawy:** {pebbles:,} kamyków\n**Przedmioty:** {items}",
+      "errors": {
+        "cooldown": "Następna wyprawa będzie dostępna <t:{timestamp}:R>.",
+        "poor": "Potrzebujesz {cost:,} kamyków na zapasy. Wyrusz bez zapasów, aby podróżować za darmo.",
+        "stale": "Ten wybór został już rozstrzygnięty. Wznów podróż przez /pebbles expedition.",
+        "expired": "Dzienne zlecenia się zmieniły. Odśwież tablicę.",
+        "claimed": "To zlecenie zostało już dzisiaj oddane.",
+        "missing": "Ta dostawa wymaga {quantity} × {item} w ekwipunku."
+      },
+      "expedition": {
+        "title": "Wyprawa antarktyczna",
+        "choose": "Wybierz trasę z trzema spotkaniami i różnymi odkryciami.\nPodróż jest darmowa. Opcjonalne zapasy kosztują 100 kamyków i zwiększają szansę ryzykownych wyborów o 10 punktów procentowych. Szalik polarny dodaje kolejne 10 punktów.",
+        "odds": "Ostrożnie: gwarantowane 50–100 kamyków.\nRyzykownie: **{chance}% szans**, 120–220 kamyków i przedmiot. Porażka oznacza utratę całego niezabezpieczonego łupu wyprawy; dotychczasowy portfel i ekwipunek są bezpieczne.",
+        "careful": "Wybierz ostrożną drogę",
+        "risky": "Zaryzykuj dla odkrycia",
+        "return": "Wróć z obecnym łupem",
+        "returned": "Wracasz bezpiecznie. Łup trafia do portfela i ekwipunku. Ukończenie wszystkich trzech spotkań zapisuje trasę w kolekcji.",
+        "lost": "Nagła burza wymusiła ratunek. Łup wyprawy przepadł, ale dotychczasowy portfel i ekwipunek pozostały bez zmian.",
+        "careful_done": "Wybierasz bezpieczną drogę i dokładasz kamyki do plecaka.",
+        "risky_done": "Ryzyko się opłaciło: więcej kamyków i znalezisko w plecaku!",
+        "equipment": "Zapasy: **{supplies}** • Szalik polarny: **{scarf}**",
+        "footer": "Łup zostaje zabezpieczony po powrocie. Trzy spotkania kończą wyprawę automatycznie. Wznów przez /pebbles expedition. Nowa wyprawa: raz na godzinę."
+      },
+      "routes": {
+        "coast": {
+          "name": "Wybrzeże wraków",
+          "stage0": "**1/3 · Baseny pływowe.** Idź osłoniętym brzegiem albo wejdź we wzburzoną wodę po rybiki.",
+          "stage1": "**2/3 · Wrak kutra.** Przeszukaj suchy pokład albo zejdź do zalanej ładowni po antarnego.",
+          "stage2": "**3/3 · Zatoka przemytników.** Zbierz kamienie ponad falami albo sięgnij po zamkniętą butelkę za przybojem."
+        },
+        "station": {
+          "name": "Opuszczona stacja",
+          "stage0": "**1/3 · Zasypana brama.** Oczyść ścieżkę albo zbadaj zapadający się magazyn w poszukiwaniu gładkich kamieni.",
+          "stage1": "**2/3 · Zamarznięte laboratorium.** Posortuj skrzynie na zewnątrz albo przywróć zasilanie, by zdobyć geodę.",
+          "stage2": "**3/3 · Zamknięte archiwum.** Opisz wejście albo przejdź po niestabilnej podłodze, by odzyskać skamieniałość."
+        },
+        "glacier": {
+          "name": "Kryształowy lodowiec",
+          "stage0": "**1/3 · Błękitna jaskinia.** Idź oznaczonym szlakiem albo zejdź po śliskiej półce do błyszczącej geody.",
+          "stage1": "**2/3 · Ukryte jezioro.** Przeszukaj brzeg albo przejdź po cienkim lodzie po rzadkiego łososia.",
+          "stage2": "**3/3 · Kryształowa szczelina.** Zbierz luźne kamienie albo wejdź do drżącego tunelu po surowy diament."
+        }
+      },
+      "contracts": {
+        "title": "Zlecenia kolonii",
+        "intro": "Dostarcz przedmioty z ekwipunku. Każde zlecenie można wykonać raz na dzień UTC.\nNowa tablica: <t:{timestamp}:R>. Dostawa zużywa wymienione przedmioty.",
+        "line": "**{name}** · {status}\n{quantity} × {item} • Posiadasz: {owned}\nZapłata: **{reward:,} kamyków**",
+        "done": "Dostarczono",
+        "open": "Dostępne",
+        "deliver": "Dostarcz: {name}",
+        "paid": "Dostawa przyjęta! **{reward:,} kamyków** dodano do portfela.",
+        "jobs": {
+          "nursery": "Posiłki dla piskląt",
+          "banquet": "Królewski bankiet",
+          "research": "Badanie kryształów",
+          "museum": "Wystawa muzealna",
+          "paving": "Brukowanie kolonii",
+          "kitchen": "Kuchnia społeczna"
+        }
+      },
+      "collection": {
+        "title": "Dziennik odkryć",
+        "intro": "Odkrycia pozostają zapisane po sprzedaży lub dostawie. Obecny ekwipunek jest uwzględniany automatycznie. Ukończ zestaw, aby zdobyć stały tytuł i jednorazową nagrodę. Trasy odkrywcy wymagają wszystkich trzech spotkań.",
+        "set": "**{name} · {count}/{total}** · {status}\nNagroda: **{reward:,} kamyków** + tytuł **{title}**",
+        "entry": "{status} · {item}",
+        "found": "Zapisano",
+        "unknown": "Nieodkryte",
+        "claimed": "Nagroda odebrana · tytuł odblokowany",
+        "ready": "Gotowe do odebrania",
+        "progress": "W trakcie",
+        "claim": "Odbierz nagrody za zestawy",
+        "paid": "Odebrano nagrody za kolekcje: **{reward:,} kamyków**!",
+        "sets": {
+          "ocean": "Skarby oceanu",
+          "earth": "Pod lodem",
+          "explorer": "Przez Antarktydę"
+        },
+        "titles": {
+          "ocean": "Strażnik oceanu",
+          "earth": "Archiwista lodu",
+          "explorer": "Pionier Antarktydy"
+        }
+      },
+      "items": {
+        "common_fish": "Rybik antarktyczny",
+        "rare_cod": "Antar polarny",
+        "glacier_salmon": "Łosoś lodowcowy",
+        "emperor_squid": "Kałamarnica cesarska",
+        "sunken_bottle": "Wiadomość w butelce",
+        "pebble_cluster": "Skupisko gładkich kamyków",
+        "ice_geode": "Błyszcząca lodowa geoda",
+        "ancient_fossil": "Prehistoryczna skamieniałość pingwina",
+        "uncut_diamond": "Nieoszlifowany lodowy diament",
+        "site_coast": "Trasa wybrzeża wraków",
+        "site_station": "Trasa opuszczonej stacji",
+        "site_glacier": "Trasa kryształowego lodowca"
+      }
+    },
+    "admin": {
+      "give_success": "Pomyślnie przyznano **{amount:,} kamyków** użytkownikowi **{target}**! Nowy portfel: **{new_balance:,} kamyków**.",
+      "give_title": "Przyznano Kamyki",
+      "invalid_amount": "Kwota musi być ściśle dodatnią liczbą całkowitą.",
+      "reset_success": "Pomyślnie zresetowano konto ekonomii gracza **{target}** do wartości początkowych kolonii.",
+      "reset_title": "Zresetowano Konto Ekonomii",
+      "take_success": "Pomyślnie odjęto **{amount:,} kamyków** użytkownikowi **{target}**! Nowy portfel: **{new_balance:,} kamyków**.",
+      "take_title": "Odjęto Kamyki",
+      "title": "Administracja Ekonomią",
+      "user_not_found": "Nie znaleziono określonego użytkownika."
+    },
+    "balance": {
+      "bank_label": "Skarbiec Gniazda",
+      "btn_deposit_all": "Wpłać Wszystko",
+      "btn_withdraw_all": "Wypłać Wszystko",
+      "card": "**Portfel:** {wallet:,} kamyków\n**Skarbiec:** {bank:,} / {capacity:,} kamyków\n**Majątek netto:** {networth:,} kamyków\n\n{partner_info}",
+      "deposit_prompt": "Podaj kwotę do wpłaty:",
+      "modal_amount_bank_ph": "Wpisz kwotę (lub zostaw puste dla maksimum)...",
+      "modal_amount_label": "Liczba kamyków",
+      "modal_amount_transfer_ph": "Wpisz kwotę do przelania...",
+      "modal_error_desc": "Wpisz poprawną dodatnią liczbę kamyków.",
+      "modal_error_title": "Nieprawidłowe Dane",
+      "modal_recipient_label": "ID użytkownika odbiorcy lub @wzmianka",
+      "modal_transfer_invalid": "Wpisz poprawne ID użytkownika Discorda lub @wzmiankę odbiorcy.",
+      "networth_label": "Majątek netto",
+      "partner_married": "💍 **Partner Gniazda:** {partner} (Aktywny bonus dzienny: +{bonus}%)",
+      "partner_single": "<:niteleft:1450433564444327946> **Status Gniazda:** Singiel (Znajdź partnera, aby zdobywać codzienne bonusy gniazda!)",
+      "rank_footer": "Pozycja #{rank} w kolonii",
+      "title": "Saldo Kamyków",
+      "transfer_prompt": "Podaj odbiorcę i kwotę:",
+      "wallet_label": "Sakiewka na Kamyki",
+      "withdraw_prompt": "Podaj kwotę do wypłaty:"
+    },
+    "buttons": {
+      "buy_custom": "Kup Dowolną Ilość",
+      "buy_one": "Kup 1",
+      "configure": "Konfiguruj Ekonomię",
+      "deposit": "Wpłać",
+      "disable": "Wyłącz",
+      "disable_now": "Wyłącz Kamyki",
+      "double_down": "Podwój Stawkę",
+      "enable_now": "Włącz Ekonomię Teraz <:niteleft:1450433564444327946>",
+      "toggle_robbing": "Przełącz Kradzieże",
+      "transfer": "Przelej",
+      "withdraw": "Wypłać"
+    },
+    "channel_restricted_message": "Polecenia ekonomii kamyków są ograniczone do wyznaczonych kanałów:\n{channels}",
+    "channel_restricted_title": "Zły Kanał",
+    "common": {
+      "economy_disabled": "System waluty kamyków jest obecnie wyłączony na tym serwerze.",
+      "economy_disabled_title": "Ekonomia Wyłączona",
+      "error_title": "Błąd"
+    },
+    "config": {
+      "channel_added": "Dodano {channel} do dozwolonych kanałów ekonomii.",
+      "channel_removed": "Usunięto {channel} z dozwolonych kanałów ekonomii.",
+      "channels_cleared": "Wyczyszczono ograniczenia kanałów. Kamyków można teraz używać na całym serwerze.",
+      "channels_list_all": "Kamyków można używać na wszystkich kanałach (brak ograniczeń).",
+      "channels_list_restricted": "Kamyki są ograniczone do następujących kanałów:\n{channels}",
+      "channels_list_title": "Dozwolone Kanały Ekonomii",
+      "disabled_message": "System waluty kamyków został wyłączony dla tego serwera.",
+      "disabled_title": "Ekonomia Wyłączona",
+      "enabled_message": "Ekonomia Kamyków została pomyślnie aktywowana na tym serwerze! Ciesz się pingwinim życiem.",
+      "enabled_title": "Ekonomia Kamyków Włączona",
+      "limits_updated": "Zaktualizowano limity serwera: Maks. stawka: **{max_bet:,} kamyków** | Podatek: **{tax_rate}%**.",
+      "robbery_toggled": "Kradzieże PvP zostały ustawione na: **{status}**.",
+      "status_title": "Konfiguracja Ekonomii Kamyków"
+    },
+    "cooldown": {
+      "footer": "Odnowienie aktywne • Daj odpocząć płetwom!",
+      "message": "<:cl:1481722597312958485> Polecenie /{command} jest w trakcie odnowienia! Możesz użyć go ponownie **{time_left}**.",
+      "title": "Akcja w trakcie odnowienia"
+    },
+    "daily": {
+      "claimed": "Odebrałeś swój dzienny przydział **{amount:,} kamyków**!\n\n🔥 **Seria:** {streak} dni (+{streak_bonus:,} bonusu)\n{partner_bonus}\nWróć jutro, aby podtrzymać swoją serię!",
+      "cooldown": "Zebrałeś już swoje kamyki na dziś!\nKolejna dzienna dostawa nadejdzie **{time_left}**.",
+      "footer": "Kolejna nagroda dzienna dostępna {time} • Podtrzymaj serię!",
+      "glacial_ice_saved": "{emoji} **Tarcza Lodowcowa:** Uratowano twoją dzienną serię!",
+      "milestone": "Odblokowano skrzynię kamienia milowego!",
+      "partner_bonus_line": "<:niteleft:1450433564444327946> **Bonus Gniazda:** +{bonus:,} kamyków od twojego partnera {partner}!",
+      "title": "Codzienne Kamyki"
+    },
+    "dashboard": {
+      "btn_refresh": "Odśwież",
+      "btn_robbery_disable": "Wyłącz Kradzieże",
+      "btn_robbery_enable": "Włącz Kradzieże",
+      "btn_toggle_disable": "Wyłącz Ekonomię",
+      "btn_toggle_enable": "Włącz Ekonomię",
+      "button_label": "Ekonomia Kamyków",
+      "channels_all": "Wszystkie Kanały",
+      "no_permission": "Nie masz uprawnienia Zarządzanie Serwerem, aby otworzyć ten panel.",
+      "robbery_label": "Kradzieże",
+      "robbing_label": "Kradzieże PvP",
+      "status_disabled": "Wyłączona",
+      "status_enabled": "Włączona",
+      "status_label": "Status Systemu",
+      "title": "Ustawienia Ekonomii Kamyków"
+    },
+    "deposit": {
+      "all_success": "Bezpiecznie schowano wszystkie luźne kamyki (**{amount:,} kamyków**) do skarbca bankowego.\nStan skarbca: **{bank:,} / {capacity:,} kamyków**",
+      "success": "Bezpiecznie schowano **{amount:,} kamyków** do skarbca bankowego.\nStan skarbca: **{bank:,} / {capacity:,} kamyków**",
+      "title": "Wpłacono Kamyki"
+    },
+    "dig": {
+      "footer": "Geody dodano do ekwipunku • Sprzedaj znaleziska przez /pebbles shop sell",
+      "missing_pick": "Potrzebujesz Lodowego Kilofa, aby kopać w wiecznej zmarzlinie!",
+      "pick_broken": "Twój lodowy kilof roztrzaskał się o głęboki lód!",
+      "success": "Uderzyłeś kilofem w wieczną zmarzlinę i wykopałeś **{item}** ({rarity}, wartość **{value:,} kamyków**)!\n⛏️ **Wytrzymałość kilofa:** {durability}/30",
+      "title": "Wykopaliska w Zmarzlinie"
+    },
+    "disabled_admin_message": "Ekonomia Kamyków jest obecnie wyłączona na tym serwerze. Kliknij poniżej, aby włączyć ją natychmiast.",
+    "disabled_admin_title": "Ekonomia Kamyków Wyłączona",
+    "disabled_user_message": "Ekonomia Kamyków jest obecnie wyłączona na tym serwerze. Poproś administratora serwera o jej włączenie!",
+    "disabled_user_title": "Ekonomia Kamyków Wyłączona",
+    "divorce": {
+      "btn_cancel": "Zachowaj Gniazdo 🪺",
+      "btn_confirm": "Potwierdź Rozwód 💔",
+      "cancelled": "Rozwód anulowany. Wasze gniazdo z kamyków pozostaje ciepłe i nienaruszone! 🪺❤️",
+      "confirm": "Czy na pewno chcesz zwrócić kamyk partnera i zlikwidować wspólne gniazdo z **{partner}**?\n\n<:wn:1520360511039082537> **Konsekwencje:**\n• Wszystkie bonusy pojemności gniazda i przywileje małżeńskie zostają natychmiast utracone.\n• Zarówno ty, jak i twój partner otrzymacie **7-dniowe odnowienie przed ponownym ślubem**.\n• Ta czynność jest nieodwracalna.",
+      "success": "💔 Ty i **{partner}** rozstaliście się. Wspólne gniazdo zostało zlikwidowane.\nOba pingwiny weszły w 7-dniowy okres refleksji przed kolejnymi oświadczynami.",
+      "title": "Rozwiązanie Partnerstwa Gniazda"
+    },
+    "errors": {
+      "active_proposal_exists": "Masz już oczekujące oświadczyny! Poczekaj na odpowiedź przed złożeniem kolejnych.",
+      "already_married": "Dzielisz już gniazdo z **{partner}**! Musisz się rozwieść przed kolejnymi oświadczynami.",
+      "bank_full": "Twój skarbiec bankowy jest pełny!\nPojemność: **{capacity:,} kamyków** (Wolne miejsce: **{space:,} kamyków**)",
+      "cannot_pay_bot": "Boty nie potrzebują błyszczących kamyków!",
+      "cannot_pay_self": "Nie możesz przelać kamyków samemu sobie!",
+      "cannot_propose_bot": "Nite i inne boty czują się zaszczycone, ale nie mogą przyjąć kamyków zalotów!",
+      "cannot_propose_self": "Nie możesz oświadczyć się samemu sobie, nieważne jak bardzo kochasz własne pióra!",
+      "challenge_bot": "Nie możesz wyzwać bota na PvP! Zagraj przeciwko Nite, pozostawiając pole przeciwnika puste.",
+      "challenge_self": "Nie możesz wyzwać samego siebie!",
+      "cooldown_active": "Poczekaj **{time_left}** przed ponownym użyciem `{command}`.",
+      "generic_sell_fail": "Nie udało się sfinalizować sprzedaży przedmiotu.",
+      "generic_use_fail": "Nie udało się użyć przedmiotu. Sprawdź ekwipunek i spróbuj ponownie.",
+      "guild_only_message": "Polecenia pingwinich zalotów i małżeństwa muszą być używane na serwerze.",
+      "guild_only_title": "Wymagany Kontekst Serwera",
+      "insufficient_bank": "Nie masz wystarczająco kamyków w skarbcu bankowym!\nWymagane: **{needed:,} kamyków** (W skarbcu: **{have:,} kamyków**)",
+      "insufficient_funds_ring": "Nie masz wystarczająco kamyków, aby zdobyć **{ring}**!\nWymagane: **{cost:,} kamyków** (Masz: **{have:,} kamyków**)\nOdwiedź `/pebbles earn work` lub `/pebbles earn daily`, aby zdobyć więcej kamyków!",
+      "insufficient_items": "Za Mało Przedmiotów",
+      "insufficient_wallet": "Nie masz wystarczająco kamyków w portfelu!\nWymagane: **{needed:,} kamyków** (Masz: **{have:,} kamyków**)",
+      "invalid_amount": "Wpisz poprawną, dodatnią liczbę kamyków.",
+      "item_not_found": "Nie znaleziono przedmiotu pasującego do {query}.",
+      "item_not_owned": "Brak Przedmiotu",
+      "menu_not_for_user": "To menu nie jest dla ciebie.",
+      "missing_manage_server": "Musisz posiadać uprawnienie Zarządzanie Serwerem, aby zmieniać ustawienia ekonomii.",
+      "no_items_owned": "Brak Przedmiotów",
+      "not_button_owner": "Ta interakcja nie jest dla ciebie!",
+      "not_enough_items": "Nie posiadasz wystarczającej ilości tego przedmiotu (**{item}**).",
+      "not_married": "Nie jesteś obecnie w partnerstwie gniazda.",
+      "owner_only": "Tylko właściciel bota może użyć tego polecenia.",
+      "partner_already_married": "Jeden z pingwinów jest już w związku małżeńskim! Oświadczyny anulowane, kamyk zwrócony.",
+      "remarry_cooldown_target": "**{target}** niedawno rozwiązał małżeństwo i ma blokadę ponownego ślubu (<t:{time}:R>).",
+      "remarry_cooldown_user": "Niedawno rozwiązałeś małżeństwo! Musisz poczekać do <t:{time}:R> przed kolejnymi oświadczynami.",
+      "select_item_first": "Najpierw wybierz przedmiot.",
+      "target_has_active_proposal": "**{target}** rozważa obecnie inne oświadczyny! Proszę poczekać.",
+      "target_married": "**{target}** dzieli już gniazdo z kimś innym!",
+      "transaction_failed": "Transakcja Nieudana",
+      "unsellable": "Przedmiot Niesprzedawalny"
+    },
+    "fish": {
+      "bait_used": "{emoji} **Zużyto Przynętę:** Zwiększono szansę na rzadki połów!",
+      "footer": "Połów dodano do ekwipunku • Sprzedaj ryby przez /pebbles shop sell",
+      "missing_rod": "Potrzebujesz Wędki, aby łowić w przeręblu!",
+      "rod_broken": "Twoja wędka pękła na ciężkim połowie!",
+      "success": "Zarzuciłeś żyłkę w lodowate wody i wyłowiłeś **{item}** ({rarity}, wartość **{value:,} kamyków**)!\n🎣 **Wytrzymałość wędki:** {durability}/25",
+      "title": "Łowienie Podlodowe"
+    },
+    "gamble": {
+      "balance_label": "Nowy stan portfela",
+      "blackjack_bust": "Fura! Suma twojej ręki przekroczyła 21.",
+      "blackjack_charlie": "Five-Card Charlie! Dobrałeś 5 kart bez przekroczenia 21.",
+      "blackjack_dealer_bust": "Fura krupiera! Krupier przekroczył 21.",
+      "blackjack_loss": "<:cr:1481722596327297177> Krupier wygrywa. Straciłeś **{loss:,} kamyków**.",
+      "blackjack_natural": "✨ **Blackjack!** Czyste 21!\nWygrałeś **{payout:,} kamyków** (wypłata 3:2)!",
+      "blackjack_push": "<:cl:1481722597312958485> Remis! Oba układy równe. Twoja stawka **{bet:,} kamyków** została zwrócona.",
+      "blackjack_surrender": "Poddałeś rękę i odzyskałeś połowę stawki.",
+      "blackjack_table": "**Twoja ręka:** {player_hand} (Wartość: **{player_val}**)\n**Ręka krupiera:** {dealer_hand} (Wartość: **{dealer_val}**)",
+      "blackjack_timeout": "Gra wygasła z powodu braku aktywności. Automatycznie zatrzymano dobieranie.",
+      "blackjack_title": "Blackjack",
+      "blackjack_win": "✨ Pokonałeś krupiera!\nWygrałeś **{payout:,} kamyków**!",
+      "btn_double": "Podwój Stawkę",
+      "btn_hit": "Dobierz",
+      "btn_stand": "Zostań",
+      "coinflip_flipping_desc": "Kamyk szybuje wysoko w mroźnym powietrzu...",
+      "coinflip_flipping_title": "Rzut...",
+      "coinflip_loss": "Moneta upadła na przeciwną stronę. Straciłeś **{loss:,} kamyków**.",
+      "coinflip_title": "Rzut Monetą",
+      "coinflip_win": "Złota moneta pingwina upadła na **{choice}**!\nWygrałeś **{payout:,} kamyków**!",
+      "dice_loss": "Wyrzuciłeś {player_total} przeciwko {dealer_total} krupiera. Przegrałeś.",
+      "dice_push": "🎲 Zarówno ty, jak i Nite wyrzuciliście **{user_roll}**!\nRemis. Przyznano 70% zwrotu (**{payout:,} kamyków**).",
+      "dice_rolling_desc": "Lodowe kości stukają po twardym śniegu...",
+      "dice_rolling_title": "Rzucanie...",
+      "dice_tie": "Obaj wyrzuciliście {total}! Remis — przyznano 70% zwrotu (**{payout:,} kamyków**).",
+      "dice_title": "Rzut Kostką",
+      "dice_win": "Wyrzuciłeś {player_total} przeciwko {dealer_total} krupiera. Wygrałeś!",
+      "disabled": "Hazard Wyłączony",
+      "disabled_message": "Minigry hazardowe są obecnie wyłączone na tym serwerze.",
+      "disabled_title": "Hazard Wyłączony",
+      "double_prompt": "Podwój Stawkę",
+      "insufficient_funds": "Nie masz wystarczająco kamyków w sakiewce na ten zakład.",
+      "invalid_amount": "Nieprawidłowa stawka. Wpisz dodatnią liczbę.",
+      "lost_title": "Porażka!",
+      "max_bet": "Stawka przekracza maksymalny limit stołu wynoszący {max_bet:,} kamyków.",
+      "min_bet": "Stawka jest poniżej minimalnego limitu stołu wynoszącego {min_bet:,} kamyków.",
+      "profit_label": "Zysk netto",
+      "replay_prompt": "Zagraj Ponownie",
+      "roulette_loss": "Kulka nie zatrzymała się na twoim polu. Straciłeś **{loss:,} kamyków**.",
+      "roulette_spin": "Kulka z kości słoniowej zakręciła się na kole i zatrzymała na **{result_num} ({result_color})**!",
+      "roulette_title": "Antarktyczna Ruletka",
+      "roulette_win": "Twój zakład na **{space}** trafił! Zgarniasz **{payout:,} kamyków**!",
+      "rps_title": "Kamyk Papier Nożyce",
+      "slots_jackpot": "💎 **JACKPOT! Potrójne Diamenty!** 💎\nWygrałeś niesamowite **{payout:,} kamyków** (mnożnik 10x)!",
+      "slots_loss": "Brak pasujących symboli w tym obrocie. Straciłeś **{loss:,} kamyków**.",
+      "slots_reels": "[ {r1} | {r2} | {r3} ]",
+      "slots_spinning_desc": "Lodowe bębny kręcą się z zawrotną prędkością...",
+      "slots_spinning_title": "Kręcenie...",
+      "slots_title": "Automat do Gry",
+      "slots_win": "✨ Znaleziono dopasowanie! Wygrałeś **{payout:,} kamyków** (wypłata {multiplier}x)!",
+      "tax_burned": "Spalony podatek: {amount:,} kamyków",
+      "tie_title": "Remis / Zwrot",
+      "title": "Kasyno Kamyków",
+      "won_title": "Zwycięstwo!"
+    },
+    "icebox": {
+      "title": "W Lodowni",
+      "warning": "Jesteś obecnie przetrzymywany w Lodowni za psoty. Zwolnienie: {time_left}."
+    },
+    "inventory": {
+      "active_buffs_header": "\n**Aktywne wzmocnienia użytkowe:**",
+      "buff_expires": "{clock} **{name}:** Wygasa <t:{exp}:R>",
+      "durability": "Wytrzymałość",
+      "empty": "Twój plecak jest zupełnie pusty! Odwiedź `/pebbles shop browse`, aby kupić przedmioty.",
+      "item_entry": "**{item_name}** (x{quantity})\n-# {desc}\n",
+      "page_footer": "Strona {page}/{total} • ID użytkownika: {user_id}",
+      "sell_value_label": "Wartość sprzedaży",
+      "stats_line": "{clipboard} **Posiadane przedmioty:** {count:,} • {networth} **Wartość rynkowa:** {value:,} {pebble}\n",
+      "title": "Plecak użytkownika {user}"
+    },
+    "items": {
+      "fishing_rod": {
+        "description": "Zwiększa ilość kamyków i przedmiotów ze szperania oraz pracy o +20%.",
+        "name": "Kościana Wędka"
+      },
+      "golden_pebble": {
+        "description": "Prestiżowy przedmiot zaręczynowy. Daje stały bonus +10% do codziennych nagród.",
+        "name": "Pierścień ze Złotego Kamyka"
+      },
+      "lucky_clover": {
+        "description": "Przedmiot użytkowy. Zwiększa szanse w kasynie o +10% na 1 godzinę.",
+        "name": "Koniczyna Lodowca"
+      },
+      "padlock": {
+        "description": "Chroni portfel przed jedną próbą kradzieży. Rozbija się przy obronie.",
+        "name": "Kłódka"
+      },
+      "penguin_plushie": {
+        "description": "Uroczy towarzysz dotrzymujący ci towarzystwa w lodowej tundrze.",
+        "name": "Pluszak Małego Pingwina"
+      },
+      "vault_upgrade": {
+        "description": "Powiększa maksymalną pojemność skarbca bankowego o +10 000 kamyków.",
+        "name": "Tytanowy Sejf Bankowy"
+      },
+      "warm_scarf": {
+        "description": "Chroni przed mroźnymi zamieciami, skracając odnowienie pracy o 15 minut.",
+        "name": "Dziergany Wełniany Szalik"
+      }
+    },
+    "leaderboard": {
+      "empty": "Nie odnotowano jeszcze żadnych kont kamyków. Zacznij zbierać kamyki, aby objąć prowadzenie!",
+      "entry": "**#{rank}** {user} — **{networth:,} kamyków** (Portfel: {wallet:,} | Skarbiec: {bank:,})",
+      "footer": "Wyświetlanie najbogatszych pingwinów w kolonii",
+      "title": "🏆 Ranking Bogactwa Kamyków ({scope})",
+      "your_rank": "Twoja ranga w kolonii"
+    },
+    "marriage": {
+      "anniversary_label": "📅 **W gnieździe od:** <t:{married_at}:D> (<t:{married_at}:R>)",
+      "btn_gift": "Podaruj Kamyki 🎁",
+      "btn_nuzzle": "Przytul / Wyślij Miłość ❤️",
+      "dossier_footer": "{id_emoji} ID Partnera: {partner_id} • Wnioskodawca: {user_id}",
+      "dossier_header": "# 💍 Wspólne Gniazdo: {user1} i {user2}\n",
+      "gift_amount_label": "Kamyki do podarowania",
+      "gift_modal_title": "Podaruj Kamyki Małżonkowi",
+      "gift_success": "🎁 Podarowałeś **{amount:,} kamyków** swojemu partnerowi **{partner}**! Wskaźnik miłości wzrósł o **+{love_boost}%**.",
+      "last_interact_label": "<:cl:1481722597312958485> **Ostatnia wspólna interakcja:** <t:{last_interact}:R>",
+      "level_label": "✨ **Poziom małżeństwa:** Poziom **{level}** / 69 • *{title}*",
+      "love_label": "❤️ **Wskaźnik miłości:**",
+      "nuzzle_cooldown": "Niedawno okazałeś czułość! Możesz przytulić ponownie <t:{timestamp}:R>.",
+      "nuzzle_success": "❤️ Podreptałeś blisko i czule przytuliłeś **{partner}**! Wskaźnik miłości przywrócony o **+{amount}%** (Teraz: **{love}%**).",
+      "perks": {
+        "anniversary_desc": "Odblokowane (+20% wspólnego bonusu dziennego)",
+        "anniversary_locked": "Wymaga Poziomu 25",
+        "anniversary_name": "Partnerzy Złotego Lodu",
+        "enduring_devotion_desc": "Odblokowane (+10% pojemności banku)",
+        "enduring_devotion_locked": "Wymaga Poziomu 5",
+        "enduring_devotion_name": "Trwałe Oddanie",
+        "eternal_desc": "Odblokowane (Maksymalny prestiż kolonii)",
+        "eternal_locked": "Wymaga Poziomu 69",
+        "eternal_name": "Wieczna Legenda Kolonii",
+        "guardian_desc": "Odblokowane (Bonus obrony przed kradzieżą)",
+        "guardian_locked": "Wymaga Poziomu 50",
+        "guardian_name": "Strażnicza Para Pingwinów",
+        "joint_daily_desc": "Odblokowane (+{bonus}% bonusu dziennego)",
+        "joint_daily_locked": "Wymaga Poziomu 2",
+        "joint_daily_name": "Wspólny Bonus Dzienny",
+        "shared_bank_desc": "Odblokowane (+{boost}% większa pojemność)",
+        "shared_bank_name": "Wspólny Bank i Odsetki",
+        "soulmates_desc": "Odblokowane (+15% odnowy miłości)",
+        "soulmates_locked": "Wymaga Poziomu 10",
+        "soulmates_name": "Pierzaste Bratnie Dusze"
+      },
+      "perks_header": "### ✨ Aktywne Bonusy Gniazda\n",
+      "ranks": {
+        "cozy_nesters": "Przytulni Gniazdownicy",
+        "devoted_pair": "Oddana Para",
+        "eternal_colony_legend": "Wieczna Legenda Kolonii",
+        "feathered_soulmates": "Pierzaste Bratnie Dusze",
+        "golden_ice_partners": "Partnerzy Złotego Lodu",
+        "guardian_penguin_mates": "Strażnicza Para Pingwinów",
+        "newlyweds": "Nowożeńcy",
+        "silver_colony_companions": "Srebrni Towarzysze Kolonii"
+      },
+      "ring_label": "💍 **Kamyk Zalotów:** {emoji} **{ring}**",
+      "status": "<:niteleft:1450433564444327946> **Partnerzy:** {user1} i {user2}\n📅 **W gnieździe od:** {since}\n✨ **Wspólny bonus dzienny:** +{bonus}%\n🪺 **Poziom gniazda:** Poziom {nest_level}",
+      "status_single": "<:niteleft:1450433564444327946> **Status gniazda:** Singiel (Znajdź partnera przez `/pebbles marriage propose`!)",
+      "title": "Partnerstwo Gniazda"
+    },
+    "pay": {
+      "success": "Wręczyłeś **{amount:,} błyszczących kamyków** użytkownikowi **{target}**.",
+      "title": "Przelano Kamyki"
+    },
+    "profile": {
+      "badges_line": "\n**Zdobyte odznaki:** {badges}",
+      "bank_line": "{bank} **Skarbiec gniazda:** {bank_val:,} / {capacity:,} kamyków",
+      "buffs_line": "**Aktywne wzmocnienia:** {buffs}",
+      "buffs_none": "Brak",
+      "career_line": "\n**Kariera i poziom:** Poziom {level} {job} (PD zmiany: {job_xp:,})",
+      "defenses_line": "**Ochrona i zabezpieczenia:** {defenses}",
+      "defenses_none": "Brak (podatny na kradzież)",
+      "footer": "ID: {user_id} • Ranga: #{rank} Globalnie • Członek Kolonii",
+      "guard_active": "{guard} Pingwin Strażnik ({charges} ładunków)",
+      "married_simple": "{ring} W związku z <@{spouse_id}> • Miłość: {love}%",
+      "married_status": "{ring} W związku z <@{partner_id}> • Poziom gniazda {level} • Miłość: {love:.0f}%",
+      "networth_line": "{networth} **Łączny majątek netto:** {net_worth:,} kamyków",
+      "padlock_active": "{lock} Lodowa Kłódka (Aktywna)",
+      "partner_line": "**Partnerstwo gniazda:** {partner}",
+      "single_status": "{pebble} Singiel • Gotowy na zaloty (/pebbles marriage propose)",
+      "streak_line": "**Seria dzienna:** {streak} dni",
+      "title": "Akta Pingwina: {user}",
+      "wallet_line": "{pebble} **Portfel:** {wallet:,} kamyków"
+    },
+    "proposal": {
+      "accepted": "<:ch:1481722599590334565> **{target}** przyjął oświadczyny użytkownika **{user}**! Założono nowe wspólne gniazdo.",
+      "accepted_desc": "<:ch:1481722599590334565> **{target}** delikatnie odsunął kamyk z powrotem i przyjął oświadczyny gracza **{user}**!\nSzczęśliwa para założyła wspólne gniazdo! Oba pingwiny otrzymują teraz codzienny bonus partnerski.",
+      "accepted_title": "Kamyk Przyjęty — Zaczyna się Nowe Gniazdo!",
+      "btn_accept": "Przyjmij Kamyk 💍",
+      "btn_decline": "Odejdź Kroczkiem 💔",
+      "cant_self_respond": "Nie możesz przyjąć ani odrzucić własnych oświadczyn!",
+      "card_body": "<:niteleft:1450433564444327946> **{user}** przedreptał przez śnieżną kolonię, wypiął pierś i położył nieskazitelny **{ring}** u stóp **{target}**!\n\n*{target}, czy przyjmiesz ten kamyk i zbudujesz z nim wspólne gniazdo?*",
+      "declined": "<:cr:1481722596327297177> **{target}** odrzucił oświadczyny użytkownika **{user}**. Kamyk zalotów został zwrócony.",
+      "declined_desc": "<:cr:1481722596327297177> **{target}** delikatnie oddalił się kroczkiem. **{user}** podniósł swój kamyk i z westchnieniem schował go z powrotem do sakiewki.",
+      "declined_title": "Oświadczyny Uprzejmie Odrzucone",
+      "expired": "<:cl:1481722597312958485> Oświadczyny złożone **{target}** wygasły.",
+      "footer": "Pingwinie Zaloty • Odpowiedz za pomocą przycisków poniżej",
+      "message": "<:niteleft:1450433564444327946> **{user}** podreptał, wypiął pierś i położył lśniący kamyk u stóp **{target}**!\n\n*{target}, czy przyjmiesz ten kamyk i podzielisz lodowe gniazdo?*",
+      "not_target": "Te oświadczyny nie są skierowane do ciebie.",
+      "ring_footer": "Ofiarowany pierścień: {emoji} **{ring}** (Start Poziom {level} • +{boost}% Pojemności Gniazda)",
+      "story": "W mroźnych wiatrach Antarktydy dwa pingwiny znajdują ciepło we wspólnym gnieździe z kamyków.",
+      "timeout_desc": "<:cl:1481722597312958485> **{target}** nie odpowiedział na czas. **{user}** zabrał z powrotem swój **{ring}**.",
+      "timeout_title": "Czas Oświadczyn Upłynął",
+      "title": "Pingwinie Oświadczyny",
+      "wait_for_partner": "Cierpliwości, mały pingwinku! Poczekaj, aż {target} podejmie decyzję."
+    },
+    "rob": {
+      "cooldown": "Strażnicy są czujni! Kolejną kradzież możesz podjąć **{time_left}**.",
+      "disabled": "Kradzieże zostały wyłączone przez administratorów na tym serwerze.",
+      "failed": "Złapano cię przy próbie okradzenia **{target}**! Zapłaciłeś mu **{fine:,} kamyków** kary.",
+      "guard_defended": "Zwierzak strażniczy gniazda gracza {target} udaremnił twoją próbę kradzieży!",
+      "padlock_defended": "Portfel gracza **{target}** był zabezpieczony solidną **Kłódką**! Kłódka pękła, natychmiast powstrzymując kradzież.",
+      "rob_failed": "Twoja próba kradzieży nie powiodła się! Zostałeś złapany i ukarany grzywną {fine} kamyków.",
+      "rob_success": "Kradzież udana! Ukradłeś {amount} kamyków graczowi {target}.",
+      "robber_passive": "Jesteś w trybie pasywnym i nie możesz okradać innych pingwinów!",
+      "robber_too_poor": "Potrzebujesz co najmniej **{min_amount:,} kamyków** w portfelu na pokrycie grzywny w razie wpadki!",
+      "success": "Zakradłeś się po cichu za **{target}** i wyciągnąłeś **{amount:,} kamyków** z jego portfela!",
+      "target_too_poor": "**{target}** nie ma nawet **{min_amount:,} kamyków** w portfelu. Zostaw biednego pingwina w spokoju!",
+      "title": "Próba Kradzieży",
+      "victim_passive": "{target} jest w trybie pasywnym i nie można go okraść!",
+      "victim_shielded": "{target} został niedawno okradziony i znajduje się pod ochroną kolonii.",
+      "victim_too_poor": "{target} nie ma wystarczająco kamyków w portfelu, aby go okraść (minimum: {min_amount})."
+    },
+    "rps": {
+      "not_turn": "Nie twoja kolej! Oczekiwanie na wybór gracza {opponent}."
+    },
+    "settings": {
+      "disabled": "Wyłączona",
+      "disabled_notice": "Ekonomia Kamyków jest obecnie wyłączona na tym serwerze.\nAdministrator serwera może ją włączyć w dowolnym momencie.",
+      "disabled_title": "Ustawienia Niedostępne",
+      "enabled": "Włączona",
+      "overview": "**Status:** {status}\n**Kradzieże:** {rob_status}\n**Minigry hazardowe:** {gamble_status}\n\n*Użyj poniższych przycisków, aby przełączać funkcje dla tego serwera.*",
+      "title": "Ustawienia Ekonomii Kamyków",
+      "toggle_disable": "Wyłącz Ekonomię",
+      "toggle_enable": "Włącz Ekonomię",
+      "toggle_gamble": "Przełącz Hazard",
+      "toggle_rob": "Przełącz Kradzieże",
+      "updated": "Zaktualizowano **{setting}** na **{value}**."
+    },
+    "shop": {
+      "all_goods": "Wszystkie Towary",
+      "buy_custom_prompt": "Podaj ilość do kupienia",
+      "buy_footer": "Przedmiot umieszczono w twoim ekwipunku.",
+      "buy_modal_label": "Ilość",
+      "buy_modal_placeholder": "Wpisz ilość do kupienia (1-100)...",
+      "buy_modal_title": "Kup {item}",
+      "buy_prompt": "Wybierz przedmiot do kupienia",
+      "buy_success": "Pomyślnie zakupiono **{quantity}x {item}** za **{cost:,} kamyków**!",
+      "buy_title": "Zakup Udany",
+      "catalog_header": "Witamy w sklepie! Użyj `/pebbles shop buy <przedmiot>`, aby kupić przedmioty.",
+      "empty": "Brak dostępnych przedmiotów w tej kategorii.",
+      "equip_tool_title": "Załóż Narzędzie",
+      "footer_hint": "Użyj /pebbles shop buy <przedmiot>, aby kupić.",
+      "guard_failed": "Nie udało się przywołać zwierzaka strażniczego.",
+      "insufficient_funds": "Za Mało Kamyków",
+      "invalid_quantity": "Nieprawidłowa Ilość",
+      "item_not_found": "Nie Znaleziono Przedmiotu",
+      "nest_limit_reached": "Osiągnięto Limit Gniazda",
+      "nest_max_title": "Maksimum Gniazda",
+      "padlock_failed": "Nie udało się założyć kłódki.",
+      "page_footer": "Strona {page}/{total} • {hint}",
+      "select_item_first": "Najpierw wybierz przedmiot.",
+      "select_item_prompt": "Najpierw wybierz przedmiot.",
+      "select_placeholder": "Wybierz przedmiot, aby zobaczyć szczegóły...",
+      "sell_success": "Sprzedano **{quantity}x {item}** z powrotem do sklepu za **{earned:,} kamyków**!",
+      "sell_title": "Sprzedaż Udana",
+      "straw_limit": "Twój bank gniazda osiągnął maksymalny limit ulepszeń pojemności.",
+      "title": "Antarktyczny Dom Towarowy Kamyków",
+      "trade_resource_title": "Handluj Zasobem",
+      "use_failed": "Nie udało się użyć przedmiotu.",
+      "use_title": "Użycie Przedmiotu",
+      "wallet_label": "Stan Portfela"
+    },
+    "titles": {
+      "bet_too_low": "Za Niska Stawka",
+      "channel_restricted": "Kanał Ograniczony",
+      "courtship_pebble": "Kamyk Zalotów",
+      "duel_draw": "Remis w Pojedynku!",
+      "duel_victory": "Zwycięstwo w Pojedynku!",
+      "economy_disabled": "Ekonomia Wyłączona",
+      "equip_tool": "Załóż Narzędzie",
+      "gambling_disabled": "Kasyno Zamknięte",
+      "gift_sent": "Wysłano Prezent!",
+      "in_icebox": "W Lodowni",
+      "insufficient_items": "Za Mało Przedmiotów",
+      "insufficient_pebbles": "Za Mało Kamyków",
+      "invalid_bet": "Nieprawidłowa Stawka",
+      "invalid_opponent": "Nieprawidłowy Przeciwnik",
+      "invalid_quantity": "Nieprawidłowa Ilość",
+      "item_not_found": "Nie Znaleziono Przedmiotu",
+      "item_not_owned": "Brak Przedmiotu",
+      "nest_limit_reached": "Osiągnięto Limit Gniazda",
+      "nest_maximum": "Maksimum Gniazda",
+      "no_items_owned": "Brak Przedmiotów",
+      "opponent_too_poor": "Przeciwnik Zbyt Biedny",
+      "table_limit_exceeded": "Przekroczono Limit Stołu",
+      "trade_resource": "Handluj Zasobem",
+      "transaction_error": "Błąd Transakcji",
+      "transaction_failed": "Transakcja Nieudana",
+      "unsellable_item": "Przedmiot Niesprzedawalny"
+    },
+    "tx": {
+      "amount_label": "Kwota",
+      "bank_label": "Stan Skarbca",
+      "recipient_label": "Odbiorca",
+      "tax_label": "Spalony Podatek Przelewu",
+      "wallet_label": "Stan Portfela"
+    },
+    "use": {
+      "coffee_success": "Wypiłeś parujący kubek Arktycznej Kawy!\nCała senność znika natychmiast — **odnowienie zmiany pracy zostało zresetowane**!",
+      "courtship_hint": "To jest Kamyk Zalotów. Użyj `/pebbles marriage propose @użytkownik ring:{item_id}`, aby oświadczyć się innemu pingwinowi!",
+      "failed_guard": "Nie udało się przywołać Pingwina Strażnika do twojego gniazda.",
+      "failed_padlock": "Nie udało się zamocować Lodowej Kłódki na sakiewce.",
+      "failed_use": "Nie udało się użyć przedmiotu. Sprawdź ekwipunek i spróbuj ponownie.",
+      "generic_success": "Pomyślnie użyto przedmiotu.",
+      "guard_armed": "Twój **Pingwin Strażnik** już patroluje z twojego ekwipunku! Automatycznie obroni twoje gniazdo przed próbami kradzieży.",
+      "guard_success": "Gwizdnąłeś na wiernego **Pingwina Strażnika**!\nJest teraz na warcie i obroni twoje kamyki przed 5 próbami kradzieży, dziobiąc złodziei i nakładając podwójne grzywny.",
+      "ice_success": "Przywołałeś starożytny lód lodowcowy!\nTwoja **dzienna seria została osłonięta i ocalona** przed przerwaniem.",
+      "krill_success": "Pożarłeś pożywną przekąskę z kryla!\nTwoje płetwy są pełne energii: **+25% bonusu do płacy na wszystkich zmianach pracy** przez 1 godzinę (Wygasa <t:{time}:R>).",
+      "lucky_success": "Potarłeś swój szczęśliwy kamyk, aż rozbłysł chłodnym niebieskim światłem!\n**+10% szczęścia w grach kasynowych i łupach z poszukiwań** przez 30 minut (Wygasa <t:{time}:R>).",
+      "padlock_armed": "Twoja **Lodowa Kłódka** jest już uzbrojona w ekwipunku! Automatycznie obroni twój portfel przed kolejną próbą kradzieży.",
+      "padlock_success": "Zamocowałeś **Lodową Kłódkę** na swojej sakiewce!\nOdbije ona kolejną próbę kradzieży i rozbije się, broniąc twojego portfela.",
+      "resource_hint": "Tego przedmiotu nie można użyć bezpośrednio. Możesz go sprzedać w `/pebbles shop sell` za kamyki!",
+      "straw_max": "Twoje gniazdo osiągnęło już maksymalne wzmocnienie słomą!",
+      "straw_success": "Wyłożyłeś swoje gniazdo miękką słomą!\nPojemność skarbca gniazda została na stałe powiększona o **+15 000 kamyków**.\nNowa pojemność gniazda: **{capacity:,} kamyków**",
+      "success": "Użyłeś **{item}**!\nEfekt: {effect}",
+      "title": "Użyto Przedmiotu",
+      "tool_hint": "Narzędzia są używane automatycznie podczas zbierania! Uruchom `/pebbles earn fish` lub `/pebbles earn dig`."
+    },
+    "withdraw": {
+      "all_success": "Wypłacono wszystkie zgromadzone kamyki (**{amount:,} kamyków**) ze skarbca bankowego.\nStan portfela: **{wallet:,} kamyków**",
+      "success": "Wypłacono **{amount:,} kamyków** ze skarbca bankowego.\nStan portfela: **{wallet:,} kamyków**",
+      "title": "Wypłacono Kamyki"
+    }
+  },
+  "tickets": {
+    "default_panel_title": "Tickety Wsparcia",
+    "default_panel_description": "Potrzebujesz pomocy od administracji serwera? Kliknij przycisk poniżej, aby otworzyć prywatny wątek zgłoszenia.",
+    "default_button_label": "Otwórz Ticket",
+    "default_panel_footer": "Prywatny system wątków • Tylko Ty i zespół wsparcia widzicie zgłoszenie",
+    "default_welcome_message": "Dziękujemy za kontakt! Opisz swój problem poniżej, a członek zespołu wkrótce Ci pomoże.",
+    "claim_button": "Przejmij Ticket",
+    "claimed_button": "Przejęty",
+    "transfer_button": "Przekaż",
+    "snippet_button": "Szablony",
+    "close_button": "Zamknij Ticket",
+    "reopen_button": "Otwórz Ponownie",
+    "create_modal": {
+      "title": "Otwórz Ticket Wsparcia",
+      "topic_label": "W czym potrzebujesz pomocy?",
+      "topic_placeholder": "Krótko opisz swój problem lub pytanie (opcjonalnie)"
+    },
+    "close_modal": {
+      "title": "Zamknij Ticket",
+      "reason_label": "Powód zamknięcia",
+      "reason_placeholder": "Opcjonalne podsumowanie lub notatka"
+    },
+    "welcome_title": "Ticket #{number:04d}",
+    "welcome_meta": "**Otwarty przez:** {user}\n**Temat:** {topic}\n**Status:** {status}",
+    "welcome_footer": "Użyj przycisków poniżej lub /ticket close, gdy sprawa zostanie rozwiązana.",
+    "no_topic": "Brak tematu",
+    "status_open": "Otwarty",
+    "status_claimed": "Przejęty przez {staff}",
+    "status_closed": "Zamknięty",
+    "staff_ping": "{opener} {staff_mentions}",
+    "opened_title": "Ticket Utworzony",
+    "opened_message": "Twój prywatny wątek zgłoszenia jest gotowy: {thread}",
+    "claimed_title": "Ticket Przejęty",
+    "claimed_message": "{staff} przejął ticket #{number:04d}.",
+    "closed_title": "Ticket Zamknięty",
+    "closed_message": "Ticket #{number:04d} został zamknięty przez {closer}.\n**Powód:** {reason}",
+    "closed_footer": "Ten prywatny wątek został zarchiwizowany i zablokowany.",
+    "no_reason": "Nie podano powodu",
+    "log_title": "Ticket #{number:04d} Zamknięty",
+    "log_body": "**Otwarty przez:** {opener} (`{opener_id}`)\n**Zamknięty przez:** {closer}\n**Przejęty przez:** {claimer}\n**Temat:** {topic}\n**Powód:** {reason}\n**Wątek:** {thread}",
+    "log_rating_line": "**Ocena:** `{stars}/5`",
+    "log_comment_line": "**Opinia:** {comment}",
+    "added_user_title": "Dodano Członka",
+    "added_user_message": "Dodano {member} do tego wątku zgłoszenia.",
+    "removed_user_title": "Usunięto Członka",
+    "removed_user_message": "Usunięto {member} z tego wątku zgłoszenia.",
+    "setup_title": "Skonfigurowano System Ticketów",
+    "setup_success": "**Status:** {status}\n**Kanał panelu:** {panel_channel}\n**Role wsparcia:** {support_roles}\n**Kanał logów:** {log_channel}\n**Limity:** {max_user}/użytkownik • {max_guild}/serwer • {cooldown}s cooldown",
+    "panel_posted_title": "Wysłano Panel Ticketów",
+    "panel_posted_message": "Wysłano interaktywny panel ticketów na kanale {channel}.",
+    "disabled_title": "System Ticketów Wyłączony",
+    "disabled_message": "Nie można już otwierać nowych ticketów. Obecnie otwarte tickety: **{open_count}**.",
+    "status_title": "Status Systemu Ticketów",
+    "status_body": "**Status:** {status}\n**Kanał panelu:** {panel_channel}\n**Wiadomość panelu:** {panel_link}\n**Role wsparcia:** {support_roles}\n**Kanał logów:** {log_channel}\n**Otwarte tickety:** {open_count} / {max_guild}\n**Limit na użytkownika:** {max_user}\n**Cooldown:** {cooldown}s",
+    "status_enabled": "Włączony",
+    "status_disabled": "Wyłączony",
+    "none": "Brak",
+    "error_title": "Błąd Ticketu",
+    "not_configured": "System ticketów nie został jeszcze skonfigurowany na tym serwerze. Administrator może użyć `/ticket setup` lub poprosić Nite o konfigurację.",
+    "disabled": "System ticketów jest obecnie wyłączony na tym serwerze.",
+    "db_unavailable": "Baza danych jest obecnie niedostępna, więc nie można teraz tworzyć ani aktualizować ticketów.",
+    "invalid_channel": "Wybierz standardowy kanał tekstowy dla panelu ticketów.",
+    "missing_bot_perms": "Brakuje mi wymaganych uprawnień na kanale {channel}: `{perms}`.",
+    "missing_user_perms": "Potrzebujesz uprawnienia `Zarządzanie serwerem`, aby skonfigurować system ticketów.",
+    "not_a_ticket": "Tego polecenia można użyć wyłącznie wewnątrz aktywnego wątku zgłoszenia.",
+    "already_closed": "Ten ticket jest już zamknięty.",
+    "already_claimed": "Ten ticket został już przejęty przez {staff}.",
+    "not_staff": "Tylko wyznaczony personel wsparcia lub moderatorzy mogą wykonać tę akcję.",
+    "cannot_close": "Tylko autor ticketu lub zespół wsparcia może zamknąć ten ticket.",
+    "cannot_remove_opener": "Nie możesz usunąć autora ticketu z jego własnego zgłoszenia.",
+    "user_limit_reached": "Masz już maksymalną liczbę otwartych ticketów ({count}/{max_user}): {threads}",
+    "guild_limit_reached": "Ten serwer osiągnął limit otwartych ticketów ({count}/{max_guild}). Poczekaj, aż zespół zamknie istniejące zgłoszenia.",
+    "discord_thread_limit": "Ten serwer jest blisko limitu aktywnych wątków Discorda, więc nie można teraz utworzyć nowego wątku.",
+    "cooldown_active": "Poczekaj chwilę przed otwarciem kolejnego ticketu. Możesz otworzyć nowy ticket {ready_at}.",
+    "create_failed": "Nie udało się utworzyć prywatnego wątku zgłoszenia: `{error}`",
+    "panel_send_failed": "Nie udało się wysłać lub zaktualizować panelu ticketów na {channel}: `{error}`",
+    "member_update_failed": "Nie udało się zaktualizować członkostwa wątku dla {member}: `{error}`",
+    "category_label": "**Kategoria:** {path}",
+    "reopened_title": "Ticket Otwarty Ponownie",
+    "reopened_message": "Ticket #{number:04d} został ponownie otwarty przez {staff}.",
+    "not_closed": "Ten ticket nie jest zamknięty.",
+    "reopen_failed": "Nie udało się ponownie otworzyć wątku ticketu: `{error}`",
+    "transfer_title": "Przekaż lub Eskaluj Ticket",
+    "transfer_subtitle": "Przypisz ten ticket do innego członka zespołu lub eskaluj go do roli wsparcia.",
+    "transfer_user_placeholder": "Wybierz członka zespołu do przekazania...",
+    "transfer_role_placeholder": "Wybierz rolę wsparcia do eskalacji...",
+    "transfer_need_target": "Wybierz członka lub rolę, do której chcesz przekazać/eskalować ticket.",
+    "transfer_invalid_member": "Nie możesz przekazać ticketu do bota.",
+    "transfer_invalid_role": "Nie możesz eskalować ticketu do `@everyone`.",
+    "transferred_title": "Ticket Przekazany",
+    "transferred_member_message": "{actor} przekazał ten ticket do {member}.",
+    "escalated_role_message": "{actor} eskalował ten ticket do roli {role}.",
+    "transferred_both_message": "{actor} przekazał ten ticket do {member} i eskalował go do {role}.",
+    "auto_close_actor": "Auto-Zamknięcie (Nieaktywność)",
+    "auto_close_reason": "Zamknięto automatycznie po {hours} godz. nieaktywności.",
+    "inactivity_warn_title": "Ostrzeżenie o Nieaktywności",
+    "inactivity_warn_message": "{opener} Ten ticket jest nieaktywny od **{idle_hours} godz.** Odpisz, jeśli nadal potrzebujesz pomocy — w przeciwnym razie zostanie zamknięty automatycznie za **{remaining_hours} godz.**",
+    "dm": {
+      "title": "Potwierdzenie Ticketu #{number:04d} — {server}",
+      "body": "Twój ticket wsparcia **#{number:04d}** na **{server}** został zamknięty.\n**Kategoria:** {category}\n**Temat:** {topic}\n**Powód:** {reason}",
+      "rating_prompt": "Jak oceniasz jakość naszego wsparcia? Kliknij przycisk oceny poniżej (1 = Słabo, 5 = Świetnie):",
+      "footer": "Transkrypcja Twojego ticketu (.txt) jest załączona powyżej."
+    },
+    "rating": {
+      "button_label": "{score}/5",
+      "thank_you": "**Twoja Ocena:** `{stars}/5` — Dziękujemy za opinię!",
+      "already_rated": "Już oceniłeś ten ticket na `{stars}/5`.",
+      "not_allowed": "Tylko autor tego ticketu może wystawić ocenę.",
+      "not_found": "Nie znaleziono tego ticketu lub nie można go ocenić.",
+      "btn_add_comment": "Dodaj komentarz",
+      "comment_modal_title": "Opcjonalna opinia o wsparciu",
+      "comment_label": "Twój komentarz",
+      "comment_placeholder": "Napisz, co poszło świetnie lub co możemy poprawić...",
+      "comment_saved": "**Komentarz:** {comment}",
+      "comment_already_sent": "Już wysłałeś komentarz do tego ticketu.",
+      "log_title": "Ticket #{number:04d} Oceniony ({stars}/5)",
+      "log_body": "**Ocenił:** {opener}\n**Ocena:** `{stars}/5`\n**Zespół:** {staff}\n**Wątek:** {thread}",
+      "log_comment_title": "Ticket #{number:04d} Komentarz do oceny",
+      "log_comment_body": "**Od:** {opener} • **Ocena:** `{stars}/5` • **Zespół:** {staff}\n**Komentarz:** {comment}\n**Wątek:** {thread}"
+    },
+    "queue": {
+      "title": "Kolejka Ticketów — {server}",
+      "subtitle": "**Filtr:** {filter} • **Pasujące tickety:** `{count}`",
+      "empty": "Nie znaleziono ticketów pasujących do tego filtra.",
+      "filter_placeholder": "Filtruj tickety według statusu...",
+      "filter_active": "Otwarte i Przejęte",
+      "filter_open": "Otwarte (Nieprzejęte)",
+      "filter_claimed": "Przejęte",
+      "filter_closed": "Zamknięte",
+      "filter_all": "Wszystkie tickety",
+      "row": "**#{number:04d}** {thread} • `{status}` • {opener}{category}{when}",
+      "btn_prev": "Poprz.",
+      "btn_refresh": "Odśwież",
+      "btn_next": "Nast.",
+      "footer": "Kolejka Ticketów • Strona {page}/{total_pages} ({count} łącznie)"
+    },
+    "snippets": {
+      "manager_title": "Szablony Zespołu — {server}",
+      "manager_subtitle": "Twórz szybkie odpowiedzi dla zespołu ({count}/{max_snippets} zapisanych). Użyj `{{user}}` i `{{ticket}}` jako znaczników.",
+      "empty": "Brak zapisanych szablonów. Kliknij **Dodaj szablon** poniżej, aby utworzyć pierwszą gotową odpowiedź.",
+      "select_placeholder": "Wybierz szablon do podglądu, edycji lub usunięcia...",
+      "preview": "**Skrót:** `/{name}`\n**Tytuł:** {title}\n**Treść:**\n{content}",
+      "btn_add": "Dodaj szablon",
+      "btn_edit": "Edytuj",
+      "btn_delete": "Usuń",
+      "btn_back": "Wróć",
+      "modal_add_title": "Utwórz szablon zespołu",
+      "modal_edit_title": "Edytuj szablon zespołu",
+      "modal_name_label": "Nazwa skrótu (litery, cyfry, - lub _)",
+      "modal_name_placeholder": "np. zwroty-zasady",
+      "modal_title_label": "Tytuł karty (opcjonalnie)",
+      "modal_title_placeholder": "np. Zasady zwrotów",
+      "modal_content_label": "Treść odpowiedzi",
+      "modal_content_placeholder": "Cześć {user}, w sprawie ticketu {ticket}...",
+      "invalid_name": "Nieprawidłowa nazwa szablonu: `{error}`",
+      "max_reached": "Osiągnięto limit {max_snippets} zapisanych szablonów.",
+      "picker_title": "Wyślij Szablon Zespołu",
+      "picker_subtitle": "Wybierz gotową odpowiedź do wysłania w tym wątku:",
+      "picker_placeholder": "Wybierz szablon do wysłania...",
+      "none_configured": "Na tym serwerze nie utworzono jeszcze żadnych szablonów. Administratorzy mogą je dodać w `/ticket snippets` lub `/ticket setup`.",
+      "not_found": "Nie znaleziono szablonu o nazwie `{name}`.",
+      "sent_title": "Wysłano szablon",
+      "sent_message": "Wysłano szablon `{name}` w tym wątku ticketu.",
+      "sent_footer": "Wysłano przez {staff}",
+      "footer": "Szablony Zespołu • {count}/{max_snippets} zapisanych"
+    },
+    "stats": {
+      "title": "Oceny CSAT i Statystyki Zespołu — {server}",
+      "staff_title": "Statystyki Ticketów — {staff}",
+      "overview": "**Wszystkie tickety:** `{total}` (`{open_count}` otwartych • `{closed_count}` zamkniętych)\n**Ocenione tickety:** `{rated_count}`\n**Średnia ocena:** `{avg}`",
+      "distribution_line": "**Rozkład:** 5/5: `{r5}` • 4/5: `{r4}` • 3/5: `{r3}` • 2/5: `{r2}` • 1/5: `{r1}`",
+      "staff_header": "Wyniki Zespołu",
+      "staff_row": "• {staff} — `{handled}` obsłużonych • `{rated}` ocenionych • Średnia: `{avg}`",
+      "no_ratings": "Brak ocen",
+      "no_staff_data": "Brak zarejestrowanej aktywności zespołu."
+    },
+    "picker": {
+      "title": "Wybierz Kategorię Ticketu",
+      "subtitle": "Wybierz temat najlepiej pasujący do Twojej sprawy przed wpisaniem wiadomości.",
+      "category_placeholder": "Wybierz kategorię...",
+      "sub_title": "{category} — Wybierz Podkategorię",
+      "sub_subtitle": "Wybierz konkretny obszar w **{category}** przed wpisaniem wiadomości.",
+      "sub_placeholder": "Wybierz podkategorię...",
+      "btn_back": "Wróć do kategorii",
+      "not_owner": "To menu wyboru ticketu należy do innego użytkownika.",
+      "footer": "Krok {step}/{total} • Następnie wpiszesz swoją wiadomość"
+    },
+    "dashboard": {
+      "dash_button": "Tickety Wsparcia",
+      "title": "Tickety Wsparcia",
+      "subtitle": "**Status:** {status} • **Otwarte tickety:** `{open_count}/{max_guild}` • **Kanał panelu:** {panel_channel}",
+      "on_short": "WŁ",
+      "off_short": "WYŁ",
+      "status_on": "Włączony",
+      "status_off": "Wyłączony",
+      "not_menu_owner": "To menu konfiguracji należy do innego użytkownika.",
+      "server_only": "Konfiguracji ticketów można używać wyłącznie na serwerze.",
+      "default_label": "(Domyślne)",
+      "footer": "Panel Ticketów • Zakładka {page}/{total}",
+      "tabs": {
+        "setup": "Konfiguracja i Kanały",
+        "categories": "Kategorie",
+        "messages": "Panel i Wiadomości",
+        "limits": "Limity i Ochrona"
+      },
+      "setup": {
+        "header": "Konfiguracja i Kanały",
+        "panel_channel_label": "Kanał panelu ticketów (tu znajduje się przycisk i prywatne wątki)",
+        "panel_channel_placeholder": "Wybierz kanał tekstowy dla panelu ticketów...",
+        "support_roles_label": "Role wsparcia (oznaczane w nowych ticketach; mogą przejmować i zamykać)",
+        "support_roles_placeholder": "Wybierz do 10 ról wsparcia (opcjonalnie)...",
+        "auto_add_owner_label": "Automatycznie dodaj właściciela serwera (Cicho)",
+        "auto_add_owner_desc": "Po cichu dodaje właściciela serwera do nowych wątków ticketów bez pingowania, aby były zawsze widoczne.",
+        "log_channel_label": "Kanał logów transkrypcji (opcjonalnie)",
+        "log_channel_placeholder": "Wybierz kanał logów dla zamkniętych ticketów...",
+        "missing_perms_warning": "Brakuje wymaganych uprawnień bota na {channel}: `{perms}`",
+        "panel_status_posted": "**Wiadomość panelu:** [Przejdź do panelu]({jump_url})",
+        "panel_status_not_posted": "**Wiadomość panelu:** Jeszcze nie wysłano — wybierz kanał powyżej i kliknij **Wyślij panel**.",
+        "btn_post_panel": "Wyślij panel",
+        "btn_update_panel": "Aktualizuj panel",
+        "btn_repost_panel": "Wyślij ponownie",
+        "btn_delete_panel": "Usuń panel",
+        "panel_deleted_title": "Usunięto panel",
+        "panel_deleted_message": "Usunięto wiadomość panelu ticketów. Kliknij **Wyślij panel**, gdy zechcesz opublikować go ponownie."
+      },
+      "messages": {
+        "header": "Panel i Wiadomości Ticketów",
+        "preview_panel_label": "**Tytuł panelu:** {title}\n**Tekst przycisku:** `{button}`\n**Opis panelu:**\n{description}",
+        "preview_welcome_label": "**Wiadomość powitalna w nowych ticketach:**\n{welcome}",
+        "btn_edit_panel": "Edytuj tekst panelu",
+        "btn_edit_welcome": "Edytuj powitanie",
+        "btn_reset_texts": "Przywróć domyślne teksty",
+        "btn_manage_snippets": "Zarządzaj szablonami",
+        "texts_reset_title": "Przywrócono teksty",
+        "texts_reset_message": "Teksty panelu i wiadomości powitalnej zostały przywrócone do domyślnych.",
+        "dm_transcript_label": "Wyślij transkrypcję na DM po zamknięciu",
+        "dm_transcript_desc": "Automatycznie wysyła autorowi kopię transkrypcji .txt na DM po zamknięciu ticketu.",
+        "rating_label": "Ocena 1–5 po zamknięciu (CSAT)",
+        "rating_desc": "Wysyła autorowi prośbę o ocenę 1–5 na DM po zamknięciu, aby śledzić jakość wsparcia.",
+        "rating_comment_label": "Opcjonalny komentarz do oceny",
+        "rating_comment_desc": "Pokazuje opcjonalny przycisk komentarza po wybraniu oceny 1–5 na DM.",
+        "log_ratings_label": "Wysyłaj powiadomienia o ocenach w logach",
+        "log_ratings_desc": "Wysyła krótką kartę informacyjną na kanał logów za każdym razem, gdy ticket zostanie oceniony."
+      },
+      "limits": {
+        "header": "Limity i Ochrona",
+        "summary_body": "**Limit na użytkownika:** `{max_user}`\n**Limit na serwer:** `{open_count} / {max_guild}`\n**Cooldown tworzenia:** `{cooldown}s` *(zespół pomijany)*\n**Aktywne wątki serwera:** `{active_threads} / {thread_cap}` *(limit Discorda)*",
+        "edit_section_title": "Dostosuj limity ticketów",
+        "edit_section_desc": "Zapobiegaj spamowi ticketami i utrzymuj aktywne wątki bezpiecznie poniżej limitu Discorda.",
+        "auto_close_label": "Auto-zamknięcie przy nieaktywności (domyślnie WYŁ)",
+        "auto_close_desc_on": "Włączone: ostrzega po **{warn_hours} godz.** i zamyka po **{close_hours} godz.** bezczynności.",
+        "auto_close_desc_off": "Wyłączone (domyślnie wyłączone). Po włączeniu ostrzega po **{warn_hours} godz.** i zamyka po **{close_hours} godz.**.",
+        "btn_edit_limits": "Edytuj limity i cooldown",
+        "btn_edit_autoclose": "Edytuj czasy auto-zamknięcia",
+        "btn_recommended": "Użyj zalecanych",
+        "recommended_done_title": "Zastosowano zalecane limity",
+        "recommended_done_message": "Ustawiono limity na **1/użytkownika**, **50/serwer** i **60s cooldownu**.",
+        "invalid_limits": "Nieprawidłowe wartości. Użyj liczb całkowitych: na użytkownika `1-10`, na serwer `1-500`, cooldown `0-86400` sekund.",
+        "invalid_autoclose": "Nieprawidłowe czasy. Użyj liczb całkowitych: ostrzeżenie `1-720` godz., zamknięcie `2-1440` godz., a zamknięcie musi być większe niż ostrzeżenie."
+      },
+      "modals": {
+        "panel_text_title": "Edytuj tekst panelu ticketów",
+        "panel_title_label": "Tytuł panelu (puste = domyślny)",
+        "panel_title_placeholder": "np. Tickety Wsparcia",
+        "panel_desc_label": "Opis panelu (puste = domyślny)",
+        "panel_desc_placeholder": "Wyjaśnij, kiedy i jak otworzyć ticket...",
+        "button_label_label": "Tekst przycisku (puste = domyślny)",
+        "button_label_placeholder": "np. Otwórz Ticket",
+        "welcome_title": "Edytuj wiadomość powitalną",
+        "welcome_label": "Wiadomość powitalna (puste = domyślna)",
+        "welcome_placeholder": "Wiadomość wysyłana w każdym nowym prywatnym wątku ticketu...",
+        "limits_title": "Edytuj limity i cooldown",
+        "max_user_label": "Maks. otwartych na użytkownika (1-10)",
+        "max_guild_label": "Maks. otwartych na serwer (1-500)",
+        "cooldown_label": "Cooldown tworzenia w sekundach (0-86400)",
+        "autoclose_title": "Edytuj czasy auto-zamknięcia",
+        "warn_hours_label": "Ostrzeżenie po bezczynności (godz., 1-720)",
+        "close_hours_label": "Zamknięcie po bezczynności (godz., 2-1440)",
+        "category_add_title": "Dodaj Kategorię Ticketu",
+        "category_edit_title": "Edytuj Kategorię Ticketu",
+        "category_name_label": "Nazwa kategorii",
+        "category_name_placeholder": "np. Zgłoś błąd",
+        "category_desc_label": "Krótki opis (opcjonalnie)",
+        "category_desc_placeholder": "Wyświetlany na liście wyboru przy otwieraniu ticketu...",
+        "category_subs_label": "Podkategorie (opcjonalnie, przecinek/linia)",
+        "category_subs_placeholder": "np. Aplikacja, Strona, Backend",
+        "form_fields_title": "Edytuj własne pola formularza",
+        "form_fields_label": "Maks. 4 pola (jedno w linii)",
+        "form_fields_placeholder": "Wersja aplikacji | np. 2.4.1 | required | short"
+      },
+      "categories": {
+        "header": "Kategorie i Podkategorie Ticketów",
+        "empty": "Nie skonfigurowano jeszcze żadnych kategorii. Użytkownicy przechodzą od razu do okna wiadomości, dopóki nie dodasz kategorii.",
+        "list_item": "• **{name}** → {subs}",
+        "list_item_no_subs": "• **{name}** *(brak podkategorii)*",
+        "select_placeholder": "Wybierz kategorię do edycji lub usunięcia...",
+        "target_placeholder": "Edytuj routing/formularz dla kategorii lub podkategorii...",
+        "target_category_default": "{category} (Domyślne dla kategorii)",
+        "roles_label": "Role routingu dla {target} (puste = domyślne serwera)",
+        "roles_placeholder": "Nadpisz role wsparcia dla tego wyboru (opcjonalnie)...",
+        "inherits_default": "Dziedziczy domyślne serwera/kategorii",
+        "default_topic_prompt": "Domyślne pole tematu",
+        "selected_preview": "**Cel edycji:** **{name}**\n**Opis:** {desc}\n**Podkategorie:** {subs}\n**Role routingu:** {roles}\n**Pola formularza:** {fields}",
+        "btn_add": "Dodaj Kategorię",
+        "btn_edit": "Edytuj Wybraną",
+        "btn_form_fields": "Pola Formularza",
+        "btn_delete": "Usuń Wybraną",
+        "btn_clear": "Wyczyść Wszystkie",
+        "deleted_title": "Usunięto Kategorię",
+        "deleted_message": "Usunięto kategorię **{name}**.",
+        "cleared_title": "Wyczyszczono Kategorie",
+        "cleared_message": "Usunięto wszystkie kategorie ticketów. Użytkownicy pominą wybór kategorii.",
+        "invalid_category": "Podaj poprawną konfigurację kategorii: `{error}`",
+        "invalid_form_fields": "Nieprawidłowe pola formularza: `{error}`"
+      },
+      "form_builder": {
+        "title": "Kreator Formularza — {target}",
+        "subtitle": "Skonfiguruj maksymalnie {max_fields} pytań, na które użytkownicy odpowiedzą przy otwieraniu ticketu ({count}/{max_fields} ustawionych).",
+        "empty": "Brak własnych pól. Użytkownicy widzą domyślne pole tematu. Kliknij **Dodaj pole** poniżej, aby utworzyć pierwsze pytanie.",
+        "req_on": "Wymagane",
+        "req_off": "Opcjonalne",
+        "style_short": "Krótka odpowiedź",
+        "style_paragraph": "Akapit",
+        "field_line": "**{idx}. {label}** — *{req} • {style}*",
+        "field_hint_line": "-# Podpowiedź: {placeholder}",
+        "select_placeholder": "Wybierz pole formularza do edycji lub zmiany kolejności...",
+        "btn_required_on": "Wymagane: WŁ",
+        "btn_required_off": "Wymagane: WYŁ",
+        "btn_style_short": "Styl: Krótki",
+        "btn_style_paragraph": "Styl: Akapit",
+        "btn_up": "W górę",
+        "btn_down": "W dół",
+        "btn_add": "Dodaj pole",
+        "btn_edit": "Edytuj tekst",
+        "btn_delete": "Usuń",
+        "btn_clear": "Wyczyść",
+        "btn_back": "Wróć",
+        "max_reached": "Możesz dodać maksymalnie {max_fields} własnych pól formularza.",
+        "footer": "Kreator formularza • {count}/{max_fields} pól",
+        "modal_add_title": "Dodaj pole formularza",
+        "modal_edit_title": "Edytuj pole formularza",
+        "modal_label_title": "Etykieta / Pytanie",
+        "modal_label_placeholder": "np. Wersja aplikacji, Nick, Urządzenie",
+        "modal_hint_title": "Podpowiedź w polu (opcjonalnie)",
+        "modal_hint_placeholder": "np. Windows 11 / v2.4.1"
+      }
+    }
+  },
+  "economy": {
+    "blackjack": {
+      "both_natural": "Zarówno ty, jak i Nite trafiliście Natural Blackjacka! Remis — zwrócono ci {bet:,} kamyków.",
+      "bust": "Fura! Suma kart przekroczyła 21.",
+      "charlie": "7-Card Charlie! Dobrałeś 7 kart bez fury! Automatyczna wygrana 2:1!",
+      "dealer_bust": "Krupier ma furę! Gracz wygrywa 1:1.",
+      "dealer_natural": "Nite odkrył Natural Blackjacka (**{card1} {card2}**)! Powodzenia w następnym rozdaniu.",
+      "natural": "✨ Natural Blackjack! As + figura na starcie! Wypłata 3:2!",
+      "player_natural": "{stars} **Natural Blackjack!** As + karta o wartości 10 na starcie! Natychmiastowa wypłata 3:2!",
+      "surrender": "Gracz poddał rękę. Zwrócono 50% stawki.",
+      "timeout": "Czas przy stole Blackjacka upłynął! Postawione kamyki przepadły z powodu opuszczenia gry.",
+      "title": "Stół Blackjacka"
+    },
+    "coinflip": {
+      "details": "{coin} **Twój wybór:** {called}\n{pebble} **Kamyk upadł na:** {landed}!",
+      "flipping_desc": "Gładki antarktyczny kamyk wiruje w mroźnym polarnym powietrzu...",
+      "flipping_title": "Rzucanie kamykiem...",
+      "landed": "<:pebble:1568716663799676948> **Twój wybór:** {choice}\n<:niteleft:1450433564444327946> **Kamyk upadł na:** {flipped_side}!",
+      "title": "Rzut Kamykiem"
+    },
+    "dice": {
+      "details": "🎲 **Twój rzut:** [{p1}] + [{p2}] = **{player_total}**\n<:niteleft:1450433564444327946> **Rzut Nite:** [{n1}] + [{n2}] = **{nite_total}**\n\n{outcome}",
+      "loss": "Nite wyrzucił więcej niż ty! Powodzenia w kolejnym rzucie.",
+      "roll_details": "{dice} **Twój rzut:** [{p1}] + [{p2}] = **{player_total}**\n{penguin} **Rzut Nite:** [{n1}] + [{n2}] = **{nite_total}**\n\n{outcome}",
+      "rolling_desc": "Rzucanie dwiema lodowymi kostkami przeciwko pingwinowi Nite!",
+      "rolling_title": "Rzucanie kostkami...",
+      "tie": "Obaj wyrzuciliście {total}! Remis — zwrot 70% stawki.",
+      "title": "Pojedynek na Kostki vs Nite",
+      "win": "Wyrzuciłeś więcej niż Nite! Wypłata 1:1 przyznana."
+    },
+    "gamble": {
+      "bet_capped": "Twoja stawka {bet:,} przekracza limit stołu {max_bet:,} kamyków (limit Anty-Martingale: maks. 20% portfela, do 100 000).",
+      "disabled_message": "Hazard za kamyki jest obecnie wyłączony na tym serwerze.",
+      "disabled_title": "Kasyno Zamknięte",
+      "house_rules_footer": "Zasady kasyna: 2% podatku od zysków • Graj odpowiedzialnie",
+      "insufficient_funds": "Nie masz tylu kamyków! W portfelu masz {wallet:,} kamyków.",
+      "invalid_amount": "Stawka musi być dodatnią liczbą kamyków.",
+      "lost_title": "Porażka",
+      "max_bet": "Stawka przekracza limit stołu wynoszący {max_bet:,} kamyków.",
+      "min_bet": "Minimalna stawka przy tym stole to {min_bet:,} kamyków.",
+      "new_balance": "Nowy stan portfela",
+      "profit": "Wypłata netto",
+      "tax_burned": "Spalony podatek: {amount:,} kamyków",
+      "tie_title": "Remis (Zwrot)",
+      "won_title": "Zwycięstwo!"
+    },
+    "rps": {
+      "accept_poor": "Potrzebujesz co najmniej **{bet}** kamyków w portfelu, aby przyjąć ten pojedynek!",
+      "btn_accept": "Przyjmij Pojedynek",
+      "btn_decline": "Odrzuć",
+      "challenge_body": "{swords} **Pojedynek Kamyk-Papier-Nożyce!**\n\n{challenger} wyzwał {opponent} na pojedynek!\n{pebble} **Stawka:** po {bet} kamyków\n{trophy} **Pula zwycięzcy:** {winner_pot} kamyków (2% podatku: {tax})",
+      "challenge_footer": "Wyzwanie wygasa za 2 minuty • Kliknij Przyjmij lub Odrzuć",
+      "challenge_sent": "⚔️ Wysłano wyzwanie do {opponent}! Oczekiwanie na odpowiedź...",
+      "declined": "Wyzwanie odrzucone lub wygasło. Stawka wyzywającego została zwrócona w całości.",
+      "declined_desc": "{opponent} odrzucił wyzwanie gracza {challenger}. Stawka **{bet}** kamyków została zwrócona.",
+      "declined_title": "Pojedynek Odrzucony",
+      "duel_prompt": "{swords} **Pojedynek Przyjęty!**\n{challenger} vs {opponent} — wybierz swój ruch poniżej!",
+      "escrow_failed": "Nie udało się zabezpieczyć twojej stawki. Spróbuj ponownie.",
+      "move_paper": "Papier",
+      "move_pebble": "Kamyk",
+      "move_shears": "Nożyce",
+      "only_opponent": "Tylko {opponent} może odpowiedzieć na to wyzwanie.",
+      "opponent_too_poor": "{opponent} ma tylko **{wallet}** kamyków w portfelu i nie może pokryć stawki **{bet}** kamyków.",
+      "pvp_draw": "{challenger} wybrał {c_str} • {opponent} wybrał {o_str}\n\n{check} **Remis!** Stawki obu graczy (**{bet}** kamyków) zostały zwrócone.",
+      "pvp_victory": "{pebble} **Wyniki Pojedynku**\n{challenger}: {c_str}\n{opponent}: {o_str}\n\n{check} **{winner}** wygrywa ruchem {w_choice} przeciwko {l_choice}!\n{fire} **Wypłata:** {payout} kamyków (Spalony podatek: {tax})",
+      "solo_details": "{pebble} **Twój ruch:** {c_str}\n{penguin} **Ruch Nite:** {n_str}\n\n{outcome}",
+      "solo_draw": "Obaj wybraliście {c_str}! Remis.",
+      "solo_loss": "{n_str} pokonuje {c_str}! Nite wygrywa!",
+      "solo_win": "{c_str} pokonuje {n_str}! Wygrywasz!",
+      "tie": "Obaj gracze wybrali {choice}! Remis — wszystkie stawki zwrócone.",
+      "title": "Kamyk-Papier-Nożyce",
+      "winner": "🏆 **{winner}** wygrywa pojedynek ruchem {win_move} przeciwko {lose_move}!\nPula: {pot:,} kamyków (spalono 2% podatku: {tax:,} kamyków)."
+    },
+    "slots": {
+      "details": "{reels}\n\n**Układ:** {pattern}\n**Mnożnik:** {multiplier:.2f}x",
+      "spinning_desc": "[ 🎰 | 🎰 | 🎰 ]\nAntarktyczne bębny wirują z zawrotną prędkością...",
+      "spinning_title": "Kręcenie bębnami...",
+      "title": "Antarktyczne Automaty"
     }
   }
 }

@@ -301,5 +301,436 @@
         "description": "Der Benutzer, dessen Banner angezeigt werden soll"
       }
     }
+  },
+  "pebbles": {
+    "name": "kiesel",
+    "description": "Kiesel-Wirtschaft, Währungsspiele, Partnerschaft & Items",
+    "parameters": {}
+  },
+  "pebbles balance": {
+    "name": "guthaben",
+    "description": "Prüfe deinen Kiesel-Kontostand oder den eines anderen Pinguins",
+    "parameters": {
+      "user": {
+        "name": "benutzer",
+        "description": "Der Pinguin, dessen Guthaben du prüfen möchtest"
+      }
+    }
+  },
+  "pebbles deposit": {
+    "name": "einzahlen",
+    "description": "Zahle Kiesel in deinen sicheren Banktresor ein",
+    "parameters": {
+      "amount": {
+        "name": "betrag",
+        "description": "Menge an Kieseln zum Einzahlen oder 'all' / 'max'"
+      }
+    }
+  },
+  "pebbles withdraw": {
+    "name": "abheben",
+    "description": "Hebe Kiesel aus deinem sicheren Banktresor ab",
+    "parameters": {
+      "amount": {
+        "name": "betrag",
+        "description": "Menge an Kieseln zum Abheben oder 'all'"
+      }
+    }
+  },
+  "pebbles pay": {
+    "name": "ueberweisen",
+    "description": "Überweise Kiesel an einen anderen Pinguin",
+    "parameters": {
+      "target": {
+        "name": "ziel",
+        "description": "Der Pinguin, der die Kiesel erhalten soll"
+      },
+      "amount": {
+        "name": "betrag",
+        "description": "Anzahl der zu überweisenden Kiesel"
+      }
+    }
+  },
+  "pebbles rob": {
+    "name": "stehlen",
+    "description": "Versuche Kiesel aus der Geldbörse eines Pinguins zu stibitzen",
+    "parameters": {
+      "target": {
+        "name": "ziel",
+        "description": "Der Pinguin, dessen Beutel du bestehlen möchtest"
+      }
+    }
+  },
+  "pebbles leaderboard": {
+    "name": "bestenliste",
+    "description": "Sieh dir die reichsten Pinguine an",
+    "parameters": {
+      "category": {
+        "name": "kategorie",
+        "description": "Ranglisten-Kategorie: net_worth, wallet oder bank"
+      },
+      "scope": {
+        "name": "bereich",
+        "description": "Ranglisten-Bereich: server oder global"
+      }
+    }
+  },
+  "pebbles earn": {
+    "name": "verdienen",
+    "description": "Aktivitäten und Berufe zum Kiesel-Verdienen",
+    "parameters": {}
+  },
+  "pebbles earn daily": {
+    "name": "taeglich",
+    "description": "Hole deine tägliche Kieselration mit Serien-Boni ab",
+    "parameters": {}
+  },
+  "pebbles earn work": {
+    "name": "arbeiten",
+    "description": "Tritt eine antarktische Arbeitsschicht für Lohn & Beförderungen an",
+    "parameters": {}
+  },
+  "pebbles earn beg": {
+    "name": "betteln",
+    "description": "Bitte Entdecker und Kolonie-Älteste um ein paar Kiesel",
+    "parameters": {}
+  },
+  "pebbles earn scavenge": {
+    "name": "suchen",
+    "description": "Durchsuche die antarktische Küste nach Kieseln und Fundstücken",
+    "parameters": {}
+  },
+  "pebbles earn search": {
+    "name": "erkunden",
+    "description": "Erkunde 1 von 3 antarktischen Orten nach vergrabenen Kieseln & Relikten",
+    "parameters": {}
+  },
+  "pebbles earn forage": {
+    "name": "sammeln",
+    "description": "Sammle in der eisigen Tundra Kiesel, Seetang und Fossilien",
+    "parameters": {}
+  },
+  "pebbles earn crime": {
+    "name": "raubzug",
+    "description": "Wage heimliche Pinguin-Streiche für hohe Beute (Risiko: Eisbox)",
+    "parameters": {}
+  },
+  "pebbles earn fish": {
+    "name": "angeln",
+    "description": "Wirf deine Angel in Eislöcher für Krill, Kabeljau und Relikte",
+    "parameters": {}
+  },
+  "pebbles earn dig": {
+    "name": "graben",
+    "description": "Grabe den Permafrost mit der Eisspitzhacke nach Geoden & Fossilien ab",
+    "parameters": {}
+  },
+  "pebbles gamble": {
+    "name": "gluecksspiel",
+    "description": "Kiesel-Kasino & Glücksspiel-Minispiele",
+    "parameters": {}
+  },
+  "pebbles gamble coinflip": {
+    "name": "muenzwurf",
+    "description": "Setze Kiesel auf Glatt oder Rau beim Münzwurf (97% RTP)",
+    "parameters": {
+      "choice": {
+        "name": "wahl",
+        "description": "Wähle Glatt (Kopf) oder Rau (Zahl)"
+      },
+      "bet": {
+        "name": "einsatz",
+        "description": "Einsatz in Kieseln"
+      }
+    }
+  },
+  "pebbles gamble dice": {
+    "name": "wuerfeln",
+    "description": "Würfle 2W6 gegen Nite im eisigen Würfelduell (96,6% RTP)",
+    "parameters": {
+      "bet": {
+        "name": "einsatz",
+        "description": "Einsatz in Kieseln für das 2W6-Duell"
+      }
+    }
+  },
+  "pebbles gamble slots": {
+    "name": "slots",
+    "description": "Drehe den antarktischen Spielautomaten (100x Jackpot, 93,8% RTP)",
+    "parameters": {
+      "bet": {
+        "name": "einsatz",
+        "description": "Einsatz in Kieseln für den 3-Walzen-Spielautomaten"
+      }
+    }
+  },
+  "pebbles gamble blackjack": {
+    "name": "blackjack",
+    "description": "Spiele Blackjack gegen Nite (5 Decks, 3:2 Natural)",
+    "parameters": {
+      "bet": {
+        "name": "einsatz",
+        "description": "Einsatz in Kieseln am Blackjack-Tisch"
+      }
+    }
+  },
+  "pebbles gamble rps": {
+    "name": "ssp",
+    "description": "Spiele Kiesel-Papier-Schere gegen Nite oder fordere andere heraus",
+    "parameters": {
+      "choice": {
+        "name": "wahl",
+        "description": "Dein Zug: Kiesel, Papier oder Schere"
+      },
+      "bet": {
+        "name": "einsatz",
+        "description": "Einsatz in Kieseln"
+      },
+      "opponent": {
+        "name": "gegner",
+        "description": "Optionales Mitglied für ein PvP-Duell"
+      }
+    }
+  },
+  "pebbles marriage": {
+    "name": "partnerschaft",
+    "description": "Pinguin-Balz, Partnerschaft und gemeinsames Nest",
+    "parameters": {}
+  },
+  "pebbles marriage propose": {
+    "name": "antrag",
+    "description": "Mache einem Pinguin mit einem kostbaren Balz-Kiesel einen Antrag",
+    "parameters": {
+      "target": {
+        "name": "ziel",
+        "description": "Der Pinguin, mit dem du ein Nest bauen möchtest"
+      },
+      "ring": {
+        "name": "ring",
+        "description": "Der Balz-Kiesel oder Ring für deinen Antrag"
+      }
+    }
+  },
+  "pebbles marriage divorce": {
+    "name": "scheidung",
+    "description": "Löse deine Pinguin-Partnerschaft auf und baue das Nest ab",
+    "parameters": {}
+  },
+  "pebbles marriage love": {
+    "name": "liebe",
+    "description": "Prüfe dein Nest-Dossier, Liebesbarometer und aktive Ehe-Vorteile",
+    "parameters": {
+      "partner": {
+        "name": "partner",
+        "description": "Optionaler Partner zur Einsicht des Nest-Dossiers"
+      }
+    }
+  },
+  "pebbles shop": {
+    "name": "laden",
+    "description": "Kiesel-Marktplatz, Inventar und Profil",
+    "parameters": {}
+  },
+  "pebbles shop browse": {
+    "name": "stoebern",
+    "description": "Durchstöbere Werkzeuge, Schutz, Verbrauchsitems und Ringe im Laden",
+    "parameters": {
+      "category": {
+        "name": "kategorie",
+        "description": "Filtere nach Kategorie (all, tools, defense, consumables, upgrades, courtship)"
+      }
+    }
+  },
+  "pebbles shop buy": {
+    "name": "kaufen",
+    "description": "Kaufe Gegenstände aus dem Laden mit Kieseln aus deiner Geldbörse",
+    "parameters": {
+      "item_id": {
+        "name": "gegenstand",
+        "description": "ID oder Name des zu kaufenden Gegenstands"
+      },
+      "quantity": {
+        "name": "anzahl",
+        "description": "Anzahl zu kaufen (Standard: 1)"
+      }
+    }
+  },
+  "pebbles shop sell": {
+    "name": "verkaufen",
+    "description": "Verkaufe Fische, Geoden, Fossilien, Relikte und Items für Kiesel",
+    "parameters": {
+      "item_id": {
+        "name": "gegenstand",
+        "description": "ID oder Name des zu verkaufenden Gegenstands"
+      },
+      "quantity": {
+        "name": "anzahl",
+        "description": "Menge zum Verkaufen oder 'all' (Standard: 1)"
+      }
+    }
+  },
+  "pebbles shop inventory": {
+    "name": "inventar",
+    "description": "Prüfe Rucksack-Items, Haltbarkeit und geschätzten Marktwert",
+    "parameters": {
+      "user": {
+        "name": "benutzer",
+        "description": "Der Pinguin, dessen Rucksack du ansehen möchtest (optional)"
+      }
+    }
+  },
+  "pebbles shop use": {
+    "name": "benutzen",
+    "description": "Aktiviere Buffs, rüste Schutz aus oder erweitere die Nest-Kapazität",
+    "parameters": {
+      "item_id": {
+        "name": "gegenstand",
+        "description": "ID oder Name des zu verwendenden Gegenstands"
+      }
+    }
+  },
+  "pebbles shop profile": {
+    "name": "profil",
+    "description": "Sieh ein ausführliches Pinguin-Dossier mit Kontostand & Abzeichen",
+    "parameters": {
+      "user": {
+        "name": "benutzer",
+        "description": "Der Pinguin, dessen Profil du ansehen möchtest (optional)"
+      }
+    }
+  },
+  "pebbles expedition": {
+    "name": "expedition",
+    "description": "Erkunde drei antarktische Routen; kehre mit Beute heim oder geh weiter",
+    "parameters": {
+      "supplies": {
+        "name": "vorraete",
+        "description": "100-Kiesel-Vorratspaket für +10 Prozentpunkte bei riskanten Zielen"
+      }
+    }
+  },
+  "pebbles contracts": {
+    "name": "auftraege",
+    "description": "Liefere gesammelte Items für wechselnde tägliche Auftragsbelohnungen",
+    "parameters": {}
+  },
+  "pebbles collection": {
+    "name": "sammlung",
+    "description": "Verfolge Entdeckungen und beanspruche Sammlungs-Meilensteine",
+    "parameters": {}
+  },
+  "ticket": {
+    "name": "ticket",
+    "description": "Support-Tickets verwalten und öffnen",
+    "parameters": {}
+  },
+  "ticket setup": {
+    "name": "einrichten",
+    "description": "Interaktives Ticket-Einrichtungs- und Einstellungsmenü öffnen",
+    "parameters": {}
+  },
+  "ticket settings": {
+    "name": "einstellungen",
+    "description": "Interaktives Ticket-Einstellungsmenü öffnen",
+    "parameters": {}
+  },
+  "ticket open": {
+    "name": "oeffnen",
+    "description": "Einen neuen privaten Support-Ticket-Thread öffnen",
+    "parameters": {
+      "topic": {
+        "name": "thema",
+        "description": "Kurzes Thema oder Beschreibung deines Anliegens"
+      }
+    }
+  },
+  "ticket claim": {
+    "name": "uebernehmen",
+    "description": "Aktuelles Ticket als Support-Mitarbeiter übernehmen",
+    "parameters": {}
+  },
+  "ticket close": {
+    "name": "schliessen",
+    "description": "Aktuellen Ticket-Thread schließen und archivieren",
+    "parameters": {
+      "reason": {
+        "name": "grund",
+        "description": "Optionaler Grund für die Schließung"
+      }
+    }
+  },
+  "ticket add": {
+    "name": "hinzufuegen",
+    "description": "Mitglied zum aktuellen Ticket-Thread hinzufügen",
+    "parameters": {
+      "member": {
+        "name": "mitglied",
+        "description": "Mitglied, das zum Ticket hinzugefügt werden soll"
+      }
+    }
+  },
+  "ticket remove": {
+    "name": "entfernen",
+    "description": "Mitglied aus dem aktuellen Ticket-Thread entfernen",
+    "parameters": {
+      "member": {
+        "name": "mitglied",
+        "description": "Mitglied, das aus dem Ticket entfernt werden soll"
+      }
+    }
+  },
+  "ticket reopen": {
+    "name": "wiederoeffnen",
+    "description": "Einen geschlossenen Support-Ticket-Thread wieder öffnen",
+    "parameters": {}
+  },
+  "ticket transfer": {
+    "name": "weiterleiten",
+    "description": "Ticket an ein Teammitglied übergeben oder an eine Rolle eskalieren",
+    "parameters": {
+      "member": {
+        "name": "mitglied",
+        "description": "Teammitglied, dem das Ticket zugewiesen werden soll"
+      },
+      "role": {
+        "name": "rolle",
+        "description": "Support-Rolle, an die eskaliert werden soll"
+      }
+    }
+  },
+  "ticket stats": {
+    "name": "statistik",
+    "description": "Support-Ticket-Bewertungen und Team-Statistiken anzeigen",
+    "parameters": {
+      "staff": {
+        "name": "teammitglied",
+        "description": "Optionales Teammitglied zum Filtern der Statistik"
+      }
+    }
+  },
+  "ticket list": {
+    "name": "liste",
+    "description": "Offene, aktive oder geschlossene Ticket-Warteschlange anzeigen",
+    "parameters": {
+      "status": {
+        "name": "status",
+        "description": "Welche Tickets angezeigt werden sollen"
+      }
+    }
+  },
+  "ticket snippet": {
+    "name": "vorlage",
+    "description": "Gespeicherte Team-Schnellantwort in diesen Ticket-Thread senden",
+    "parameters": {
+      "name": {
+        "name": "name",
+        "description": "Kürzel der gespeicherten Vorlage"
+      }
+    }
+  },
+  "ticket snippets": {
+    "name": "vorlagen",
+    "description": "Team-Schnellantworten für diesen Server erstellen, bearbeiten oder löschen",
+    "parameters": {}
   }
 }

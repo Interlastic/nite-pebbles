@@ -9,23 +9,28 @@
     "min_coins": "You need to flip at least 1 coin!",
     "max_coins": "Maximum 20 coins at once!",
     "dice_min_sides": "A die must have at least 2 sides!",
-    "not_challenger_decline": "Only the challenged player can decline!"
+    "not_challenger_decline": "Only the challenged player can decline!",
+    "command_disabled": "This command is currently disabled on this server.",
+    "missing_permission": "You do not possess the required permissions to execute this command.",
+    "not_button_owner": "This button is not intended for your interaction."
   },
   "ui": {
     "buttons": {
       "accept_challenge": "Accept Challenge",
       "decline": "Decline",
-      "rock": "🪨 Rock",
-      "paper": "📄 Paper",
+      "rock": "<:niteleft:1450433564444327946> Rock",
+      "paper": "📜 Paper",
       "scissors": "✂️ Scissors",
-      "play_again": "🔄 Play Again",
-      "joke_image": "🖼️ Image",
-      "joke_another": "🔄 Another"
+      "play_again": "✨ Play Again",
+      "joke_image": "✨ Image",
+      "joke_another": "✨ Another"
     },
     "status": {
       "waiting_opponent": "You chose **{choice}**! Waiting for opponent...",
       "challenge_declined": "{user} declined the challenge.",
-      "choose_move": "Choose your move!"
+      "choose_move": "Choose your move!",
+      "not_button_owner_general": "This interaction component was invoked by another user.",
+      "error_title": "Error"
     }
   },
   "games": {
@@ -36,22 +41,22 @@
       "battle_message": "{challenger} vs {opponent}\\n\\nBoth players: select your move!",
       "results_title": "⚔️ **RPS Battle Results!**",
       "chose": "{user} chose **{choice}**",
-      "tie": "🤝 **It's a tie!**",
-      "winner": "🎉 **{user} wins!**",
-      "you_win": "You win! 🎉",
-      "bot_wins": "I win! 😈",
+      "tie": "✨ **It's a tie!**",
+      "winner": "🏆 **{user} wins!**",
+      "you_win": "You win! 🏆",
+      "bot_wins": "I win! <:niteleft:1450433564444327946>",
       "your_choice": "You chose **{choice}**. I chose **{bot_choice}**.\\n{result}"
     },
     "coinflip": {
       "heads": "Heads",
       "tails": "Tails",
-      "results": "🪙 **Results:** {results}\\n**Summary:** {heads} Heads, {tails} Tails"
+      "results": "<:pebble:1568716663799676948> **Results:** {results}\\n**Summary:** {heads} Heads, {tails} Tails"
     },
     "dice": {
       "result": "🎲 You rolled a **{result}** (1-{sides})!"
     },
     "eightball": {
-      "format": "🎱 **Question:** {question}\\n**Answer:** {answer}",
+      "format": "✨ **Question:** {question}\\n**Answer:** {answer}",
       "responses": [
         "It is certain.",
         "It is decidedly so.",
@@ -78,36 +83,37 @@
     "joke": {
       "no_jokes_voted": "No jokes have been voted on yet! Be the first!",
       "leaderboard_title": "🏆 Best Rated Jokes Worldwide",
-      "leaderboard_footer": "Total votes cast worldwide: {total}"
+      "leaderboard_footer": "Total votes cast worldwide: {total}",
+      "no_rps_games": "No rock-paper-scissors games recorded yet."
     },
     "rps_leaderboard": {
       "title": "🏆 RPS Leaderboard - {server}",
       "server_only": "This command only works in servers!"
     },
     "guess": {
-      "title": "🔢 Number Guessing Game",
+      "title": "<:cl:1481722597312958485> Number Guessing Game",
       "start_message": "I have picked a secret number between 1 and {max}. Can you guess it?\\nYou have **{attempts}** attempts.",
       "button_label": "Make a Guess",
       "modal_title": "Make a Guess",
       "modal_input_label": "Enter your guess (1-{max})",
       "invalid_input": "Invalid input! Please enter a number between 1 and {max}.",
-      "win_title": "🎉 You Win!",
+      "win_title": "🏆 You Win!",
       "win_message": "Congratulations! You guessed the number **{number}** in **{attempts}** attempts!",
       "lose_title": "Game Over",
       "lose_message": "You've run out of attempts! The secret number was **{number}**.",
-      "higher": "The secret number is **higher** 📈",
-      "lower": "The secret number is **lower** 📉",
+      "higher": "The secret number is **higher** <:cobo:1493663694289371360>",
+      "lower": "The secret number is **lower** ✂️",
       "progress_message": "Your guess: **{guess}**\\n{hint}\\n\\nAttempts remaining: **{attempts}**"
     }
   },
   "fun": {
     "ship": {
-      "title": "💗 **Relationship Calculator** 💗",
+      "title": "❤️ **Relationship Calculator** ❤️",
       "compatibility": "Compatibility: **{percentage}%** {emoji}"
     },
     "choose": {
       "no_options": "Please provide some options!",
-      "response": "🤔 I choose... **{choice}**!"
+      "response": "<:niteleft:1450433564444327946> I choose... **{choice}**!"
     }
   },
   "moderation": {
@@ -218,7 +224,7 @@
       "old_avatar": "Old Avatar",
       "new_avatar": "New Avatar",
       "gallery_comparison": "Left: Old, Right: New",
-      "warning_literally_everything": "⚠️ **Warning**: This level returns raw event data and is not fully localized.",
+      "warning_literally_everything": "<:wn:1520360511039082537> **Warning**: This level returns raw event data and is not fully localized.",
       "cat_core": "Message & Member Core",
       "cat_structure": "Server & Channel Structure",
       "cat_content": "Content & Events",
@@ -440,7 +446,8 @@
         "stage_create": "Stage instance created: **{topic}** in {channel}",
         "stage_update": "Stage topic changed: **{before}** -> **{after}**",
         "stage_delete": "Stage instance deleted in {channel}"
-      }
+      },
+      "": "Moderation Logging"
     }
   },
   "server_stats": {
@@ -458,7 +465,8 @@
       "managed_channels": "**Managed Channels**",
       "no_channels": "No channels are being tracked yet.",
       "missing_channels": "{count} channel(s) not found (kept in case they return)",
-      "page_indicator": "Page {current}/{total}"
+      "page_indicator": "Page {current}/{total}",
+      "server_name_preview": "Preview: {name}"
     },
     "buttons": {
       "main_dash": "Server Stats",
@@ -474,13 +482,15 @@
       "add_channel": "Add Channel",
       "edit": "Edit",
       "remove": "Remove",
-      "prev_page": "◀",
-      "next_page": "▶",
+      "prev_page": "<",
+      "next_page": ">",
       "track_existing": "Track Existing Channel",
       "create_new": "Create New Stat Channel",
       "confirm_remove": "Yes, Remove",
       "stop_tracking": "Stop Tracking",
-      "stop_and_delete": "Stop Tracking + Delete Channel"
+      "stop_and_delete": "Stop Tracking + Delete Channel",
+      "cancel": "Cancel",
+      "done": "Done"
     },
     "modals": {
       "server_name_title": "Edit Server Name Template",
@@ -493,7 +503,8 @@
       "channel_template_title": "Edit Channel Template",
       "stat_channel_title": "Create Stat Channel",
       "template_label_text": "Template",
-      "template_label_desc": "{members}, {channels}, {boost_level}, {boost_count} | Use {members,1} for short format or {members,raw} for full number"
+      "template_label_desc": "{members}, {channels}, {boost_level}, {boost_count} | Use {members,1} for short format or {members,raw} for full number",
+      "template_help_placeholder": "{members}, {channels}, {boost_level}, {boost_count} - use {var,N} for decimals"
     },
     "status": {
       "enabled": "Enabled",
@@ -523,37 +534,49 @@
       "category_name_label": "Category Name",
       "channel_type_label": "Channel Type",
       "remove_title": "Remove Channel",
-      "remove_desc": "Choose how to remove this channel from tracking. You can stop tracking it (keep the channel) or stop tracking and delete it from the server."
+      "remove_desc": "Choose how to remove this channel from tracking. You can stop tracking it (keep the channel) or stop tracking and delete it from the server.",
+      "current_template": "**Template:** {template}",
+      "select_category": "Select category...",
+      "select_type_placeholder": "Select channel type...",
+      "new_category_option": "Create new category",
+      "select_channel_placeholder": "Select channel..."
     },
     "warnings": {
       "template_too_long": "This template may exceed Discord's 100-character limit when numbers grow large ({length} chars with ~1M members). Consider using {members,1} for shorter formatting.",
-      "template_empty": "This template renders to an empty string."
+      "template_empty": "This template renders to an empty string.",
+      "server_name_too_long": "This template might exceed the Discord 100-character limit for server names ({length} characters with ~1M members)."
     },
     "badges": {
       "voice": "Voice (Recommended)",
       "text": "Text",
       "category": "Category",
       "override": "Override",
-      "missing": "Not Found"
+      "missing": "Not Found",
+      "stat_channel": "Stat Channel",
+      "stage": "Stage"
     },
     "audit_reasons": {
       "category_rename": "Server Stats category renamed by {user}"
+    },
+    "confirm": {
+      "remove_desc": "Stop tracking **{name}**? The channel itself will not be deleted.",
+      "remove_title": "Remove Channel"
     }
   },
   "leveling": {
     "rank": {
-      "title": "📊 {user}'s Rank",
+      "title": "<:cb:1494012289601503324> {user}'s Rank",
       "body": "**Level:** {level}\n**Rank:** #{rank}\n**Total XP:** {total_xp}\n**Progress:** {current} / {needed} XP\n{progress}\n**Messages:** {messages}"
     },
     "leaderboard": {
       "title": "🏆 Leaderboard",
       "empty": "No XP data yet — start chatting to earn XP!",
-      "prev": "◀ Previous",
-      "next": "Next ▶"
+      "prev": "Previous",
+      "next": "Next"
     },
     "level_up": {
       "title": "Level Up!",
-      "message": "🎉 {user} just reached **Level {level}**!"
+      "message": "✨ {user} just reached **Level {level}**!"
     },
     "give_xp": {
       "title": "XP Given",
@@ -576,14 +599,14 @@
       "no_perm_title": "No Permission"
     },
     "settings": {
-      "title": "⚙️ Leveling Settings",
-      "enabled_yes": "✅ Enabled",
-      "enabled_no": "❌ Disabled",
+      "title": "<:cb:1494012289601503324> Leveling Settings",
+      "enabled_yes": "<:ch:1481722599590334565> Enabled",
+      "enabled_no": "<:cr:1481722596327297177> Disabled",
       "toggle_enable": "Enable Leveling",
       "toggle_disable": "Disable Leveling",
       "overview_desc": "**Status:** {enabled}\n**XP Range:** {xp_min}–{xp_max} per message\n**Cooldown:** {cooldown}s\n**Formula:** `{formula}`\n\n**XP needed (Lvl 1→5):** {sample_xp}",
-      "nav_prev": "◀ Back",
-      "nav_next": "Next ▶",
+      "nav_prev": "Back",
+      "nav_next": "Next",
       "page_overview": "Overview",
       "page_xp": "XP Config",
       "page_channels": "Channels",
@@ -591,17 +614,17 @@
       "page_level_roles": "Level Roles",
       "page_announcements": "Announcements",
       "page_formula": "Formula",
-      "xp_title": "⚡ XP Configuration",
+      "xp_title": "<:cobo:1493663694289371360> XP Configuration",
       "xp_desc": "**Min XP per message:** {xp_min}\n**Max XP per message:** {xp_max}\n**Cooldown:** {cooldown} seconds\n**Min message length:** {min_length} characters",
       "xp_edit_btn": "Edit XP Settings",
-      "channels_title": "📋 Channel Filters",
+      "channels_title": "<:cb:1494012289601503324> Channel Filters",
       "channels_desc": "**Mode:** {mode}\n\n**Channels:**\n{channels}",
       "channel_mode_blacklist": "Blacklist (XP everywhere except listed)",
       "channel_mode_whitelist": "Whitelist (XP only in listed channels)",
       "channel_mode_toggle": "Mode: {mode}",
       "channel_edit_btn": "Edit Channel List",
       "channel_list_empty": "*None — all channels apply*",
-      "roles_title": "🎭 Role Settings",
+      "roles_title": "<:hub:1495443239237324922> Role Settings",
       "roles_desc": "**Ignored Roles** (no XP gain):\n{ignored}\n\n**XP Multipliers:**\n{multipliers}",
       "roles_edit_ignored": "Edit Ignored Roles",
       "roles_edit_mult": "Edit Multipliers",
@@ -610,7 +633,7 @@
       "level_roles_desc": "Roles automatically assigned when a user reaches a level:\n{roles}",
       "level_roles_edit": "Edit Level Roles",
       "level_roles_empty": "*None configured*",
-      "announce_title": "📢 Announcements",
+      "announce_title": "🚨 Announcements",
       "announce_desc": "**Level-up announcement mode:** {mode}",
       "announce_mode_disabled": "Disabled",
       "announce_mode_current": "Current Channel",
@@ -618,7 +641,7 @@
       "announce_mode_dm": "DM User",
       "announce_cycle_btn": "Mode: {mode} (click to cycle)",
       "announce_channel_btn": "Set Custom Channel",
-      "formula_title": "📐 Level Curve Formula",
+      "formula_title": "<:cobo:1493663694289371360> Level Curve Formula",
       "formula_desc": "**Current Formula:** `{formula}`\n\nUse `level` as the variable. The result is the XP required to advance from one level to the next.\n\n**XP Required per Level:**\n{curve}",
       "formula_edit_btn": "Edit Formula",
       "formula_reset_btn": "Reset to Default"
@@ -648,7 +671,7 @@
       "formula_title": "Edit Level Formula",
       "formula_label": "Formula (max 50 chars, use 'level' as variable)",
       "formula_placeholder": "e.g. 100 * level ** 1.5",
-      "formula_fallback_warning": "⚠️ Your formula could not be validated — it will fall back to the default curve (`100 * level ** 1.5`) when computing XP. Check that it only uses `level` as a variable and standard math operators."
+      "formula_fallback_warning": "<:wn:1520360511039082537> Your formula could not be validated — it will fall back to the default curve (`100 * level ** 1.5`) when computing XP. Check that it only uses `level` as a variable and standard math operators."
     }
   },
   "serverinfo": {
@@ -990,6 +1013,1286 @@
         "manage_guild": "Manage Server",
         "moderate_members": "Moderate Members",
         "ban_members": "Ban Members"
+      }
+    }
+  },
+  "pebbles": {
+    "balance": {
+      "title": "Pebble Balance",
+      "card": "**Wallet:** {wallet:,} pebbles\n**Bank Vault:** {bank:,} / {capacity:,} pebbles\n**Net Worth:** {networth:,} pebbles\n\n{partner_info}",
+      "partner_married": "💍 **Nest Partner:** {partner} (Active Daily Bonus: +{bonus}%)",
+      "partner_single": "<:niteleft:1450433564444327946> **Nest Status:** Single (Find a partner to earn daily nest bonuses!)",
+      "btn_deposit_all": "Deposit All",
+      "btn_withdraw_all": "Withdraw All",
+      "wallet_label": "Pebble Pouch",
+      "bank_label": "Nest Vault",
+      "networth_label": "Net Worth",
+      "rank_footer": "Rank #{rank} in the colony",
+      "deposit_prompt": "Enter amount to deposit:",
+      "withdraw_prompt": "Enter amount to withdraw:",
+      "transfer_prompt": "Enter recipient and amount:",
+      "modal_error_title": "Invalid Input",
+      "modal_error_desc": "Please enter a valid positive number of pebbles.",
+      "modal_recipient_label": "Recipient User ID or @mention",
+      "modal_amount_label": "Amount of Pebbles",
+      "modal_amount_transfer_ph": "Enter amount to transfer...",
+      "modal_amount_bank_ph": "Enter amount (or leave blank for max)...",
+      "modal_transfer_invalid": "Please enter a valid Discord User ID or @mention for the recipient."
+    },
+    "deposit": {
+      "title": "Pebbles Deposited",
+      "success": "Safely stashed **{amount:,} pebbles** into your bank vault.\nVault Balance: **{bank:,} / {capacity:,} pebbles**",
+      "all_success": "Safely stashed all your loose pebbles (**{amount:,} pebbles**) into your bank vault.\nVault Balance: **{bank:,} / {capacity:,} pebbles**"
+    },
+    "withdraw": {
+      "title": "Pebbles Withdrawn",
+      "success": "Withdrew **{amount:,} pebbles** from your bank vault.\nWallet Balance: **{wallet:,} pebbles**",
+      "all_success": "Withdrew all stored pebbles (**{amount:,} pebbles**) from your bank vault.\nWallet Balance: **{wallet:,} pebbles**"
+    },
+    "pay": {
+      "title": "Pebbles Transferred",
+      "success": "You handed **{amount:,} shiny pebbles** over to **{target}**."
+    },
+    "daily": {
+      "title": "Daily Pebble Claim",
+      "claimed": "You collected your daily allowance of **{amount:,} pebbles**!\\n\\n🔥 **Streak:** {streak} days (+{streak_bonus:,} bonus)\\n{partner_bonus}\\nCome back tomorrow to keep your streak alive!",
+      "partner_bonus_line": "<:niteleft:1450433564444327946> **Nest Bonus:** +{bonus:,} pebbles from your partner {partner}!",
+      "cooldown": "You have already gathered your pebbles for today!\nYour next daily supply arrives **{time_left}**.",
+      "milestone": "Milestone crate unlocked!",
+      "glacial_ice_saved": "{emoji} **Glacial Ice Shield:** Preserved your daily streak!",
+      "footer": "Next daily available {time} • Keep your streak alive!"
+    },
+    "work": {
+      "title": "Work Shift Completed",
+      "shift_done": "{flavor}\nYou earned **{earned:,} pebbles** for your hard work!",
+      "cooldown": "You're all tuckered out! Rest your flippers and work again **{time_left}**.",
+      "flavor_texts": [
+        "You spent the morning polishing rough beach pebbles to a mirror shine.",
+        "You sculpted a majestic ice penguin in the town square.",
+        "You dove into the freezing ocean and hauled back a basket full of fresh krill.",
+        "You helped pack fresh snow into a sturdy community igloo.",
+        "You delivered urgent sled mail through a swirling blizzard.",
+        "You guided a lost flock of chicks across the slippery glacier.",
+        "You inspected the coastal fish racks and organized the day's catch.",
+        "You stood watch on the high iceberg, keeping an eye out for sneaky orcas.",
+        "You restored the harbor lighthouse just before the fishing fleet returned.",
+        "You catalogued mysterious ice samples for the colony researchers.",
+        "You balanced a rescue sled and delivered blankets to a remote outpost.",
+        "You served warm fish soup to a queue of very hungry chicks."
+      ],
+      "challenge_title": "Antarctic Career Shift",
+      "challenge_desc": "Solve the penguin challenge to earn your shift wage!",
+      "promoted": "Promoted to **{career}**!",
+      "blunder": "Shift blunder! You earned reduced wages.",
+      "footer": "Career: {career} • Rest your flippers and try again in 1h",
+      "krill_bonus": "\nBonus wage applied!",
+      "krill_buff_active": "{emoji} **Krill Snack Buff:** +25% bonus wage applied!",
+      "success_footer": "Career: {career} ({shifts} shifts) • Rest your flippers and try again in 1h",
+      "blunder_footer": "Career: {career} • Shift blunder! Rest and try again in 1h",
+      "situations": {
+        "cold_cargo": {
+          "prompt": "The fish delivery arrives during a thaw. How do you keep it fresh?",
+          "options": [
+            "Move it into the cold store",
+            "Leave it beside the heater",
+            "Unpack it in the sunshine"
+          ]
+        },
+        "lost_chick": {
+          "prompt": "A lost chick shows you a blue nursery tag. Where should you take it?",
+          "options": [
+            "The blue nursery",
+            "The red fish market",
+            "The green mail depot"
+          ]
+        },
+        "cracked_bridge": {
+          "prompt": "Your loaded sled reaches a bridge with fresh cracks. What is the safest action?",
+          "options": [
+            "Use the marked detour",
+            "Speed across the cracks",
+            "Add more cargo first"
+          ]
+        },
+        "radio_call": {
+          "prompt": "Dispatch says: deliver medicine to Station THREE, not Station TWO. Choose the destination.",
+          "options": [
+            "Station 3",
+            "Station 2",
+            "Station 1"
+          ]
+        },
+        "nest_repair": {
+          "prompt": "A nursery nest needs a soft, dry lining. Which material should you bring?",
+          "options": [
+            "Dry nesting straw",
+            "Sharp ice shards",
+            "Soaking wet seaweed"
+          ]
+        },
+        "whiteout": {
+          "prompt": "A whiteout hides the trail. Your team is beside a marked emergency shelter. What now?",
+          "options": [
+            "Shelter and radio dispatch",
+            "Split up and run ahead",
+            "Follow an unmarked crevasse"
+          ]
+        },
+        "fish_queue": {
+          "prompt": "The market uses first in, first out. Which crate should be sold first?",
+          "options": [
+            "The oldest fresh crate",
+            "The newest fresh crate",
+            "Whichever crate is largest"
+          ]
+        },
+        "sled_balance": {
+          "prompt": "A sled leans left because every crate is on that side. How do you fix it?",
+          "options": [
+            "Distribute the crates evenly",
+            "Stack more crates on the left",
+            "Remove the right runner"
+          ]
+        },
+        "lighthouse": {
+          "prompt": "The harbor signal code says GREEN means open and RED means closed. The harbor is closed. Pick the light.",
+          "options": [
+            "Red light",
+            "Green light",
+            "Both lights off"
+          ]
+        },
+        "geode_sorting": {
+          "prompt": "The museum asks for fossils, not gemstones. Which discovery belongs in its delivery?",
+          "options": [
+            "A fossilized penguin footprint",
+            "An uncut diamond",
+            "A sparkling ice geode"
+          ]
+        },
+        "soup_kitchen": {
+          "prompt": "Six penguins each need two fish portions. How many portions should you prepare?",
+          "options": [
+            "12 portions",
+            "8 portions",
+            "3 portions"
+          ]
+        },
+        "research_samples": {
+          "prompt": "A scientist needs a sample labeled with its collection site. What should you record?",
+          "options": [
+            "The exact collection location",
+            "Your favorite fish recipe",
+            "The sled paint color"
+          ]
+        }
+      },
+      "challenge_footer": "Shift worker: {worker} • {seconds}s to answer"
+    },
+    "scavenge": {
+      "title": "Shoreline Scavenge",
+      "success": "{flavor}\nYou scavenged **{earned:,} pebbles**!",
+      "item_found": "{flavor}\nWhile digging, you uncovered a **{item}** alongside **{earned:,} pebbles**!",
+      "cooldown": "You've thoroughly searched this area. Search again **{time_left}**.",
+      "flavor_texts": [
+        "You waddled along the pebble beach and picked up a handful of smooth stones.",
+        "You peered into a glowing blue ice cavern and chipped away some glittering treasures.",
+        "You rummaged through the bustling harbor fish market and found some loose pebbles.",
+        "You hopped across floating ice sheets and spotted shiny stones beneath the clear ice.",
+        "You dove into the kelp forest and retrieved pebbles tossed by the tide.",
+        "You checked beneath an abandoned sled and found pebbles dropped in the snow.",
+        "You sifted through the tide pools after a retreating wave.",
+        "You found a forgotten tip jar beneath the old cocoa stand.",
+        "You followed a trail of shiny stones to the lighthouse steps.",
+        "You brushed snow from a shipwreck locker and discovered a hidden stash."
+      ],
+      "fail_flavor_texts": [
+        "The tide washed over your discovery before you could reach it.",
+        "The shiny object was only your reflection in the ice.",
+        "A curious seal sat on the stash and refused to move.",
+        "The abandoned locker contained nothing but a very old fish smell."
+      ]
+    },
+    "beg": {
+      "title": "Pebble Foraging",
+      "cooldown": "Fellow penguins are ignoring your pleas! Try begging again **{time_left}**.",
+      "success_flavor_texts": [
+        "An elderly emperor penguin smiled warmly and gave you **{earned:,} pebbles**.",
+        "A friendly sea captain tossed you **{earned:,} pebbles** from his fishing boat.",
+        "Nite waddled past and happily shared **{earned:,} shiny pebbles** with you!",
+        "A generous tourist dropped **{earned:,} pebbles** in front of your flippers.",
+        "You gave big puppy-dog penguin eyes to a passing guild member and received **{earned:,} pebbles**.",
+        "The cocoa seller thanked you for clearing the queue with a small tip.",
+        "A lighthouse keeper shared a few stones after you carried a lantern.",
+        "A traveling musician paid you for an enthusiastic flipper dance.",
+        "A grateful chick handed over its spare pocket pebbles."
+      ],
+      "fail_flavor_texts": [
+        "A grumpy walrus snorted loudly and splashed ice water all over you.",
+        "A seagull swooped down, laughed mockingly, and flew away empty-beaked.",
+        "The passerby glanced at you, shook their head, and kept sliding by.",
+        "You slipped on a patch of black ice and embarrassed yourself. No pebbles gained.",
+        "The tourist offered a postcard instead of pebbles. It was already addressed.",
+        "The musician invited you to join the band, but the tip jar was empty.",
+        "The cocoa seller had already donated every last stone.",
+        "Your heartfelt speech was drowned out by a very loud penguin sneeze."
+      ],
+      "success": "{flavor}\nPebbles received: **{earned:,}**.",
+      "bonus_item": "{emoji} Bonus find: **{item}**!",
+      "success_footer": "Foraging complete • Try again soon",
+      "fail_footer": "Better luck next time • Try again soon"
+    },
+    "crime": {
+      "title": "Antarctic Heist",
+      "cooldown": "The Penguin Patrol is watching you like a hawk! Lay low until **{time_left}**.",
+      "success_flavor_texts": [
+        "You quietly slipped into the Emperor's royal vault and snuck away with **{earned:,} pebbles**!",
+        "You hijacked an unattended fish wagon and fenced the cargo for **{earned:,} pebbles**!",
+        "You bypassed the ice cavern guards and mined **{earned:,} glittering pebbles** from the restricted rift!",
+        "You smuggled warm cocoa across the border and pocketed **{earned:,} pebbles** in profit!",
+        "You swapped the royal auction signs and escaped with **{earned:,} pebbles**!",
+        "You sneaked a sled of forbidden luxury sardines past customs for **{earned:,} pebbles**!",
+        "You cracked the abandoned smugglers' ice safe and found **{earned:,} pebbles**!",
+        "Your fake VIP flipper stamp got you into the gala vault: **{earned:,} pebbles**!"
+      ],
+      "fail_flavor_texts": [
+        "The Penguin Patrol caught you red-handed! You had to surrender a fine of **{fine:,} pebbles**.",
+        "You tripped an alarm bell made of icicles! Guard seals chased you down and fined you **{fine:,} pebbles**.",
+        "Your disguise fell apart in the freezing wind. The police detained you and seized **{fine:,} pebbles**.",
+        "You slipped off the vault roof into a snowbank. You were caught and fined **{fine:,} pebbles**.",
+        "Your getaway sled had a squeaky runner. The patrol followed it and fined you **{fine:,} pebbles**.",
+        "The fake VIP stamp said V.I.FISH. Security fined you **{fine:,} pebbles**.",
+        "The smuggler tunnel led straight into the patrol break room. Fine: **{fine:,} pebbles**.",
+        "A trail of dropped sardines led the guards to your hiding place. You paid **{fine:,} pebbles**."
+      ],
+      "footer": "Heist Success • 2h cooldown • Keep your head down!",
+      "success_footer": "Heist Success • 2h cooldown • Keep your head down!",
+      "fail_footer": "Busted by the Patrol • Keep a low profile!",
+      "sentence_imposed": "{story}\n\nSentence Imposed: You were locked in The Icebox for 15 minutes!\nRelease time: {release_time}",
+      "icebox_sentence": "{emoji} **Sentenced to The Icebox!**\nYou were locked away for 15 minutes until {time}.",
+      "icebox_detained": "🚨 You were caught red-handed! You paid a fine of **{fine:,} pebbles** and have been sent to the **Icebox** for 15 minutes!"
+    },
+    "rob": {
+      "title": "Robbery Attempt",
+      "success": "You stealthily waddled up behind **{target}** and swiped **{amount:,} pebbles** from their wallet!",
+      "failed": "You were caught trying to pick **{target}**'s pocket! You paid them **{fine:,} pebbles** as a penalty.",
+      "padlock_defended": "**{target}**'s wallet was secured by a sturdy **Padlock**! The lock shattered, stopping your robbery cold.",
+      "target_too_poor": "**{target}** doesn't even have **{min_amount:,} pebbles** in their wallet. Leave the poor penguin alone!",
+      "robber_too_poor": "You need at least **{min_amount:,} pebbles** in your wallet to cover the fine in case you get caught!",
+      "disabled": "Robbery has been disabled by administrators on this server.",
+      "cooldown": "The guards are alert! You can attempt another robbery **{time_left}**.",
+      "robber_passive": "You are in passive mode and cannot rob other penguins!",
+      "victim_passive": "{target} is in passive mode and cannot be robbed!",
+      "victim_shielded": "{target} was robbed recently and is currently under colony protection.",
+      "victim_too_poor": "{target} does not have enough pebbles in their wallet to be robbed (minimum: {min_amount}).",
+      "guard_defended": "{target}'s nest guard pet intercepted your robbery attempt!",
+      "rob_failed": "Your robbery attempt failed! You were caught and fined {fine} pebbles.",
+      "rob_success": "Robbery successful! You stole {amount} pebbles from {target}."
+    },
+    "gamble": {
+      "coinflip_title": "Coinflip",
+      "coinflip_win": "The golden penguin coin landed on **{choice}**!\nYou won **{payout:,} pebbles**!",
+      "coinflip_loss": "The coin landed on the opposite side. You lost **{loss:,} pebbles**.",
+      "dice_title": "Dice Roll",
+      "dice_win": "You rolled {player_total} vs dealer {dealer_total}. You won!",
+      "dice_loss": "You rolled {player_total} vs dealer {dealer_total}. You lost.",
+      "dice_push": "🎲 Both you and Nite rolled **{user_roll}**!\\nIt's a tie. 70% refund of **{payout:,} pebbles** awarded.",
+      "slots_title": "Slot Machine",
+      "slots_reels": "[ {r1} | {r2} | {r3} ]",
+      "slots_jackpot": "💎 **JACKPOT! Triple Diamonds!** 💎\\nYou won an astounding **{payout:,} pebbles** (10x multiplier)!",
+      "slots_win": "✨ Match found! You won **{payout:,} pebbles** ({multiplier}x payout)!",
+      "slots_loss": "No matching symbols this spin. You lost **{loss:,} pebbles**.",
+      "blackjack_title": "Blackjack",
+      "blackjack_table": "**Your Hand:** {player_hand} (Value: **{player_val}**)\n**Dealer's Hand:** {dealer_hand} (Value: **{dealer_val}**)",
+      "blackjack_natural": "✨ **Blackjack!** Pristine 21!\\nYou won **{payout:,} pebbles** (3:2 payout)!",
+      "blackjack_win": "✨ You defeated the dealer!\\nYou won **{payout:,} pebbles**!",
+      "blackjack_loss": "<:cr:1481722596327297177> Dealer wins. You lost **{loss:,} pebbles**.",
+      "blackjack_push": "<:cl:1481722597312958485> Push! Both hands tied. Your bet of **{bet:,} pebbles** was refunded.",
+      "btn_hit": "Hit",
+      "btn_stand": "Stand",
+      "btn_double": "Double Down",
+      "roulette_title": "Antarctic Roulette",
+      "roulette_spin": "The ivory ball spun around the wheel and settled on **{result_num} ({result_color})**!",
+      "roulette_win": "Your bet on **{space}** hit! You collected **{payout:,} pebbles**!",
+      "roulette_loss": "The ball did not land on your bet. You lost **{loss:,} pebbles**.",
+      "disabled": "Gambling Disabled",
+      "rps_title": "Rock Paper Shears",
+      "disabled_title": "Gambling Disabled",
+      "disabled_message": "Gambling minigames are currently disabled on this server.",
+      "invalid_amount": "Invalid bet amount. Enter a positive number.",
+      "min_bet": "Bet is below the minimum table limit of {min_bet:,} pebbles.",
+      "insufficient_funds": "You do not have enough pebbles in your wallet pouch for this bet.",
+      "max_bet": "Bet exceeds the maximum table limit of {max_bet:,} pebbles.",
+      "tax_burned": "Tax Burned: {amount:,} pebbles",
+      "won_title": "Victory!",
+      "lost_title": "Defeat!",
+      "tie_title": "Tie / Push",
+      "profit_label": "Net Profit",
+      "balance_label": "New Wallet Balance",
+      "replay_prompt": "Play Again",
+      "double_prompt": "Double Down",
+      "blackjack_bust": "Bust! Your hand total exceeded 21.",
+      "blackjack_charlie": "Five-Card Charlie! You drew 5 cards without busting.",
+      "blackjack_dealer_bust": "Dealer bust! The house exceeded 21.",
+      "blackjack_surrender": "You surrendered your hand and recovered half your bet.",
+      "blackjack_timeout": "Game timed out due to inactivity. Hand stood automatically.",
+      "coinflip_flipping_desc": "The pebble flips high through the frosty air...",
+      "coinflip_flipping_title": "Flipping...",
+      "dice_rolling_desc": "The ice dice clatter across the hard snow...",
+      "dice_rolling_title": "Rolling...",
+      "dice_tie": "Both rolled {total}! Tie push—70% refund of **{payout:,} pebbles** awarded.",
+      "slots_spinning_desc": "The ice reels are spinning furiously...",
+      "slots_spinning_title": "Spinning...",
+      "title": "Pebble Casino"
+    },
+    "proposal": {
+      "title": "Penguin Courtship Proposal",
+      "message": "<:niteleft:1450433564444327946> **{user}** waddled over, puffed out their chest, and placed a pristine, gleaming pebble at the feet of **{target}**!\\n\\n*{target}, will you accept this pebble and share an icy nest together?*",
+      "btn_accept": "Accept Pebble 💍",
+      "btn_decline": "Waddle Away 💔",
+      "accepted_title": "Pebble Accepted — A New Nest Begins!",
+      "accepted_desc": "<:ch:1481722599590334565> **{target}** gently nudged the pebble back and accepted **{user}**'s proposal!\\nThe happy couple has established a shared nest! Both penguins now receive an active daily partner streak bonus.",
+      "declined_title": "Proposal Politely Declined",
+      "declined_desc": "<:cr:1481722596327297177> **{target}** waddled away gently. **{user}** picked up their pebble and returned it to their pouch with a sigh.",
+      "cant_self_respond": "You cannot accept or decline your own proposal!",
+      "not_target": "This proposal is not for you.",
+      "timeout_desc": "<:cl:1481722597312958485> **{target}** didn't respond in time. **{user}** took back their **{ring}**.",
+      "timeout_title": "Proposal Timed Out",
+      "wait_for_partner": "Patience, little penguin! Wait for {target} to make their decision.",
+      "card_body": "<:niteleft:1450433564444327946> **{user}** waddled across the snowy colony, puffed out their chest, and placed a pristine **{ring}** at the feet of **{target}**!\n\n*{target}, will you accept this pebble and build a shared nest together?*",
+      "ring_footer": "Ring Offered: {emoji} **{ring}** (Starts Level {level} • +{boost}% Nest Capacity Boost)",
+      "accepted": "<:ch:1481722599590334565> **{target}** accepted **{user}**'s proposal! A new shared nest has been established.",
+      "declined": "<:cr:1481722596327297177> **{target}** declined **{user}**'s proposal. The courtship pebble was returned.",
+      "expired": "<:cl:1481722597312958485> The courtship proposal to **{target}** timed out.",
+      "footer": "Penguin Courtship • Reply with the buttons below",
+      "story": "In the cold Antarctic winds, two penguins find warmth in a shared pebble nest."
+    },
+    "marriage": {
+      "title": "Nest Partnership",
+      "status": "<:niteleft:1450433564444327946> **Partners:** {user1} & {user2}\\n📅 **Nesting Since:** {since}\\n✨ **Shared Daily Bonus:** +{bonus}%\\n🪺 **Nest Level:** Level {nest_level}",
+      "anniversary_label": "📅 **Nesting Since:** <t:{married_at}:D> (<t:{married_at}:R>)",
+      "btn_gift": "Gift Pebbles 🎁",
+      "btn_nuzzle": "Nuzzle / Send Love ❤️",
+      "gift_amount_label": "Pebbles to Gift",
+      "gift_modal_title": "Gift Pebbles to Spouse",
+      "last_interact_label": "<:cl:1481722597312958485> **Last Shared Interaction:** <t:{last_interact}:R>",
+      "level_label": "✨ **Marriage Level:** Level **{level}** / 69 • *{title}*",
+      "love_label": "❤️ **Love Meter:**",
+      "nuzzle_cooldown": "You recently showed your affection! You can nuzzle again <t:{timestamp}:R>.",
+      "nuzzle_success": "❤️ You waddled close and warmly nuzzled **{partner}**! Love meter restored by **+{amount}%** (Now: **{love}%**).",
+      "perks_header": "### ✨ Active Nest Perks\n",
+      "ring_label": "💍 **Courtship Stone:** {emoji} **{ring}**",
+      "status_single": "<:niteleft:1450433564444327946> **Nest Status:** Single (Find a partner with `/pebbles propose`!)",
+      "dossier_header": "# 💍 {user1} & {user2}'s Shared Nest\n",
+      "gift_success": "🎁 You gifted **{amount:,} pebbles** to your partner **{partner}**! Love meter boosted by **+{love_boost}%**.",
+      "dossier_footer": "{id_emoji} Partner ID: {partner_id} • Proposer: {user_id}",
+      "ranks": {
+        "eternal_colony_legend": "Eternal Colony Legend",
+        "guardian_penguin_mates": "Guardian Penguin Mates",
+        "golden_ice_partners": "Golden Ice Partners",
+        "silver_colony_companions": "Silver Colony Companions",
+        "feathered_soulmates": "Feathered Soulmates",
+        "devoted_pair": "Devoted Pair",
+        "cozy_nesters": "Cozy Nesters",
+        "newlyweds": "Newlyweds"
+      },
+      "perks": {
+        "shared_bank_name": "Shared Bank & Interest",
+        "shared_bank_desc": "Unlocked (+{boost}% capacity boost)",
+        "joint_daily_name": "Joint Daily Bonus",
+        "joint_daily_desc": "Unlocked (+{bonus}% daily bonus)",
+        "joint_daily_locked": "Requires Level 2",
+        "enduring_devotion_name": "Enduring Devotion",
+        "enduring_devotion_desc": "Unlocked (+10% bank capacity)",
+        "enduring_devotion_locked": "Requires Level 5",
+        "soulmates_name": "Feathered Soulmates",
+        "soulmates_desc": "Unlocked (+15% love restoration)",
+        "soulmates_locked": "Requires Level 10",
+        "anniversary_name": "Golden Ice Partners",
+        "anniversary_desc": "Unlocked (+20% joint daily bonus)",
+        "anniversary_locked": "Requires Level 25",
+        "guardian_name": "Guardian Penguin Mates",
+        "guardian_desc": "Unlocked (Robbery defense boost)",
+        "guardian_locked": "Requires Level 50",
+        "eternal_name": "Eternal Colony Legend",
+        "eternal_desc": "Unlocked (Maximum colony prestige)",
+        "eternal_locked": "Requires Level 69"
+      }
+    },
+    "divorce": {
+      "title": "Dissolve Nest Partnership",
+      "confirm": "Are you sure you want to return your partner's pebble and dismantle your shared nest with **{partner}**?\n\n<:wn:1520360511039082537> **Consequences:**\n• All shared nest capacity boosts and marriage perks are immediately lost.\n• Both you and your partner will be placed on a **7-day remarry cooldown**.\n• This action is permanent and cannot be undone.",
+      "success": "💔 You and **{partner}** have parted ways. The shared nest has been dismantled.\nBoth penguins have entered a 7-day reflection period before they can propose again.",
+      "btn_cancel": "Keep Nest 🪺",
+      "btn_confirm": "Confirm Divorce 💔",
+      "cancelled": "Divorce cancelled. Your pebble nest remains warm and intact! 🪺❤️"
+    },
+    "shop": {
+      "title": "Antarctic Pebble Emporium",
+      "catalog_header": "Welcome to the shop! Use `/pebbles buy <item>` to purchase items.",
+      "buy_success": "Successfully purchased **{quantity}x {item}** for **{cost:,} pebbles**!",
+      "sell_success": "Sold **{quantity}x {item}** back to the shop for **{earned:,} pebbles**!",
+      "item_not_found": "Item Not Found",
+      "invalid_quantity": "Invalid Quantity",
+      "nest_limit_reached": "Nest Limit Reached",
+      "insufficient_funds": "Insufficient Pebbles",
+      "wallet_label": "Wallet Balance",
+      "empty": "No items available in this category.",
+      "footer_hint": "Use /pebbles buy <item> to purchase.",
+      "select_placeholder": "Select an item to view details...",
+      "buy_prompt": "Select an item to purchase",
+      "buy_custom_prompt": "Enter quantity to buy",
+      "select_item_prompt": "Please select an item first.",
+      "use_title": "Item Usage",
+      "use_failed": "Failed to use item.",
+      "padlock_failed": "Failed to equip padlock.",
+      "guard_failed": "Failed to summon guard pet.",
+      "equip_tool_title": "Equip Tool",
+      "trade_resource_title": "Trade Resource",
+      "nest_max_title": "Nest Maximum",
+      "straw_limit": "Your nest bank has reached the maximum capacity upgrade limit.",
+      "buy_title": "Purchase Successful",
+      "buy_footer": "Item placed in your inventory.",
+      "sell_title": "Sale Successful",
+      "select_item_first": "Please select an item first.",
+      "buy_modal_title": "Buy {item}",
+      "buy_modal_label": "Quantity",
+      "buy_modal_placeholder": "Enter quantity to purchase (1-100)...",
+      "all_goods": "All Goods",
+      "page_footer": "Page {page}/{total} • {hint}"
+    },
+    "items": {
+      "padlock": {
+        "name": "Padlock",
+        "description": "Secures your wallet against one robbery attempt. Shatters upon defense."
+      },
+      "fishing_rod": {
+        "name": "Bone Fishing Rod",
+        "description": "Increases pebble and item yields from scavenge and work shifts by +20%."
+      },
+      "golden_pebble": {
+        "name": "Golden Pebble Ring",
+        "description": "Prestige proposal item. Grants permanent +10% bonus to daily claims."
+      },
+      "warm_scarf": {
+        "name": "Knitted Wool Scarf",
+        "description": "Protects against cold blizzards, reducing work cooldown by 15 minutes."
+      },
+      "lucky_clover": {
+        "name": "Glacier Clover",
+        "description": "Consumable. Boosts your gambling win chances by +10% for 1 hour."
+      },
+      "penguin_plushie": {
+        "name": "Baby Penguin Plushie",
+        "description": "Adorable companion that keeps you company on the icy tundra."
+      },
+      "vault_upgrade": {
+        "name": "Titanium Bank Safe",
+        "description": "Expands your maximum bank vault capacity by +10,000 pebbles."
+      }
+    },
+    "inventory": {
+      "title": "{user}'s Backpack",
+      "empty": "Your backpack is completely empty! Visit `/pebbles shop` to buy items.",
+      "item_entry": "**{item_name}** (x{quantity})\n-# {desc}\n",
+      "durability": "Durability",
+      "stats_line": "{clipboard} **Items Owned:** {count:,} • {networth} **Market Asset Value:** {value:,} {pebble}\n",
+      "sell_value_label": "Sell Value",
+      "active_buffs_header": "\n**Active Consumable Buffs:**",
+      "buff_expires": "{clock} **{name}:** Expires <t:{exp}:R>",
+      "page_footer": "Page {page}/{total} • User ID: {user_id}"
+    },
+    "use": {
+      "title": "Item Used",
+      "success": "You used **{item}**!\nEffect: {effect}",
+      "straw_max": "Your nest has already reached maximum straw reinforcement!",
+      "generic_success": "Successfully used item.",
+      "coffee_success": "You drank a steaming cup of Arctic Coffee!\nAll drowsiness vanishes instantly—your **/work shift cooldown has been reset**!",
+      "courtship_hint": "This is a Courtship Pebble. Use `/pebbles propose @user ring:{item_id}` to propose marriage to another penguin!",
+      "guard_success": "You whistled for your loyal **Guard Penguin Pet**!\nIt is now on guard duty to defend your pebbles for 5 robbery attacks, pecking thieves and inflicting double fines.",
+      "ice_success": "You invoked the ancient glacial ice!\nYour **daily streak has been shielded and preserved** from breaking.",
+      "krill_success": "You devoured a nutrient-dense krill snack!\nYour flippers feel energized: **+25% bonus wage on all /work shifts** for 1 hour (Expires <t:{time}:R>).",
+      "lucky_success": "You rubbed your lucky pebble until it radiated cold blue light!\n**+10% luck on casino games and exploration loot** for 30 minutes (Expires <t:{time}:R>).",
+      "padlock_success": "You fastened the **Ice Padlock** onto your pebble pouch!\nIt will deflect the next robbery attempt and shatter to defend your wallet.",
+      "padlock_armed": "Your **Ice Padlock** is already armed in your inventory! It will automatically defend your wallet against the next robbery attempt.",
+      "guard_armed": "Your **Guard Penguin Pet** is already on patrol from your inventory! It will automatically defend your nest against robbery attempts.",
+      "resource_hint": "This item cannot be directly consumed. You can sell it at `/pebbles shop` for pebbles!",
+      "straw_success": "You lined your pebble nest with soft nesting straw!\nNest Bank Capacity permanently expanded by **+15,000 pebbles**.\nNew Nest Capacity: **{capacity:,} pebbles**",
+      "tool_hint": "Tools are automatically used when performing gathering activities! Run `/pebbles fish` or `/pebbles dig`.",
+      "failed_use": "Failed to use item. Please check your inventory and try again.",
+      "failed_padlock": "Failed to fasten Ice Padlock onto your pebble pouch.",
+      "failed_guard": "Failed to summon Guard Penguin Pet to your nest."
+    },
+    "leaderboard": {
+      "title": "🏆 Pebble Wealth Leaderboard ({scope})",
+      "empty": "No pebble accounts recorded yet. Start gathering pebbles to lead the ranks!",
+      "entry": "**#{rank}** {user} — **{networth:,} pebbles** (Wallet: {wallet:,} | Vault: {bank:,})",
+      "your_rank": "Your Colony Rank",
+      "footer": "Showing top penguins in the colony"
+    },
+    "settings": {
+      "title": "Pebbles Economy Settings",
+      "overview": "**Status:** {status}\n**Robbery:** {rob_status}\n**Gambling Mini-Games:** {gamble_status}\n\n*Use the buttons below to toggle features for this server.*",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "toggle_enable": "Enable Economy",
+      "toggle_disable": "Disable Economy",
+      "toggle_rob": "Toggle Robbery",
+      "toggle_gamble": "Toggle Gambling",
+      "updated": "Updated **{setting}** to **{value}**.",
+      "disabled_notice": "The Pebbles economy is currently disabled on this server.\nA server administrator can enable it anytime with `/pebbles settings`.",
+      "disabled_title": "Settings Unavailable"
+    },
+    "disabled_user_title": "Pebbles Economy Disabled",
+    "disabled_user_message": "The Pebbles Economy is currently disabled in this server. Ask a server administrator to enable it!",
+    "disabled_admin_title": "Pebbles Economy Disabled",
+    "disabled_admin_message": "The Pebbles Economy is currently disabled in this server. Click below to enable it immediately.",
+    "buttons": {
+      "enable_now": "Enable Economy Now <:niteleft:1450433564444327946>",
+      "disable_now": "Disable Pebbles",
+      "configure": "Configure Economy",
+      "deposit": "Deposit",
+      "withdraw": "Withdraw",
+      "transfer": "Transfer",
+      "buy_one": "Buy 1",
+      "buy_custom": "Buy Custom",
+      "double_down": "Double Down",
+      "disable": "Disable",
+      "toggle_robbing": "Toggle Robbing"
+    },
+    "channel_restricted_title": "Wrong Channel",
+    "channel_restricted_message": "Pebble economy commands are restricted to designated channels:\n{channels}",
+    "config": {
+      "status_title": "Pebbles Economy Configuration",
+      "enabled_title": "Pebbles Economy Enabled",
+      "enabled_message": "The Pebbles Economy has been successfully activated for this server! Enjoy the penguin life.",
+      "disabled_title": "Economy Disabled",
+      "disabled_message": "The Pebbles currency system has been disabled for this server.",
+      "robbery_toggled": "PvP robbery has been set to: **{status}**.",
+      "channel_added": "Added {channel} to allowed economy channels.",
+      "channel_removed": "Removed {channel} from allowed economy channels.",
+      "channels_cleared": "Channel restrictions cleared. Pebbles can now be used server-wide.",
+      "channels_list_title": "Allowed Economy Channels",
+      "channels_list_all": "Pebbles can be used in all channels (no restrictions).",
+      "channels_list_restricted": "Pebbles are restricted to the following channels:\n{channels}",
+      "limits_updated": "Updated server limits: Max Bet: **{max_bet:,} pebbles** | Tax Rate: **{tax_rate}%**."
+    },
+    "dashboard": {
+      "button_label": "Pebbles Economy",
+      "title": "Pebbles Economy Settings",
+      "status_enabled": "Enabled",
+      "status_disabled": "Disabled",
+      "robbery_label": "Robbery",
+      "channels_all": "All Channels",
+      "btn_toggle_enable": "Enable Economy",
+      "btn_toggle_disable": "Disable Economy",
+      "btn_robbery_enable": "Enable Robbery",
+      "btn_robbery_disable": "Disable Robbery",
+      "btn_refresh": "Refresh",
+      "no_permission": "You do not have Manage Server permissions to access the dashboard.",
+      "status_label": "System Status",
+      "robbing_label": "PvP Robbery"
+    },
+    "errors": {
+      "insufficient_wallet": "You don't have enough pebbles in your wallet!\nRequired: **{needed:,} pebbles** (You have: **{have:,} pebbles**)",
+      "insufficient_bank": "You don't have enough pebbles in your bank vault!\nRequired: **{needed:,} pebbles** (Stored: **{have:,} pebbles**)",
+      "bank_full": "Your bank vault is full!\nCapacity: **{capacity:,} pebbles** (Remaining Space: **{space:,} pebbles**)",
+      "invalid_amount": "Please enter a valid, positive number of pebbles.",
+      "cannot_pay_self": "You can't pay pebbles to yourself!",
+      "cannot_pay_bot": "Bots have no use for shiny pebbles!",
+      "cooldown_active": "Please wait **{time_left}** before using `{command}` again.",
+      "already_married": "You are already sharing a nest with **{partner}**! You must divorce before proposing again.",
+      "target_married": "**{target}** is already sharing a nest with someone else!",
+      "cannot_propose_self": "You cannot propose to yourself, no matter how much you love your own feathers!",
+      "cannot_propose_bot": "Nite and other bots are flattered, but cannot accept courtship pebbles!",
+      "not_married": "You are not currently in a nest partnership.",
+      "item_not_found": "Could not find an item matching {query}.",
+      "not_enough_items": "You do not own enough of that item (**{item}**).",
+      "not_button_owner": "This interaction is not for you!",
+      "guild_only_title": "Server Context Required",
+      "guild_only_message": "Penguin courtship and marriage commands must be run within a server.",
+      "missing_manage_server": "You must possess Manage Server permissions to configure economy settings.",
+      "unsellable": "Unsellable Item",
+      "no_items_owned": "No Items Owned",
+      "insufficient_items": "Insufficient Items",
+      "transaction_failed": "Transaction Failed",
+      "item_not_owned": "Item Not Owned",
+      "menu_not_for_user": "This menu is not for you.",
+      "generic_sell_fail": "Failed to complete item sale.",
+      "remarry_cooldown_target": "**{target}** recently dissolved a marriage and is on a remarry cooldown (<t:{time}:R>).",
+      "remarry_cooldown_user": "You recently dissolved a marriage! You must wait until <t:{time}:R> before proposing again.",
+      "insufficient_funds_ring": "You don't have enough pebbles to acquire a **{ring}**!\nRequired: **{cost:,} pebbles** (You have: **{have:,} pebbles**)\nVisit `/pebbles work` or `/pebbles daily` to gather more pebbles!",
+      "challenge_self": "You cannot challenge yourself!",
+      "challenge_bot": "You cannot challenge a bot to PvP! Play against Nite by leaving opponent blank.",
+      "active_proposal_exists": "You already have an active pending proposal! Wait for an answer before proposing again.",
+      "partner_already_married": "One of the penguins is already married! Proposal cancelled and stone refunded.",
+      "select_item_first": "Please select an item first.",
+      "generic_use_fail": "Failed to use item. Please check your inventory and try again.",
+      "target_has_active_proposal": "**{target}** is currently considering another proposal! Please wait.",
+      "owner_only": "Only the bot owner can use this command."
+    },
+    "admin": {
+      "title": "Admin Economy Management",
+      "give_title": "Pebbles Granted",
+      "give_success": "Successfully granted **{amount:,} pebbles** to **{target}**! New wallet: **{new_balance:,} pebbles**.",
+      "take_title": "Pebbles Deducted",
+      "take_success": "Successfully deducted **{amount:,} pebbles** from **{target}**! New wallet: **{new_balance:,} pebbles**.",
+      "reset_title": "Economy Account Reset",
+      "reset_success": "Successfully reset **{target}**'s economy account to colony starting defaults.",
+      "invalid_amount": "Amount must be a strictly positive integer.",
+      "user_not_found": "The specified user could not be found."
+    },
+    "common": {
+      "economy_disabled_title": "Economy Disabled",
+      "economy_disabled": "The pebbles currency system is currently disabled on this server.",
+      "error_title": "Error"
+    },
+    "icebox": {
+      "title": "In the Icebox",
+      "warning": "You are currently detained in The Icebox for mischief. Release: {time_left}."
+    },
+    "fish": {
+      "title": "Ice Fishing",
+      "missing_rod": "You need a Fishing Rod to cast into the ice!",
+      "rod_broken": "Your fishing rod snapped on a heavy catch!",
+      "footer": "Catch added to inventory • Sell your fish with /pebbles shop sell",
+      "bait_used": "{emoji} **Fish Bait Consumed:** Boosted rare catch odds!",
+      "success": "You cast your line into the freezing waters and reeled in a **{item}** ({rarity}, worth **{value:,} pebbles**)!\n🎣 **Rod Durability:** {durability}/25"
+    },
+    "dig": {
+      "title": "Permafrost Excavation",
+      "missing_pick": "You need an Ice Pickaxe to dig the permafrost!",
+      "pick_broken": "Your ice pickaxe shattered against the deep ice!",
+      "footer": "Geodes added to inventory • Sell your findings with /pebbles shop sell",
+      "success": "You swung your pickaxe into the permafrost and excavated a **{item}** ({rarity}, worth **{value:,} pebbles**)!\n⛏️ **Pickaxe Durability:** {durability}/30"
+    },
+    "search": {
+      "title": "Antarctic Exploration",
+      "choose": "Choose 1 of 3 locations to search for buried treasure:",
+      "scarf_saved": "Your Cozy Scarf protected you from the freezing blizzard!",
+      "hazard_fail": "You fell into a hidden crevasse and lost your loot!",
+      "success": "You explored **{location}** and discovered **{reward:,} pebbles**!",
+      "footer": "Exploration concluded • Rest and search again soon",
+      "scarf_footer": "Protected by Cozy Scarf • Search again soon",
+      "hazard_footer": "Watch your step on the ice! • Search again soon",
+      "bonus_item": "{emoji} Bonus find: **{item}**!",
+      "success_footer": "Exploration concluded • Rest and search again soon",
+      "cooldown": "You're still catching your breath! Explore again **{time_left}**.",
+      "locations": {
+        "rocky_beach": "Rocky Shoreline",
+        "penguin_nursery": "Penguin Nursery",
+        "seaweed_bank": "Seaweed Bank",
+        "abandoned_igloo": "Abandoned Igloo",
+        "kelp_forest": "Kelp Forest",
+        "glacier_crevasse": "Glacier Crevasse",
+        "polar_lab": "Polar Research Lab",
+        "sea_leopard_den": "Sea Leopard Den",
+        "tide_pools": "Frozen Tide Pools",
+        "mail_depot": "Sled Mail Depot",
+        "cocoa_stand": "Colony Cocoa Stand",
+        "old_lighthouse": "Old Ice Lighthouse",
+        "blue_ice_cave": "Blue Ice Cave",
+        "shipwreck": "Snowbound Shipwreck",
+        "storm_station": "Stormwatch Station",
+        "volcanic_ridge": "Volcanic Ice Ridge"
+      },
+      "location_details": "• **{location}**: {minimum}–{maximum} pebbles • Hazard: **{risk}%** • Maximum loss: **{penalty}**",
+      "choice_footer": "Choose a location. A Polar Scarf protects against hazard losses."
+    },
+    "tx": {
+      "amount_label": "Amount",
+      "wallet_label": "Wallet Balance",
+      "bank_label": "Bank Balance",
+      "recipient_label": "Recipient",
+      "tax_label": "Transfer Tax Burned"
+    },
+    "cooldown": {
+      "title": "Action on Cooldown",
+      "footer": "Cooldown Active • Rest your flippers!",
+      "message": "<:cl:1481722597312958485> You are on cooldown for /{command}! You can run it again **{time_left}**."
+    },
+    "titles": {
+      "economy_disabled": "Economy Disabled",
+      "in_icebox": "In the Icebox",
+      "invalid_bet": "Invalid Bet",
+      "bet_too_low": "Bet Too Low",
+      "insufficient_pebbles": "Insufficient Pebbles",
+      "table_limit_exceeded": "Table Limit Exceeded",
+      "transaction_error": "Transaction Error",
+      "invalid_opponent": "Invalid Opponent",
+      "opponent_too_poor": "Opponent Too Poor",
+      "channel_restricted": "Channel Restricted",
+      "gift_sent": "Gift Sent!",
+      "item_not_found": "Item Not Found",
+      "invalid_quantity": "Invalid Quantity",
+      "nest_limit_reached": "Nest Limit Reached",
+      "unsellable_item": "Unsellable Item",
+      "no_items_owned": "No Items Owned",
+      "insufficient_items": "Insufficient Items",
+      "transaction_failed": "Transaction Failed",
+      "item_not_owned": "Item Not Owned",
+      "courtship_pebble": "Courtship Pebble",
+      "equip_tool": "Equip Tool",
+      "trade_resource": "Trade Resource",
+      "nest_maximum": "Nest Maximum",
+      "duel_draw": "Duel Draw!",
+      "duel_victory": "Duel Victory!",
+      "gambling_disabled": "Casino Closed"
+    },
+    "rps": {
+      "not_turn": "It's not your turn! Waiting for {opponent} to choose."
+    },
+    "profile": {
+      "title": "Penguin Dossier: {user}",
+      "wallet_line": "{pebble} **Wallet:** {wallet:,} Pebbles",
+      "bank_line": "{bank} **Nest Vault:** {bank_val:,} / {capacity:,} Pebbles",
+      "networth_line": "{networth} **Total Net Worth:** {net_worth:,} Pebbles",
+      "career_line": "\n**Career & Level:** Level {level} {job} (Shift XP: {job_xp:,})",
+      "streak_line": "**Daily Streak:** {streak} days",
+      "partner_line": "**Nest Partnership:** {partner}",
+      "defenses_line": "**Security & Defenses:** {defenses}",
+      "buffs_line": "**Active Buffs:** {buffs}",
+      "badges_line": "\n**Earned Badges:** {badges}",
+      "footer": "ID: {user_id} • Rank: #{rank} Global • Colony Member",
+      "married_status": "{ring} Married to <@{partner_id}> • Nest Level {level} • Love: {love:.0f}%",
+      "married_simple": "{ring} Married to <@{spouse_id}> • Love: {love}%",
+      "single_status": "{pebble} Single • Ready for Courtship (/pebbles marriage propose)",
+      "padlock_active": "{lock} Ice Padlock (Active)",
+      "guard_active": "{guard} Guard Pet ({charges} charges)",
+      "defenses_none": "None (Vulnerable to /rob)",
+      "buffs_none": "None"
+    },
+    "adventure": {
+      "title": "Pebbles Adventures",
+      "owner": "These choices belong to another explorer. Open your own command to play.",
+      "none": "None yet",
+      "yes": "Yes",
+      "no": "No",
+      "refresh": "Refresh board",
+      "loot": "**Trip loot:** {pebbles:,} pebbles\n**Items:** {items}",
+      "errors": {
+        "cooldown": "Your next expedition starts <t:{timestamp}:R>.",
+        "poor": "You need {cost:,} pebbles for supplies. Start without supplies to travel for free.",
+        "stale": "That decision has already been resolved. Use /pebbles expedition to resume your current trip.",
+        "expired": "The daily board has changed. Refresh it to see today’s contracts.",
+        "claimed": "You have already delivered this contract today.",
+        "missing": "This delivery needs {quantity} × {item} in your inventory."
+      },
+      "expedition": {
+        "title": "Antarctic Expedition",
+        "choose": "Choose a route. Each has three encounters and different discoveries.\nTravel is free; optional supplies cost 100 pebbles and improve risky choices by 10 percentage points. An owned Polar Scarf adds another 10 points.",
+        "odds": "Careful: guaranteed 50–100 pebbles.\nRisky: **{chance}% success**, 120–220 pebbles and an item. Failure loses all unbanked trip loot; your existing wallet and inventory are safe.",
+        "careful": "Take the careful route",
+        "risky": "Risk it for a discovery",
+        "return": "Return with current loot",
+        "returned": "You returned safely. Your trip loot is now in your wallet and inventory. Completing all three encounters records this route in your collection.",
+        "lost": "A sudden storm forced a rescue. Your trip loot was lost, but your existing wallet and inventory were untouched.",
+        "careful_done": "You took the safe way and secured more pebbles for your pack.",
+        "risky_done": "Your gamble paid off: more pebbles and a discovery in your pack!",
+        "equipment": "Supplies: **{supplies}** • Polar Scarf: **{scarf}**",
+        "footer": "Loot is secured on return. Three encounters finish the trip automatically. Resume anytime with /pebbles expedition. New trips: once per hour."
+      },
+      "routes": {
+        "coast": {
+          "name": "Shipwreck Coast",
+          "stage0": "**1/3 · Tide pools.** Follow the sheltered shore, or wade into rough water for silverfish?",
+          "stage1": "**2/3 · Wrecked trawler.** Search the dry deck, or climb down to a toothfish trapped in the flooded hold?",
+          "stage2": "**3/3 · Smuggler’s cove.** Gather stones above the surf, or reach for a sealed bottle beyond the breaking waves?"
+        },
+        "station": {
+          "name": "Abandoned Station",
+          "stage0": "**1/3 · Snowbound gate.** Clear the walkway, or explore a half-collapsed supply shed for polished stones?",
+          "stage1": "**2/3 · Frozen laboratory.** Sort the outdoor crates, or restore power to recover a glittering geode?",
+          "stage2": "**3/3 · Sealed archive.** Catalogue the entrance, or cross unstable floorboards to recover a prehistoric fossil?"
+        },
+        "glacier": {
+          "name": "Crystal Glacier",
+          "stage0": "**1/3 · Blue cavern.** Follow the marked trail, or descend a slippery ledge toward a sparkling geode?",
+          "stage1": "**2/3 · Hidden lake.** Search the banks, or cross thin ice for a rare glacier salmon?",
+          "stage2": "**3/3 · Crystal rift.** Gather loose stones, or brave a shaking ice tunnel for an uncut diamond?"
+        }
+      },
+      "contracts": {
+        "title": "Colony Contracts",
+        "intro": "Deliver items from your inventory. Each contract can be completed once per UTC day.\nNew board: <t:{timestamp}:R>. Deliveries consume the listed items.",
+        "line": "**{name}** · {status}\n{quantity} × {item} • Owned: {owned}\nPayment: **{reward:,} pebbles**",
+        "done": "Delivered",
+        "open": "Available",
+        "deliver": "Deliver: {name}",
+        "paid": "Delivery accepted! **{reward:,} pebbles** added to your wallet.",
+        "jobs": {
+          "nursery": "Nursery meals",
+          "banquet": "Royal banquet",
+          "research": "Crystal research",
+          "museum": "Museum exhibit",
+          "paving": "Colony paving",
+          "kitchen": "Soup kitchen"
+        }
+      },
+      "collection": {
+        "title": "Discovery Journal",
+        "intro": "Discoveries stay recorded after selling or delivering items. Your current inventory is included automatically. Complete a set to earn its permanent title and one-time reward. Explorer routes require all three encounters.",
+        "set": "**{name} · {count}/{total}** · {status}\nReward: **{reward:,} pebbles** + title **{title}**",
+        "entry": "{status} · {item}",
+        "found": "Recorded",
+        "unknown": "Undiscovered",
+        "claimed": "Reward claimed · title unlocked",
+        "ready": "Ready to claim",
+        "progress": "In progress",
+        "claim": "Claim completed sets",
+        "paid": "Collection rewards claimed: **{reward:,} pebbles**!",
+        "sets": {
+          "ocean": "Ocean treasures",
+          "earth": "Beneath the ice",
+          "explorer": "Across Antarctica"
+        },
+        "titles": {
+          "ocean": "Ocean Keeper",
+          "earth": "Ice Archivist",
+          "explorer": "Antarctic Trailblazer"
+        }
+      },
+      "items": {
+        "common_fish": "Antarctic Silverfish",
+        "rare_cod": "Antarctic Toothfish",
+        "glacier_salmon": "Glacier Salmon",
+        "emperor_squid": "Emperor Squid",
+        "sunken_bottle": "Message in a Bottle",
+        "pebble_cluster": "Smooth Pebble Cluster",
+        "ice_geode": "Sparkling Ice Geode",
+        "ancient_fossil": "Prehistoric Penguin Fossil",
+        "uncut_diamond": "Uncut Glacial Diamond",
+        "site_coast": "Shipwreck Coast route",
+        "site_station": "Abandoned Station route",
+        "site_glacier": "Crystal Glacier route"
+      }
+    }
+  },
+  "economy": {
+    "gamble": {
+      "won_title": "Victory!",
+      "lost_title": "Defeat",
+      "tie_title": "Push (Tie)",
+      "profit": "Net Payout",
+      "new_balance": "New Wallet Balance",
+      "disabled_title": "Casino Closed",
+      "disabled_message": "Pebble gambling is currently disabled on this server.",
+      "invalid_amount": "Bet must be a positive number of pebbles.",
+      "min_bet": "The minimum bet at this table is {min_bet:,} pebbles.",
+      "insufficient_funds": "You don't have enough pebbles! Your wallet holds {wallet:,} pebbles.",
+      "max_bet": "Bet exceeds table limit of {max_bet:,} pebbles.",
+      "tax_burned": "Tax burned: {amount:,} pebbles",
+      "bet_capped": "Your bet of {bet:,} exceeds the table limit of {max_bet:,} pebbles (Anti-Martingale cap: max 20% of wallet, up to 100,000).",
+      "house_rules_footer": "House Rules: 2% tax on profits • Gamble responsibly"
+    },
+    "blackjack": {
+      "title": "Blackjack Table",
+      "bust": "Player busts! Hand exceeded 21.",
+      "charlie": "7-Card Charlie! You drew 7 cards without busting! Automatic 2:1 win!",
+      "dealer_bust": "Dealer busts! Player wins 1:1.",
+      "surrender": "Player surrendered. 50% of bet was refunded.",
+      "timeout": "Blackjack table timed out! Your wagered pebbles were forfeited due to abandonment.",
+      "natural": "✨ Natural Blackjack! Ace + 10-value card on deal! Pays 3:2!",
+      "both_natural": "Both you and Nite hit a Natural Blackjack! Push—your {bet:,} pebbles were refunded.",
+      "player_natural": "{stars} **Natural Blackjack!** Ace + 10-value card on the deal! Instant 3:2 payout!",
+      "dealer_natural": "Nite revealed a Natural Blackjack (**{card1} {card2}**)! Better luck next hand."
+    },
+    "coinflip": {
+      "title": "Pebble Toss",
+      "flipping_title": "Flipping Pebble...",
+      "flipping_desc": "The smooth Antarctic stone spins through the frigid polar air...",
+      "landed": "<:pebble:1568716663799676948> **You called:** {choice}\n<:niteleft:1450433564444327946> **The pebble landed on:** {flipped_side}!",
+      "details": "{coin} **You called:** {called}\n{pebble} **The pebble landed on:** {landed}!"
+    },
+    "dice": {
+      "title": "Dice Duel vs Nite",
+      "rolling_title": "Rolling Dice...",
+      "rolling_desc": "Rolling two frosty dice against Nite the penguin!",
+      "win": "You rolled higher than Nite! 1:1 payout awarded.",
+      "loss": "Nite rolled higher than you! Better luck next roll.",
+      "tie": "Both rolled {total}! Tie push—70% refund awarded.",
+      "details": "🎲 **Your Roll:** [{p1}] + [{p2}] = **{player_total}**\n<:niteleft:1450433564444327946> **Nite's Roll:** [{n1}] + [{n2}] = **{nite_total}**\n\n{outcome}",
+      "roll_details": "{dice} **Your Roll:** [{p1}] + [{p2}] = **{player_total}**\n{penguin} **Nite's Roll:** [{n1}] + [{n2}] = **{nite_total}**\n\n{outcome}"
+    },
+    "slots": {
+      "title": "Antarctic Slots",
+      "spinning_title": "Spinning Reels...",
+      "spinning_desc": "[ 🎰 | 🎰 | 🎰 ]\nThe Antarctic reels are spinning rapidly...",
+      "details": "{reels}\n\n**Pattern:** {pattern}\n**Multiplier:** {multiplier:.2f}x"
+    },
+    "rps": {
+      "title": "Pebble-Paper-Shears",
+      "challenge_sent": "⚔️ Challenge issued to {opponent}! Awaiting their response...",
+      "declined": "Challenge declined or expired. Challenger's bet refunded in full.",
+      "tie": "Both players chose {choice}! It's a draw—all bets refunded.",
+      "winner": "🏆 **{winner}** wins the duel with {win_move} over {lose_move}!\nPot: {pot:,} pebbles (2% server tax burned: {tax:,} pebbles).",
+      "move_pebble": "Pebble",
+      "move_paper": "Paper",
+      "move_shears": "Shears",
+      "btn_accept": "Accept Duel",
+      "btn_decline": "Decline",
+      "challenge_body": "{swords} **Pebble-Paper-Shears Duel!**\n\n{challenger} has challenged {opponent} to a duel!\n{pebble} **Wager:** {bet} pebbles each\n{trophy} **Winner Pot:** {winner_pot} pebbles (2% tax: {tax})",
+      "challenge_footer": "Challenge expires in 2 minutes • Click Accept or Decline",
+      "only_opponent": "Only {opponent} can respond to this duel challenge.",
+      "declined_title": "Duel Declined",
+      "declined_desc": "{opponent} declined {challenger}'s duel challenge. The **{bet}** pebble wager has been refunded.",
+      "accept_poor": "You need at least **{bet}** pebbles in your wallet to accept this duel!",
+      "escrow_failed": "Failed to escrow your wager. Please try again.",
+      "duel_prompt": "{swords} **Duel Accepted!**\n{challenger} vs {opponent} — choose your move below!",
+      "pvp_draw": "{challenger} chose {c_str} • {opponent} chose {o_str}\n\n{check} **It's a draw!** Both players' **{bet}** pebble wagers were refunded.",
+      "pvp_victory": "{pebble} **Duel Results**\n{challenger}: {c_str}\n{opponent}: {o_str}\n\n{check} **{winner}** wins with {w_choice} over {l_choice}!\n{fire} **Payout:** {payout} pebbles (Tax burned: {tax})",
+      "opponent_too_poor": "{opponent} only has **{wallet}** pebbles in their wallet and cannot cover the **{bet}** pebble wager.",
+      "solo_draw": "Both chose {c_str}! It's a draw.",
+      "solo_win": "{c_str} beats {n_str}! You win!",
+      "solo_loss": "{n_str} beats {c_str}! Nite wins!",
+      "solo_details": "{pebble} **Your Move:** {c_str}\n{penguin} **Nite's Move:** {n_str}\n\n{outcome}"
+    }
+  },
+  "tickets": {
+    "default_panel_title": "Support Tickets",
+    "default_panel_description": "Need help from the server staff? Click the button below to open a private support ticket thread.",
+    "default_button_label": "Open Ticket",
+    "default_panel_footer": "Private thread ticket system • Only you and staff can see your ticket",
+    "default_welcome_message": "Thanks for reaching out! Describe your issue clearly below and a staff member will assist you shortly.",
+    "claim_button": "Claim Ticket",
+    "claimed_button": "Claimed",
+    "transfer_button": "Transfer",
+    "snippet_button": "Snippets",
+    "close_button": "Close Ticket",
+    "reopen_button": "Reopen Ticket",
+    "create_modal": {
+      "title": "Open a Support Ticket",
+      "topic_label": "What do you need help with?",
+      "topic_placeholder": "Briefly describe your issue or question (optional)"
+    },
+    "close_modal": {
+      "title": "Close Ticket",
+      "reason_label": "Reason for closing",
+      "reason_placeholder": "Optional summary or resolution note"
+    },
+    "welcome_title": "Ticket #{number:04d}",
+    "welcome_meta": "**Opened by:** {user}\n**Topic:** {topic}\n**Status:** {status}",
+    "welcome_footer": "Use the buttons below or /ticket close when your issue is resolved.",
+    "no_topic": "No topic provided",
+    "status_open": "Open",
+    "status_claimed": "Claimed by {staff}",
+    "status_closed": "Closed",
+    "staff_ping": "{opener} {staff_mentions}",
+    "opened_title": "Ticket Created",
+    "opened_message": "Your private ticket thread is ready: {thread}",
+    "claimed_title": "Ticket Claimed",
+    "claimed_message": "{staff} claimed ticket #{number:04d}.",
+    "closed_title": "Ticket Closed",
+    "closed_message": "Ticket #{number:04d} was closed by {closer}.\n**Reason:** {reason}",
+    "closed_footer": "This private thread is now archived and locked.",
+    "no_reason": "No reason provided",
+    "log_title": "Ticket #{number:04d} Closed",
+    "log_body": "**Opened by:** {opener} (`{opener_id}`)\n**Closed by:** {closer}\n**Claimed by:** {claimer}\n**Topic:** {topic}\n**Reason:** {reason}\n**Thread:** {thread}",
+    "log_rating_line": "**Rating:** `{stars}/5`",
+    "log_comment_line": "**Feedback:** {comment}",
+    "added_user_title": "Member Added",
+    "added_user_message": "Added {member} to this ticket thread.",
+    "removed_user_title": "Member Removed",
+    "removed_user_message": "Removed {member} from this ticket thread.",
+    "setup_title": "Ticket System Configured",
+    "setup_success": "**Status:** {status}\n**Panel Channel:** {panel_channel}\n**Support Roles:** {support_roles}\n**Log Channel:** {log_channel}\n**Limits:** {max_user}/user • {max_guild}/server • {cooldown}s cooldown",
+    "panel_posted_title": "Ticket Panel Posted",
+    "panel_posted_message": "Posted the interactive ticket panel in {channel}.",
+    "disabled_title": "Ticket System Disabled",
+    "disabled_message": "New tickets can no longer be opened. Existing open tickets: **{open_count}**.",
+    "status_title": "Ticket System Status",
+    "status_body": "**Status:** {status}\n**Panel Channel:** {panel_channel}\n**Panel Message:** {panel_link}\n**Support Roles:** {support_roles}\n**Log Channel:** {log_channel}\n**Open Tickets:** {open_count} / {max_guild}\n**Per-User Limit:** {max_user}\n**Cooldown:** {cooldown}s",
+    "status_enabled": "Enabled",
+    "status_disabled": "Disabled",
+    "none": "None",
+    "error_title": "Ticket Error",
+    "not_configured": "The ticket system has not been set up on this server yet. An admin can run `/ticket setup` or ask Nite to set it up.",
+    "disabled": "The ticket system is currently disabled on this server.",
+    "db_unavailable": "The database is currently unavailable, so tickets cannot be created or updated right now.",
+    "invalid_channel": "Please select a standard text channel for the ticket panel.",
+    "missing_bot_perms": "I am missing required permissions in {channel}: `{perms}`.",
+    "missing_user_perms": "You need the `Manage Server` permission to configure the ticket system.",
+    "not_a_ticket": "This command can only be used inside an active ticket thread.",
+    "already_closed": "This ticket is already closed.",
+    "already_claimed": "This ticket has already been claimed by {staff}.",
+    "not_staff": "Only configured support staff or moderators can perform this action.",
+    "cannot_close": "Only the ticket opener or support staff can close this ticket.",
+    "cannot_remove_opener": "You cannot remove the ticket opener from their own ticket.",
+    "user_limit_reached": "You already have the maximum number of open tickets ({count}/{max_user}): {threads}",
+    "guild_limit_reached": "This server has reached its maximum open ticket limit ({count}/{max_guild}). Please wait for staff to close existing tickets.",
+    "discord_thread_limit": "This server is near Discord's active thread limit, so a new ticket thread cannot be created right now.",
+    "cooldown_active": "Please wait before opening another ticket. You can open a new ticket {ready_at}.",
+    "create_failed": "Failed to create your private ticket thread: `{error}`",
+    "panel_send_failed": "Failed to send or update the ticket panel in {channel}: `{error}`",
+    "member_update_failed": "Failed to update thread membership for {member}: `{error}`",
+    "category_label": "**Category:** {path}",
+    "reopened_title": "Ticket Reopened",
+    "reopened_message": "Ticket #{number:04d} was reopened by {staff}.",
+    "not_closed": "This ticket is not closed.",
+    "reopen_failed": "Failed to reopen ticket thread: `{error}`",
+    "transfer_title": "Transfer or Escalate Ticket",
+    "transfer_subtitle": "Assign this ticket to another staff member or escalate/route it to a support role.",
+    "transfer_user_placeholder": "Select a staff member to transfer to...",
+    "transfer_role_placeholder": "Select a support role to escalate to...",
+    "transfer_need_target": "Please select a member or role to transfer/escalate this ticket to.",
+    "transfer_invalid_member": "You cannot transfer a ticket to a bot user.",
+    "transfer_invalid_role": "You cannot escalate a ticket to `@everyone`.",
+    "transferred_title": "Ticket Transferred",
+    "transferred_member_message": "{actor} transferred this ticket to {member}.",
+    "escalated_role_message": "{actor} escalated this ticket to {role}.",
+    "transferred_both_message": "{actor} transferred this ticket to {member} and escalated it to {role}.",
+    "auto_close_actor": "Inactivity Auto-Close",
+    "auto_close_reason": "Closed automatically after {hours}h of inactivity.",
+    "inactivity_warn_title": "Ticket Inactivity Warning",
+    "inactivity_warn_message": "{opener} This ticket has been inactive for **{idle_hours}h**. Please reply if you still need help — otherwise it will close automatically in **{remaining_hours}h**.",
+    "dm": {
+      "title": "Ticket #{number:04d} Receipt — {server}",
+      "body": "Your support ticket **#{number:04d}** on **{server}** has been closed.\n**Category:** {category}\n**Topic:** {topic}\n**Reason:** {reason}",
+      "rating_prompt": "How was your support experience? Click a rating button below (1 = Poor, 5 = Excellent):",
+      "footer": "Your ticket transcript (.txt) is attached above."
+    },
+    "rating": {
+      "button_label": "{score}/5",
+      "thank_you": "**Your Rating:** `{stars}/5` — Thank you for your feedback!",
+      "already_rated": "You already rated this ticket `{stars}/5`.",
+      "not_allowed": "Only the user who opened this ticket can submit a rating.",
+      "not_found": "This ticket could not be found or is not eligible for rating.",
+      "btn_add_comment": "Add Feedback Comment",
+      "comment_modal_title": "Optional Support Feedback",
+      "comment_label": "Your feedback comment",
+      "comment_placeholder": "Share what went well or what we can improve...",
+      "comment_saved": "**Feedback Comment:** {comment}",
+      "comment_already_sent": "You have already submitted a feedback comment for this ticket.",
+      "log_title": "Ticket #{number:04d} Rated ({stars}/5)",
+      "log_body": "**Rated by:** {opener}\n**Score:** `{stars}/5`\n**Staff:** {staff}\n**Thread:** {thread}",
+      "log_comment_title": "Ticket #{number:04d} Feedback Comment",
+      "log_comment_body": "**From:** {opener} • **Score:** `{stars}/5` • **Staff:** {staff}\n**Comment:** {comment}\n**Thread:** {thread}"
+    },
+    "queue": {
+      "title": "Ticket Queue — {server}",
+      "subtitle": "**Filter:** {filter} • **Matching Tickets:** `{count}`",
+      "empty": "No tickets found matching this filter.",
+      "filter_placeholder": "Filter tickets by status...",
+      "filter_active": "Open & Claimed",
+      "filter_open": "Open (Unclaimed)",
+      "filter_claimed": "Claimed",
+      "filter_closed": "Closed",
+      "filter_all": "All Tickets",
+      "row": "**#{number:04d}** {thread} • `{status}` • {opener}{category}{when}",
+      "btn_prev": "Prev",
+      "btn_refresh": "Refresh",
+      "btn_next": "Next",
+      "footer": "Ticket Queue • Page {page}/{total_pages} ({count} total)"
+    },
+    "snippets": {
+      "manager_title": "Staff Snippets — {server}",
+      "manager_subtitle": "Create reusable quick replies for staff ({count}/{max_snippets} saved). Use `{{user}}` and `{{ticket}}` as placeholders.",
+      "empty": "No snippets configured yet. Click **Add Snippet** below to create your first canned response.",
+      "select_placeholder": "Select a snippet to preview, edit, or delete...",
+      "preview": "**Shortcut:** `/{name}`\n**Title:** {title}\n**Message:**\n{content}",
+      "btn_add": "Add Snippet",
+      "btn_edit": "Edit",
+      "btn_delete": "Delete",
+      "btn_back": "Back",
+      "modal_add_title": "Create Staff Snippet",
+      "modal_edit_title": "Edit Staff Snippet",
+      "modal_name_label": "Shortcut name (letters, digits, - or _)",
+      "modal_name_placeholder": "e.g. refund-policy",
+      "modal_title_label": "Card Title (optional)",
+      "modal_title_placeholder": "e.g. Refund Policy",
+      "modal_content_label": "Reply Content",
+      "modal_content_placeholder": "Hi {user}, regarding ticket {ticket}...",
+      "invalid_name": "Invalid snippet name: `{error}`",
+      "max_reached": "You have reached the maximum of {max_snippets} saved snippets.",
+      "picker_title": "Send Staff Snippet",
+      "picker_subtitle": "Choose a saved canned response to post in this ticket thread:",
+      "picker_placeholder": "Select a snippet to send...",
+      "none_configured": "No staff snippets have been created on this server yet. Admins can add them in `/ticket snippets` or `/ticket setup`.",
+      "not_found": "No snippet named `{name}` was found.",
+      "sent_title": "Snippet Sent",
+      "sent_message": "Posted snippet `{name}` into this ticket thread.",
+      "sent_footer": "Sent by {staff}",
+      "footer": "Staff Snippets • {count}/{max_snippets} saved"
+    },
+    "stats": {
+      "title": "Ticket CSAT & Staff Stats — {server}",
+      "staff_title": "Ticket Stats — {staff}",
+      "overview": "**Total Tickets:** `{total}` (`{open_count}` open • `{closed_count}` closed)\n**Rated Tickets:** `{rated_count}`\n**Average Rating:** `{avg}`",
+      "distribution_line": "**Breakdown:** 5/5: `{r5}` • 4/5: `{r4}` • 3/5: `{r3}` • 2/5: `{r2}` • 1/5: `{r1}`",
+      "staff_header": "Staff Performance",
+      "staff_row": "• {staff} — `{handled}` handled • `{rated}` rated • Avg: `{avg}`",
+      "no_ratings": "No ratings yet",
+      "no_staff_data": "No staff ticket activity recorded yet."
+    },
+    "picker": {
+      "title": "Select Ticket Category",
+      "subtitle": "Choose the topic that best matches what you need help with before writing your message.",
+      "category_placeholder": "Select a category...",
+      "sub_title": "{category} — Select Sub-Category",
+      "sub_subtitle": "Choose a specific area under **{category}** before writing your message.",
+      "sub_placeholder": "Select a sub-category...",
+      "btn_back": "Back to Categories",
+      "not_owner": "This ticket selection menu belongs to another user.",
+      "footer": "Step {step}/{total} • You'll enter your message next"
+    },
+    "dashboard": {
+      "dash_button": "Support Tickets",
+      "title": "Support Tickets",
+      "subtitle": "**Status:** {status} • **Open Tickets:** `{open_count}/{max_guild}` • **Panel Channel:** {panel_channel}",
+      "on_short": "ON",
+      "off_short": "OFF",
+      "status_on": "Enabled",
+      "status_off": "Disabled",
+      "not_menu_owner": "This configuration menu belongs to another user.",
+      "server_only": "Ticket configuration can only be used inside a server.",
+      "default_label": "(Default)",
+      "footer": "Tickets Dashboard • Tab {page}/{total}",
+      "tabs": {
+        "setup": "Setup & Channels",
+        "categories": "Categories",
+        "messages": "Panel & Messages",
+        "limits": "Limits & Safety"
+      },
+      "setup": {
+        "header": "Setup & Channels",
+        "panel_channel_label": "Ticket Panel Channel (where the Open Ticket button and private threads live)",
+        "panel_channel_placeholder": "Select a text channel for the ticket panel...",
+        "support_roles_label": "Support Staff Roles (pinged into new private tickets & allowed to claim/close)",
+        "support_roles_placeholder": "Select up to 10 support roles (optional)...",
+        "auto_add_owner_label": "Auto-Add Server Owner (Silent)",
+        "auto_add_owner_desc": "Silently add the server owner to every new ticket thread without pinging so tickets always appear.",
+        "log_channel_label": "Transcript Log Channel (optional)",
+        "log_channel_placeholder": "Select a log channel for closed ticket transcripts...",
+        "missing_perms_warning": "Missing required bot permissions in {channel}: `{perms}`",
+        "panel_status_posted": "**Panel Message:** [Jump to Panel]({jump_url})",
+        "panel_status_not_posted": "**Panel Message:** Not posted yet — select a channel above and click **Post Panel**.",
+        "btn_post_panel": "Post Panel",
+        "btn_update_panel": "Update Panel",
+        "btn_repost_panel": "Repost Fresh",
+        "btn_delete_panel": "Delete Panel",
+        "panel_deleted_title": "Panel Deleted",
+        "panel_deleted_message": "Removed the ticket panel message. Click **Post Panel** whenever you want to publish it again."
+      },
+      "messages": {
+        "header": "Panel & Ticket Messages",
+        "preview_panel_label": "**Panel Title:** {title}\n**Button Label:** `{button}`\n**Panel Description:**\n{description}",
+        "preview_welcome_label": "**New Ticket Welcome Message:**\n{welcome}",
+        "btn_edit_panel": "Edit Panel Text",
+        "btn_edit_welcome": "Edit Welcome Message",
+        "btn_reset_texts": "Reset Texts to Defaults",
+        "btn_manage_snippets": "Manage Snippets",
+        "texts_reset_title": "Texts Reset",
+        "texts_reset_message": "Panel and welcome texts were reset to localized defaults.",
+        "dm_transcript_label": "DM Transcript Receipt on Close",
+        "dm_transcript_desc": "Automatically DM the ticket opener a copy of their .txt transcript when the ticket closes.",
+        "rating_label": "CSAT 1–5 Rating Prompt on Close",
+        "rating_desc": "Send the opener a 1–5 rating prompt in DMs after closing so you can track staff support quality.",
+        "rating_comment_label": "Optional Rating Feedback Comment",
+        "rating_comment_desc": "Show an optional comment button after a user picks their 1–5 rating in DMs.",
+        "log_ratings_label": "Post Rating Alerts in Log Channel",
+        "log_ratings_desc": "Send a compact alert card to the transcript log channel whenever a ticket is rated."
+      },
+      "limits": {
+        "header": "Limits & Safety",
+        "summary_body": "**Per-User Open Limit:** `{max_user}`\n**Per-Server Open Limit:** `{open_count} / {max_guild}`\n**Creation Cooldown:** `{cooldown}s` *(bypassed by staff)*\n**Active Server Threads:** `{active_threads} / {thread_cap}` *(Discord cap guard)*",
+        "edit_section_title": "Adjust Ticket Limits",
+        "edit_section_desc": "Prevent ticket spam and keep active threads safely below Discord's server limit.",
+        "auto_close_label": "Inactivity Auto-Close (OFF by default)",
+        "auto_close_desc_on": "Enabled: warns after **{warn_hours}h** idle and auto-closes after **{close_hours}h**.",
+        "auto_close_desc_off": "Disabled (off by default). When enabled, warns at **{warn_hours}h** and closes at **{close_hours}h**.",
+        "btn_edit_limits": "Edit Limits & Cooldown",
+        "btn_edit_autoclose": "Edit Auto-Close Timers",
+        "btn_recommended": "Apply Recommended Defaults",
+        "recommended_done_title": "Recommended Limits Applied",
+        "recommended_done_message": "Limits set to **1/user**, **50/server**, and **60s cooldown**.",
+        "invalid_limits": "Invalid values. Use integers: per-user `1-10`, per-server `1-500`, cooldown `0-86400` seconds.",
+        "invalid_autoclose": "Invalid timers. Use integers: warn hours `1-720`, close hours `2-1440`, and close hours must be greater than warn hours."
+      },
+      "modals": {
+        "panel_text_title": "Edit Ticket Panel Text",
+        "panel_title_label": "Panel Title (blank = default)",
+        "panel_title_placeholder": "e.g. Support Tickets",
+        "panel_desc_label": "Panel Description (blank = default)",
+        "panel_desc_placeholder": "Explain when and how members should open a ticket...",
+        "button_label_label": "Open Button Label (blank = default)",
+        "button_label_placeholder": "e.g. Open Ticket",
+        "welcome_title": "Edit Ticket Welcome Message",
+        "welcome_label": "Welcome Message (blank = default)",
+        "welcome_placeholder": "Message posted inside every newly opened private ticket thread...",
+        "limits_title": "Edit Ticket Limits & Cooldown",
+        "max_user_label": "Max Open Tickets per User (1-10)",
+        "max_guild_label": "Max Open Tickets per Server (1-500)",
+        "cooldown_label": "Creation Cooldown in Seconds (0-86400)",
+        "autoclose_title": "Edit Inactivity Auto-Close Timers",
+        "warn_hours_label": "Idle Warning After (hours, 1-720)",
+        "close_hours_label": "Auto-Close After (hours, 2-1440)",
+        "category_add_title": "Add Ticket Category",
+        "category_edit_title": "Edit Ticket Category",
+        "category_name_label": "Category Name",
+        "category_name_placeholder": "e.g. Report a bug",
+        "category_desc_label": "Short Description (optional)",
+        "category_desc_placeholder": "Shown in the dropdown when users open a ticket...",
+        "category_subs_label": "Sub-categories (optional, comma/newline)",
+        "category_subs_placeholder": "e.g. App, Website, Backend",
+        "form_fields_title": "Edit Custom Ticket Form Fields",
+        "form_fields_label": "Up to 4 fields (one per line)",
+        "form_fields_placeholder": "App Version | e.g. 2.4.1 | required | short"
+      },
+      "categories": {
+        "header": "Ticket Categories & Sub-Categories",
+        "empty": "No categories configured yet. Users will jump straight into the ticket message modal until you add at least one category.",
+        "list_item": "• **{name}** → {subs}",
+        "list_item_no_subs": "• **{name}** *(no sub-categories)*",
+        "select_placeholder": "Select a category to edit or remove...",
+        "target_placeholder": "Edit routing/form for category or a sub-category...",
+        "target_category_default": "{category} (Category Default)",
+        "roles_label": "Routing Roles for {target} (empty = guild default)",
+        "roles_placeholder": "Override support roles for this selection (optional)...",
+        "inherits_default": "Inherits guild/category default",
+        "default_topic_prompt": "Default topic prompt",
+        "selected_preview": "**Editing Target:** **{name}**\n**Description:** {desc}\n**Sub-categories:** {subs}\n**Routing Roles:** {roles}\n**Form Fields:** {fields}",
+        "btn_add": "Add Category",
+        "btn_edit": "Edit Selected",
+        "btn_form_fields": "Form Fields",
+        "btn_delete": "Delete Selected",
+        "btn_clear": "Clear All",
+        "deleted_title": "Category Deleted",
+        "deleted_message": "Removed category **{name}**.",
+        "cleared_title": "Categories Cleared",
+        "cleared_message": "Removed all ticket categories. Users will skip the category picker.",
+        "invalid_category": "Please enter a valid category configuration: `{error}`",
+        "invalid_form_fields": "Invalid form fields: `{error}`"
+      },
+      "form_builder": {
+        "title": "Custom Form Builder — {target}",
+        "subtitle": "Configure up to {max_fields} questions users answer when opening a ticket ({count}/{max_fields} configured).",
+        "empty": "No custom form fields yet. Users see the default topic box. Click **Add Field** below to add your first question.",
+        "req_on": "Required",
+        "req_off": "Optional",
+        "style_short": "Short Answer",
+        "style_paragraph": "Paragraph",
+        "field_line": "**{idx}. {label}** — *{req} • {style}*",
+        "field_hint_line": "-# Hint: {placeholder}",
+        "select_placeholder": "Select a form field to edit or reorder...",
+        "btn_required_on": "Required: ON",
+        "btn_required_off": "Required: OFF",
+        "btn_style_short": "Style: Short",
+        "btn_style_paragraph": "Style: Paragraph",
+        "btn_up": "Move Up",
+        "btn_down": "Move Down",
+        "btn_add": "Add Field",
+        "btn_edit": "Edit Text",
+        "btn_delete": "Delete",
+        "btn_clear": "Clear All",
+        "btn_back": "Back",
+        "max_reached": "You can add at most {max_fields} custom form fields.",
+        "footer": "Form Builder • {count}/{max_fields} fields",
+        "modal_add_title": "Add Custom Form Field",
+        "modal_edit_title": "Edit Custom Form Field",
+        "modal_label_title": "Field Label / Question",
+        "modal_label_placeholder": "e.g. App Version, Username, Device Model",
+        "modal_hint_title": "Placeholder Hint (optional)",
+        "modal_hint_placeholder": "e.g. Windows 11 / v2.4.1"
       }
     }
   }
