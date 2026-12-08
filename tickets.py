@@ -56,6 +56,25 @@ REQUIRED_BOT_THREAD_PERMS = (
 )
 
 
+async def _defer_if_needed(
+    interaction: discord.Interaction,
+    *,
+    ephemeral: bool = False,
+    thinking: bool = False,
+) -> None:
+    """Acknowledge an interaction early so DB/API latency never hits Discord's 3s timeout."""
+    if not interaction.response.is_done():
+        await interaction.response.defer(ephemeral=ephemeral, thinking=thinking)
+
+
+async def _edit_interaction_view(interaction: discord.Interaction, view: ui.LayoutView) -> None:
+    """Update the interaction's message whether or not it has already been deferred."""
+    if not interaction.response.is_done():
+        await interaction.response.edit_message(view=view)
+    else:
+        await interaction.edit_original_response(view=view)
+
+
 def default_ticket_config(guild_id: int) -> dict:
     """Returns a fresh default ticket configuration dictionary for a guild."""
     return {
@@ -67,6 +86,8 @@ def default_ticket_config(guild_id: int) -> dict:
         "support_role_ids": [],
         "panel_title": "",
         "panel_description": "",
+        "panel_footer": "",
+        "panel_footer_enabled": True,
         "button_label": "",
         "welcome_message": "",
         "max_open_per_user": DEFAULT_MAX_OPEN_PER_USER,
@@ -474,11 +495,14 @@ async def _resolve_thread(bot: Any, guild: Any, thread_id: Optional[int]) -> Any
     return thread
 
 
-def _resolve_panel_texts(config: dict, lang: str) -> Tuple[str, str, str, str]:
+def _resolve_panel_texts(config: dict, lang: str) -> Tuple[str, str, str, Optional[str]]:
     title = (config.get("panel_title") or "").strip() or get_string("tickets.default_panel_title", lang)
     desc = (config.get("panel_description") or "").strip() or get_string("tickets.default_panel_description", lang)
     btn = (config.get("button_label") or "").strip() or get_string("tickets.default_button_label", lang)
-    footer = get_string("tickets.default_panel_footer", lang)
+    if not bool(config.get("panel_footer_enabled", True)):
+        footer: Optional[str] = None
+    else:
+        footer = (config.get("panel_footer") or "").strip() or get_string("tickets.default_panel_footer", lang)
     return title, desc, btn, footer
 
 
@@ -691,6 +715,8 @@ async def apply_ticket_setup(
         "support_role_ids",
         "panel_title",
         "panel_description",
+        "panel_footer",
+        "panel_footer_enabled",
         "button_label",
         "welcome_message",
         "max_open_per_user",
@@ -1028,8 +1054,9 @@ class TicketCategoryPickerView(ui.LayoutView):
                     )
                     return
                 self.selected_category = chosen
+                await _defer_if_needed(interaction)
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await _edit_interaction_view(interaction, self)
 
             cat_select.callback = _on_cat_select
             items.append(ui.ActionRow(cat_select))
@@ -1096,9 +1123,10 @@ class TicketCategoryPickerView(ui.LayoutView):
             )
 
             async def _on_back(interaction: discord.Interaction):
+                await _defer_if_needed(interaction)
                 self.selected_category = None
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await _edit_interaction_view(interaction, self)
 
             back_btn.callback = _on_back
             items.append(ui.ActionRow(back_btn))
@@ -1353,10 +1381,11 @@ class TicketQueueView(ui.LayoutView):
         )
 
         async def _on_filter(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             self.filter_status = filter_select.values[0]
             self.page = 0
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await _edit_interaction_view(interaction, self)
 
         filter_select.callback = _on_filter
         items.append(ui.ActionRow(filter_select))
@@ -1368,9 +1397,10 @@ class TicketQueueView(ui.LayoutView):
         )
 
         async def _prev(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             self.page = max(0, self.page - 1)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await _edit_interaction_view(interaction, self)
 
         prev_btn.callback = _prev
 
@@ -1380,8 +1410,9 @@ class TicketQueueView(ui.LayoutView):
         )
 
         async def _refresh(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await _edit_interaction_view(interaction, self)
 
         refresh_btn.callback = _refresh
 
@@ -1392,9 +1423,10 @@ class TicketQueueView(ui.LayoutView):
         )
 
         async def _next(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             self.page = min(total_pages - 1, self.page + 1)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await _edit_interaction_view(interaction, self)
 
         next_btn.callback = _next
         items.append(ui.ActionRow(prev_btn, refresh_btn, next_btn))
@@ -1466,13 +1498,14 @@ class TicketSnippetModal(ui.Modal):
                 ephemeral=True,
             )
 
+        await _defer_if_needed(interaction)
         existing_list = await db.list_ticket_snippets(self.manager_view.guild.id)
         if (
             self.existing_name is None
             and len(existing_list) >= MAX_SNIPPETS
             and not any(s.get("name") == clean_name for s in existing_list)
         ):
-            return await interaction.response.send_message(
+            return await interaction.followup.send(
                 view=template.error(
                     get_string("tickets.error_title", self.lang),
                     get_string("tickets.snippets.max_reached", self.lang, max_snippets=MAX_SNIPPETS),
@@ -1494,7 +1527,7 @@ class TicketSnippetModal(ui.Modal):
 
         self.manager_view.selected_name = clean_name
         await self.manager_view.build()
-        await interaction.response.edit_message(view=self.manager_view)
+        await _edit_interaction_view(interaction, self.manager_view)
 
 
 class TicketSnippetsView(ui.LayoutView):
@@ -1511,12 +1544,13 @@ class TicketSnippetsView(ui.LayoutView):
         self.user = user
         self.parent_view = parent_view
         self.selected_name: Optional[str] = None
+        self._cached_snippets: Dict[str, dict] = {}
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if self.parent_view is not None:
             return await self.parent_view.interaction_check(interaction)
-        lang = await resolve_locale(interaction)
         if interaction.user.id != self.user.id:
+            lang = await resolve_locale(interaction)
             await interaction.response.send_message(
                 view=template.error(
                     get_string("tickets.error_title", lang),
@@ -1526,6 +1560,7 @@ class TicketSnippetsView(ui.LayoutView):
             )
             return False
         if not interaction.user.guild_permissions.manage_guild:
+            lang = await resolve_locale(interaction)
             await interaction.response.send_message(
                 view=template.error(
                     get_string("tickets.error_title", lang),
@@ -1535,6 +1570,7 @@ class TicketSnippetsView(ui.LayoutView):
             )
             return False
         if not db.enabled:
+            lang = await resolve_locale(interaction)
             await interaction.response.send_message(
                 view=template.error(
                     get_string("tickets.error_title", lang),
@@ -1546,8 +1582,12 @@ class TicketSnippetsView(ui.LayoutView):
         return True
 
     async def build(self) -> None:
-        lang = await resolve_locale(self.user)
-        snippets = (await db.list_ticket_snippets(self.guild.id))[:MAX_SNIPPETS]
+        lang, raw_snippets = await asyncio.gather(
+            resolve_locale(self.user),
+            db.list_ticket_snippets(self.guild.id),
+        )
+        snippets = raw_snippets[:MAX_SNIPPETS]
+        self._cached_snippets = {s["name"]: s for s in snippets if s.get("name")}
 
         title = get_string("tickets.snippets.manager_title", lang, server=self.guild.name)
         subtitle = get_string(
@@ -1591,9 +1631,10 @@ class TicketSnippetsView(ui.LayoutView):
             )
 
             async def _on_select(interaction: discord.Interaction):
+                await _defer_if_needed(interaction)
                 self.selected_name = snip_select.values[0]
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await _edit_interaction_view(interaction, self)
 
             snip_select.callback = _on_select
             items.append(ui.ActionRow(snip_select))
@@ -1634,10 +1675,13 @@ class TicketSnippetsView(ui.LayoutView):
         async def _edit_cb(interaction: discord.Interaction):
             if not self.selected_name:
                 return
-            curr = await db.get_ticket_snippet(self.guild.id, self.selected_name)
+            curr = self._cached_snippets.get(self.selected_name)
             if curr is None:
+                curr = await db.get_ticket_snippet(self.guild.id, self.selected_name)
+            if curr is None:
+                await _defer_if_needed(interaction)
                 await self.build()
-                return await interaction.response.edit_message(view=self)
+                return await _edit_interaction_view(interaction, self)
             await interaction.response.send_modal(TicketSnippetModal(self, lang, existing_snippet=curr))
 
         edit_btn.callback = _edit_cb
@@ -1649,11 +1693,12 @@ class TicketSnippetsView(ui.LayoutView):
         )
 
         async def _del_cb(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             if self.selected_name:
                 await db.delete_ticket_snippet(self.guild.id, self.selected_name)
                 self.selected_name = None
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await _edit_interaction_view(interaction, self)
 
         del_btn.callback = _del_cb
 
@@ -1665,8 +1710,9 @@ class TicketSnippetsView(ui.LayoutView):
             )
 
             async def _back_cb(interaction: discord.Interaction):
+                await _defer_if_needed(interaction)
                 await self.parent_view.build()
-                await interaction.response.edit_message(view=self.parent_view)
+                await _edit_interaction_view(interaction, self.parent_view)
 
             back_btn.callback = _back_cb
             action_buttons.append(back_btn)
@@ -1777,16 +1823,29 @@ class TicketPanelTextModal(ui.Modal):
             required=False,
             max_length=80,
         )
+        self.footer_input = ui.TextInput(
+            label=get_string("tickets.dashboard.modals.panel_footer_label", lang)[:45],
+            placeholder=get_string("tickets.dashboard.modals.panel_footer_placeholder", lang)[:100],
+            default=(cfg.get("panel_footer") or "")[:200],
+            required=False,
+            max_length=200,
+        )
         self.add_item(self.title_input)
         self.add_item(self.desc_input)
         self.add_item(self.button_input)
+        self.add_item(self.footer_input)
 
     async def on_submit(self, interaction: discord.Interaction):
+        await _defer_if_needed(interaction)
         guild = self.parent_view.guild
         cfg = await db.get_ticket_config(guild.id) or default_ticket_config(guild.id)
         cfg["panel_title"] = self.title_input.value.strip()[:100]
         cfg["panel_description"] = self.desc_input.value.strip()[:1000]
         cfg["button_label"] = self.button_input.value.strip()[:80]
+        footer_val = self.footer_input.value.strip()[:200]
+        cfg["panel_footer"] = footer_val
+        if footer_val:
+            cfg["panel_footer_enabled"] = True
         saved = await db.save_ticket_config(guild.id, cfg) or cfg
         if saved.get("enabled") and saved.get("panel_channel_id") and saved.get("panel_message_id"):
             try:
@@ -1794,7 +1853,7 @@ class TicketPanelTextModal(ui.Modal):
             except (PermissionError, ValueError, discord.Forbidden, discord.HTTPException):
                 pass
         await self.parent_view.build()
-        await interaction.response.edit_message(view=self.parent_view)
+        await _edit_interaction_view(interaction, self.parent_view)
 
 
 class TicketWelcomeModal(ui.Modal):
@@ -1815,12 +1874,13 @@ class TicketWelcomeModal(ui.Modal):
         self.add_item(self.welcome_input)
 
     async def on_submit(self, interaction: discord.Interaction):
+        await _defer_if_needed(interaction)
         guild = self.parent_view.guild
         cfg = await db.get_ticket_config(guild.id) or default_ticket_config(guild.id)
         cfg["welcome_message"] = self.welcome_input.value.strip()[:1500]
         await db.save_ticket_config(guild.id, cfg)
         await self.parent_view.build()
-        await interaction.response.edit_message(view=self.parent_view)
+        await _edit_interaction_view(interaction, self.parent_view)
 
 
 class TicketLimitsModal(ui.Modal):
@@ -1882,6 +1942,7 @@ class TicketLimitsModal(ui.Modal):
                 ephemeral=True,
             )
 
+        await _defer_if_needed(interaction)
         guild = self.parent_view.guild
         cfg = await db.get_ticket_config(guild.id) or default_ticket_config(guild.id)
         cfg["max_open_per_user"] = max_user
@@ -1889,7 +1950,7 @@ class TicketLimitsModal(ui.Modal):
         cfg["cooldown_seconds"] = cooldown
         await db.save_ticket_config(guild.id, cfg)
         await self.parent_view.build()
-        await interaction.response.edit_message(view=self.parent_view)
+        await _edit_interaction_view(interaction, self.parent_view)
 
 
 class TicketCategoryModal(ui.Modal):
@@ -1941,6 +2002,7 @@ class TicketCategoryModal(ui.Modal):
         self.add_item(self.subs_input)
 
     async def on_submit(self, interaction: discord.Interaction):
+        await _defer_if_needed(interaction)
         guild = self.parent_view.guild
         cfg = await db.get_ticket_config(guild.id) or default_ticket_config(guild.id)
         categories = list(cfg.get("categories") or [])
@@ -1994,7 +2056,7 @@ class TicketCategoryModal(ui.Modal):
         try:
             normalized = normalize_ticket_categories(updated_list)
         except ValueError as exc:
-            return await interaction.response.send_message(
+            return await interaction.followup.send(
                 view=template.error(
                     get_string("tickets.error_title", self.lang),
                     get_string("tickets.dashboard.categories.invalid_category", self.lang, error=str(exc)),
@@ -2008,7 +2070,7 @@ class TicketCategoryModal(ui.Modal):
             self.parent_view.selected_category_id = normalized[target_idx]["id"]
             self.parent_view.selected_subcategory_id = None
         await self.parent_view.build()
-        await interaction.response.edit_message(view=self.parent_view)
+        await _edit_interaction_view(interaction, self.parent_view)
 
 
 class TicketSingleFormFieldModal(ui.Modal):
@@ -2049,12 +2111,13 @@ class TicketSingleFormFieldModal(ui.Modal):
         self.add_item(self.placeholder_input)
 
     async def on_submit(self, interaction: discord.Interaction):
+        await _defer_if_needed(interaction)
         label_val = self.label_input.value.strip()[:45]
         hint_val = self.placeholder_input.value.strip()[:100]
         _, _, _, _, target, _, fields = await self.builder_view._load_and_locate()
         if target is None:
             await self.builder_view.parent_view.build()
-            return await interaction.response.edit_message(view=self.builder_view.parent_view)
+            return await _edit_interaction_view(interaction, self.builder_view.parent_view)
 
         updated_fields = list(fields)
         if self.field_index is not None and 0 <= self.field_index < len(updated_fields):
@@ -2065,7 +2128,7 @@ class TicketSingleFormFieldModal(ui.Modal):
             self.builder_view.selected_index = self.field_index
         else:
             if len(updated_fields) >= MAX_FORM_FIELDS:
-                return await interaction.response.send_message(
+                return await interaction.followup.send(
                     view=template.error(
                         get_string("tickets.error_title", self.lang),
                         get_string("tickets.dashboard.form_builder.max_reached", self.lang, max_fields=MAX_FORM_FIELDS),
@@ -2084,7 +2147,7 @@ class TicketSingleFormFieldModal(ui.Modal):
 
         await self.builder_view._save_fields(updated_fields)
         await self.builder_view.build()
-        await interaction.response.edit_message(view=self.builder_view)
+        await _edit_interaction_view(interaction, self.builder_view)
 
 
 class TicketFormFieldsView(ui.LayoutView):
@@ -2103,6 +2166,7 @@ class TicketFormFieldsView(ui.LayoutView):
         self.category_id = category_id
         self.subcategory_id = subcategory_id
         self.selected_index: int = 0
+        self._cached_fields: List[dict] = []
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         return await self.parent_view.interaction_check(interaction)
@@ -2132,8 +2196,11 @@ class TicketFormFieldsView(ui.LayoutView):
         await db.save_ticket_config(self.guild.id, cfg)
 
     async def build(self) -> None:
-        lang = await resolve_locale(self.user)
-        _, _, _, _, target, target_label, fields = await self._load_and_locate()
+        lang, (_, _, _, _, target, target_label, fields) = await asyncio.gather(
+            resolve_locale(self.user),
+            self._load_and_locate(),
+        )
+        self._cached_fields = list(fields)
 
         title = get_string("tickets.dashboard.form_builder.title", lang, target=target_label or "Category")
         subtitle = get_string(
@@ -2203,9 +2270,10 @@ class TicketFormFieldsView(ui.LayoutView):
             )
 
             async def _on_select_field(interaction: discord.Interaction):
+                await _defer_if_needed(interaction)
                 self.selected_index = int(field_select.values[0])
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await _edit_interaction_view(interaction, self)
 
             field_select.callback = _on_select_field
             items.append(ui.ActionRow(field_select))
@@ -2225,15 +2293,16 @@ class TicketFormFieldsView(ui.LayoutView):
             )
 
             async def _toggle_req(interaction: discord.Interaction):
+                await _defer_if_needed(interaction)
                 _, _, _, _, _, _, latest_fields = await self._load_and_locate()
                 if not latest_fields:
                     await self.build()
-                    return await interaction.response.edit_message(view=self)
+                    return await _edit_interaction_view(interaction, self)
                 idx = max(0, min(self.selected_index, len(latest_fields) - 1))
                 latest_fields[idx]["required"] = not bool(latest_fields[idx].get("required", True))
                 await self._save_fields(latest_fields)
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await _edit_interaction_view(interaction, self)
 
             req_btn.callback = _toggle_req
 
@@ -2248,17 +2317,18 @@ class TicketFormFieldsView(ui.LayoutView):
             )
 
             async def _toggle_style(interaction: discord.Interaction):
+                await _defer_if_needed(interaction)
                 _, _, _, _, _, _, latest_fields = await self._load_and_locate()
                 if not latest_fields:
                     await self.build()
-                    return await interaction.response.edit_message(view=self)
+                    return await _edit_interaction_view(interaction, self)
                 idx = max(0, min(self.selected_index, len(latest_fields) - 1))
                 latest_fields[idx]["style"] = (
                     "short" if latest_fields[idx].get("style") == "paragraph" else "paragraph"
                 )
                 await self._save_fields(latest_fields)
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await _edit_interaction_view(interaction, self)
 
             style_btn.callback = _toggle_style
 
@@ -2269,6 +2339,7 @@ class TicketFormFieldsView(ui.LayoutView):
             )
 
             async def _move_up(interaction: discord.Interaction):
+                await _defer_if_needed(interaction)
                 _, _, _, _, _, _, latest_fields = await self._load_and_locate()
                 idx = self.selected_index
                 if 1 <= idx < len(latest_fields):
@@ -2276,7 +2347,7 @@ class TicketFormFieldsView(ui.LayoutView):
                     self.selected_index = idx - 1
                     await self._save_fields(latest_fields)
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await _edit_interaction_view(interaction, self)
 
             up_btn.callback = _move_up
 
@@ -2287,6 +2358,7 @@ class TicketFormFieldsView(ui.LayoutView):
             )
 
             async def _move_down(interaction: discord.Interaction):
+                await _defer_if_needed(interaction)
                 _, _, _, _, _, _, latest_fields = await self._load_and_locate()
                 idx = self.selected_index
                 if 0 <= idx < len(latest_fields) - 1:
@@ -2294,7 +2366,7 @@ class TicketFormFieldsView(ui.LayoutView):
                     self.selected_index = idx + 1
                     await self._save_fields(latest_fields)
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await _edit_interaction_view(interaction, self)
 
             down_btn.callback = _move_down
             items.append(ui.ActionRow(req_btn, style_btn, up_btn, down_btn))
@@ -2317,7 +2389,7 @@ class TicketFormFieldsView(ui.LayoutView):
         )
 
         async def _edit_field(interaction: discord.Interaction):
-            _, _, _, _, _, _, latest_fields = await self._load_and_locate()
+            latest_fields = self._cached_fields
             if not latest_fields:
                 return
             idx = max(0, min(self.selected_index, len(latest_fields) - 1))
@@ -2339,13 +2411,14 @@ class TicketFormFieldsView(ui.LayoutView):
         )
 
         async def _del_field(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             _, _, _, _, _, _, latest_fields = await self._load_and_locate()
             if latest_fields and 0 <= self.selected_index < len(latest_fields):
                 latest_fields.pop(self.selected_index)
                 self.selected_index = max(0, min(self.selected_index, len(latest_fields) - 1))
                 await self._save_fields(latest_fields)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await _edit_interaction_view(interaction, self)
 
         del_btn.callback = _del_field
 
@@ -2356,10 +2429,11 @@ class TicketFormFieldsView(ui.LayoutView):
         )
 
         async def _clear_fields(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             self.selected_index = 0
             await self._save_fields([])
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await _edit_interaction_view(interaction, self)
 
         clear_btn.callback = _clear_fields
 
@@ -2369,8 +2443,9 @@ class TicketFormFieldsView(ui.LayoutView):
         )
 
         async def _go_back(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             await self.parent_view.build()
-            await interaction.response.edit_message(view=self.parent_view)
+            await _edit_interaction_view(interaction, self.parent_view)
 
         back_btn.callback = _go_back
 
@@ -2435,13 +2510,14 @@ class TicketAutoCloseModal(ui.Modal):
                 ephemeral=True,
             )
 
+        await _defer_if_needed(interaction)
         guild = self.parent_view.guild
         cfg = await db.get_ticket_config(guild.id) or default_ticket_config(guild.id)
         cfg["inactivity_warn_hours"] = warn_h
         cfg["inactivity_close_hours"] = close_h
         await db.save_ticket_config(guild.id, cfg)
         await self.parent_view.build()
-        await interaction.response.edit_message(view=self.parent_view)
+        await _edit_interaction_view(interaction, self.parent_view)
 
 
 class TicketConfigView(ui.LayoutView):
@@ -2464,10 +2540,11 @@ class TicketConfigView(ui.LayoutView):
         self.total_pages = 4
         self.selected_category_id: Optional[str] = None
         self.selected_subcategory_id: Optional[str] = None
+        self._cached_cfg: Optional[dict] = None
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        lang = await resolve_locale(interaction)
         if interaction.user.id != self.user.id:
+            lang = await resolve_locale(interaction)
             await interaction.response.send_message(
                 view=template.error(
                     get_string("tickets.error_title", lang),
@@ -2477,6 +2554,7 @@ class TicketConfigView(ui.LayoutView):
             )
             return False
         if not interaction.user.guild_permissions.manage_guild:
+            lang = await resolve_locale(interaction)
             await interaction.response.send_message(
                 view=template.error(
                     get_string("tickets.error_title", lang),
@@ -2486,6 +2564,7 @@ class TicketConfigView(ui.LayoutView):
             )
             return False
         if not db.enabled:
+            lang = await resolve_locale(interaction)
             await interaction.response.send_message(
                 view=template.error(
                     get_string("tickets.error_title", lang),
@@ -2524,18 +2603,23 @@ class TicketConfigView(ui.LayoutView):
             )
 
             async def _switch_tab(interaction: discord.Interaction, target: int = idx):
+                await _defer_if_needed(interaction)
                 self.page = target
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await _edit_interaction_view(interaction, self)
 
             btn.callback = _switch_tab
             buttons.append(btn)
         return ui.ActionRow(*buttons)
 
     async def build(self) -> None:
-        lang = await resolve_locale(self.user)
-        cfg = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
-        open_count = await db.count_open_tickets_for_guild(self.guild.id)
+        lang, raw_cfg, open_count = await asyncio.gather(
+            resolve_locale(self.user),
+            db.get_ticket_config(self.guild.id),
+            db.count_open_tickets_for_guild(self.guild.id),
+        )
+        cfg = raw_cfg or default_ticket_config(self.guild.id)
+        self._cached_cfg = cfg
         enabled = bool(cfg.get("enabled", False))
 
         toggle_btn = ui.Button(
@@ -2547,11 +2631,12 @@ class TicketConfigView(ui.LayoutView):
         )
 
         async def _toggle_master(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
             latest["enabled"] = not bool(latest.get("enabled", False))
             await db.save_ticket_config(self.guild.id, latest)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await _edit_interaction_view(interaction, self)
 
         toggle_btn.callback = _toggle_master
 
@@ -2627,6 +2712,7 @@ class TicketConfigView(ui.LayoutView):
             panel_select.default_values = [discord.Object(id=int(panel_cid))]
 
         async def _panel_ch_cb(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
             new_cid = int(panel_select.values[0].id) if panel_select.values else None
             if new_cid != latest.get("panel_channel_id"):
@@ -2634,7 +2720,7 @@ class TicketConfigView(ui.LayoutView):
             latest["panel_channel_id"] = new_cid
             await db.save_ticket_config(self.guild.id, latest)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await _edit_interaction_view(interaction, self)
 
         panel_select.callback = _panel_ch_cb
         items.append(ui.ActionRow(panel_select))
@@ -2668,13 +2754,14 @@ class TicketConfigView(ui.LayoutView):
             role_select.default_values = [discord.Object(id=rid) for rid in role_ids[:10]]
 
         async def _roles_cb(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
             latest["support_role_ids"] = [
                 int(r.id) for r in role_select.values if int(r.id) != self.guild.id
             ]
             await db.save_ticket_config(self.guild.id, latest)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await _edit_interaction_view(interaction, self)
 
         role_select.callback = _roles_cb
         items.append(ui.ActionRow(role_select))
@@ -2690,11 +2777,12 @@ class TicketConfigView(ui.LayoutView):
         )
 
         async def _owner_toggle_cb(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
             latest["auto_add_owner"] = not bool(latest.get("auto_add_owner", True))
             await db.save_ticket_config(self.guild.id, latest)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await _edit_interaction_view(interaction, self)
 
         owner_btn.callback = _owner_toggle_cb
         items.append(
@@ -2724,11 +2812,12 @@ class TicketConfigView(ui.LayoutView):
             log_select.default_values = [discord.Object(id=int(log_cid))]
 
         async def _log_ch_cb(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
             latest["log_channel_id"] = int(log_select.values[0].id) if log_select.values else None
             await db.save_ticket_config(self.guild.id, latest)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await _edit_interaction_view(interaction, self)
 
         log_select.callback = _log_ch_cb
         items.append(ui.ActionRow(log_select))
@@ -2891,6 +2980,14 @@ class TicketConfigView(ui.LayoutView):
         desc_val = desc_raw if desc_raw else f"{get_string('tickets.default_panel_description', lang)} {default_tag}"
         if len(desc_val) > 300:
             desc_val = desc_val[:297] + "..."
+        footer_enabled = bool(cfg.get("panel_footer_enabled", True))
+        footer_raw = (cfg.get("panel_footer") or "").strip()
+        if not footer_enabled:
+            footer_val = get_string("tickets.dashboard.messages.footer_removed", lang)
+        elif footer_raw:
+            footer_val = footer_raw
+        else:
+            footer_val = f"{get_string('tickets.default_panel_footer', lang)} {default_tag}"
 
         edit_panel_btn = ui.Button(
             label=get_string("tickets.dashboard.messages.btn_edit_panel", lang)[:80],
@@ -2898,7 +2995,7 @@ class TicketConfigView(ui.LayoutView):
         )
 
         async def _edit_panel_cb(interaction: discord.Interaction):
-            latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
+            latest = self._cached_cfg or default_ticket_config(self.guild.id)
             await interaction.response.send_modal(TicketPanelTextModal(self, latest, lang))
 
         edit_panel_btn.callback = _edit_panel_cb
@@ -2910,6 +3007,7 @@ class TicketConfigView(ui.LayoutView):
                         lang,
                         title=title_val,
                         button=btn_val,
+                        footer=footer_val,
                         description=desc_val,
                     )
                 ),
@@ -2928,7 +3026,7 @@ class TicketConfigView(ui.LayoutView):
         )
 
         async def _edit_welcome_cb(interaction: discord.Interaction):
-            latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
+            latest = self._cached_cfg or default_ticket_config(self.guild.id)
             await interaction.response.send_modal(TicketWelcomeModal(self, latest, lang))
 
         edit_welcome_btn.callback = _edit_welcome_cb
@@ -2955,6 +3053,8 @@ class TicketConfigView(ui.LayoutView):
             latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
             latest["panel_title"] = ""
             latest["panel_description"] = ""
+            latest["panel_footer"] = ""
+            latest["panel_footer_enabled"] = True
             latest["button_label"] = ""
             latest["welcome_message"] = ""
             saved = await db.save_ticket_config(self.guild.id, latest) or latest
@@ -2980,12 +3080,37 @@ class TicketConfigView(ui.LayoutView):
         )
 
         async def _open_snippets_cb(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             mgr = TicketSnippetsView(self.guild, self.user, parent_view=self)
             await mgr.build()
-            await interaction.response.edit_message(view=mgr)
+            await _edit_interaction_view(interaction, mgr)
 
         snippets_btn.callback = _open_snippets_cb
-        items.append(ui.ActionRow(reset_btn, snippets_btn))
+        toggle_footer_btn = ui.Button(
+            label=get_string(
+                "tickets.dashboard.messages.btn_remove_footer"
+                if footer_enabled
+                else "tickets.dashboard.messages.btn_restore_footer",
+                lang,
+            )[:80],
+            style=discord.ButtonStyle.secondary if footer_enabled else discord.ButtonStyle.success,
+        )
+
+        async def _toggle_footer_cb(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
+            latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
+            latest["panel_footer_enabled"] = not bool(latest.get("panel_footer_enabled", True))
+            saved = await db.save_ticket_config(self.guild.id, latest) or latest
+            if saved.get("enabled") and saved.get("panel_channel_id") and saved.get("panel_message_id"):
+                try:
+                    await post_or_update_ticket_panel(self.bot, self.guild, saved, repost=False)
+                except (PermissionError, ValueError, discord.Forbidden, discord.HTTPException):
+                    pass
+            await self.build()
+            await _edit_interaction_view(interaction, self)
+
+        toggle_footer_btn.callback = _toggle_footer_cb
+        items.append(ui.ActionRow(toggle_footer_btn, reset_btn, snippets_btn))
 
         # DM Transcript toggle (OFF by default)
         dm_enabled = bool(cfg.get("dm_transcript_enabled", False))
@@ -2998,11 +3123,12 @@ class TicketConfigView(ui.LayoutView):
         )
 
         async def _dm_toggle_cb(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
             latest["dm_transcript_enabled"] = not bool(latest.get("dm_transcript_enabled", False))
             await db.save_ticket_config(self.guild.id, latest)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await _edit_interaction_view(interaction, self)
 
         dm_btn.callback = _dm_toggle_cb
         items.append(
@@ -3028,11 +3154,12 @@ class TicketConfigView(ui.LayoutView):
         )
 
         async def _rating_toggle_cb(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
             latest["rating_enabled"] = not bool(latest.get("rating_enabled", False))
             await db.save_ticket_config(self.guild.id, latest)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await _edit_interaction_view(interaction, self)
 
         rating_btn.callback = _rating_toggle_cb
         items.append(
@@ -3058,11 +3185,12 @@ class TicketConfigView(ui.LayoutView):
         )
 
         async def _comment_toggle_cb(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
             latest["rating_comment_enabled"] = not bool(latest.get("rating_comment_enabled", True))
             await db.save_ticket_config(self.guild.id, latest)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await _edit_interaction_view(interaction, self)
 
         comment_btn.callback = _comment_toggle_cb
         items.append(
@@ -3088,11 +3216,12 @@ class TicketConfigView(ui.LayoutView):
         )
 
         async def _log_ratings_toggle_cb(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
             latest["log_ratings_enabled"] = not bool(latest.get("log_ratings_enabled", True))
             await db.save_ticket_config(self.guild.id, latest)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await _edit_interaction_view(interaction, self)
 
         log_ratings_btn.callback = _log_ratings_toggle_cb
         items.append(
@@ -3164,10 +3293,11 @@ class TicketConfigView(ui.LayoutView):
             )
 
             async def _select_cat_cb(interaction: discord.Interaction):
+                await _defer_if_needed(interaction)
                 self.selected_category_id = cat_select.values[0]
                 self.selected_subcategory_id = None
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await _edit_interaction_view(interaction, self)
 
             cat_select.callback = _select_cat_cb
             items.append(ui.ActionRow(cat_select))
@@ -3211,10 +3341,11 @@ class TicketConfigView(ui.LayoutView):
                 )
 
                 async def _select_target_cb(interaction: discord.Interaction):
+                    await _defer_if_needed(interaction)
                     val = target_select.values[0]
                     self.selected_subcategory_id = None if val == "__category__" else val
                     await self.build()
-                    await interaction.response.edit_message(view=self)
+                    await _edit_interaction_view(interaction, self)
 
                 target_select.callback = _select_target_cb
                 items.append(ui.ActionRow(target_select))
@@ -3269,6 +3400,7 @@ class TicketConfigView(ui.LayoutView):
                 cat_role_select.default_values = [discord.Object(id=rid) for rid in target_roles[:10]]
 
             async def _cat_roles_cb(interaction: discord.Interaction):
+                await _defer_if_needed(interaction)
                 latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
                 cats = list(latest.get("categories") or [])
                 picked_ids = [
@@ -3288,7 +3420,7 @@ class TicketConfigView(ui.LayoutView):
                 latest["categories"] = normalize_ticket_categories(cats)
                 await db.save_ticket_config(self.guild.id, latest)
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await _edit_interaction_view(interaction, self)
 
             cat_role_select.callback = _cat_roles_cb
             items.append(ui.ActionRow(cat_role_select))
@@ -3317,7 +3449,7 @@ class TicketConfigView(ui.LayoutView):
         )
 
         async def _edit_cb(interaction: discord.Interaction):
-            latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
+            latest = self._cached_cfg or default_ticket_config(self.guild.id)
             curr = next(
                 (c for c in (latest.get("categories") or []) if c.get("id") == self.selected_category_id),
                 None,
@@ -3335,6 +3467,7 @@ class TicketConfigView(ui.LayoutView):
         )
 
         async def _fields_cb(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
             curr = next(
                 (c for c in (latest.get("categories") or []) if c.get("id") == self.selected_category_id),
@@ -3356,7 +3489,7 @@ class TicketConfigView(ui.LayoutView):
                 curr_sub["id"] if curr_sub is not None else None,
             )
             await builder.build()
-            await interaction.response.edit_message(view=builder)
+            await _edit_interaction_view(interaction, builder)
 
         fields_btn.callback = _fields_cb
 
@@ -3367,6 +3500,7 @@ class TicketConfigView(ui.LayoutView):
         )
 
         async def _del_cb(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
             cats = list(latest.get("categories") or [])
             removed = next((c for c in cats if c.get("id") == self.selected_category_id), None)
@@ -3393,6 +3527,7 @@ class TicketConfigView(ui.LayoutView):
         )
 
         async def _clear_cb(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
             latest["categories"] = []
             await db.save_ticket_config(self.guild.id, latest)
@@ -3436,7 +3571,7 @@ class TicketConfigView(ui.LayoutView):
         )
 
         async def _edit_limits_cb(interaction: discord.Interaction):
-            latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
+            latest = self._cached_cfg or default_ticket_config(self.guild.id)
             await interaction.response.send_modal(TicketLimitsModal(self, latest, lang))
 
         edit_limits_btn.callback = _edit_limits_cb
@@ -3464,11 +3599,12 @@ class TicketConfigView(ui.LayoutView):
         )
 
         async def _ac_toggle_cb(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
             latest["auto_close_enabled"] = not bool(latest.get("auto_close_enabled", False))
             await db.save_ticket_config(self.guild.id, latest)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await _edit_interaction_view(interaction, self)
 
         ac_btn.callback = _ac_toggle_cb
         ac_desc_key = (
@@ -3494,7 +3630,7 @@ class TicketConfigView(ui.LayoutView):
         )
 
         async def _edit_ac_cb(interaction: discord.Interaction):
-            latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
+            latest = self._cached_cfg or default_ticket_config(self.guild.id)
             await interaction.response.send_modal(TicketAutoCloseModal(self, latest, lang))
 
         edit_ac_btn.callback = _edit_ac_cb
@@ -3505,6 +3641,7 @@ class TicketConfigView(ui.LayoutView):
         )
 
         async def _rec_cb(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
             latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
             latest["max_open_per_user"] = DEFAULT_MAX_OPEN_PER_USER
             latest["max_open_per_guild"] = DEFAULT_MAX_OPEN_PER_GUILD
@@ -3537,9 +3674,10 @@ class TicketsDashButton(ui.Button):
         self.lang = lang
 
     async def callback(self, interaction: discord.Interaction):
+        await _defer_if_needed(interaction, ephemeral=True, thinking=True)
         lang = await resolve_locale(interaction)
         if not interaction.guild:
-            return await interaction.response.send_message(
+            return await interaction.followup.send(
                 view=template.error(
                     get_string("tickets.error_title", lang),
                     get_string("tickets.dashboard.server_only", lang),
@@ -3547,7 +3685,7 @@ class TicketsDashButton(ui.Button):
                 ephemeral=True,
             )
         if not interaction.user.guild_permissions.manage_guild:
-            return await interaction.response.send_message(
+            return await interaction.followup.send(
                 view=template.error(
                     get_string("tickets.error_title", lang),
                     get_string("tickets.missing_user_perms", lang),
@@ -3555,7 +3693,7 @@ class TicketsDashButton(ui.Button):
                 ephemeral=True,
             )
         if not db.enabled:
-            return await interaction.response.send_message(
+            return await interaction.followup.send(
                 view=template.error(
                     get_string("tickets.error_title", lang),
                     get_string("tickets.db_unavailable", lang),
@@ -3563,7 +3701,6 @@ class TicketsDashButton(ui.Button):
                 ephemeral=True,
             )
 
-        await interaction.response.defer(ephemeral=True)
         view = TicketConfigView(self.bot, self.server_settings, interaction.guild, interaction.user)
         await view.build()
         await interaction.followup.send(view=view, ephemeral=True)
@@ -3932,13 +4069,17 @@ class TicketsCog(commands.Cog):
     # ==================== BUTTON CALLBACKS ====================
 
     async def handle_open_button(self, interaction: discord.Interaction):
-        lang = await resolve_locale(interaction)
         if not interaction.guild:
+            lang = await resolve_locale(interaction)
             return await self._send_error(interaction, lang, "tickets.not_configured")
         if not db.enabled:
+            lang = await resolve_locale(interaction)
             return await self._send_error(interaction, lang, "tickets.db_unavailable")
 
-        cfg = await db.get_ticket_config(interaction.guild.id)
+        lang, cfg = await asyncio.gather(
+            resolve_locale(interaction),
+            db.get_ticket_config(interaction.guild.id),
+        )
         if not cfg:
             return await self._send_error(interaction, lang, "tickets.not_configured")
         if not cfg.get("enabled"):
@@ -3956,19 +4097,23 @@ class TicketsCog(commands.Cog):
         await self.claim_ticket_in_thread(interaction)
 
     async def handle_transfer_button(self, interaction: discord.Interaction):
+        await _defer_if_needed(interaction, ephemeral=True, thinking=True)
         lang = await resolve_locale(interaction)
         if not interaction.guild or not isinstance(interaction.channel, discord.Thread):
             return await self._send_error(interaction, lang, "tickets.not_a_ticket")
         if not db.enabled:
             return await self._send_error(interaction, lang, "tickets.db_unavailable")
 
-        ticket = await db.get_ticket_by_thread(interaction.channel.id)
+        ticket, raw_cfg = await asyncio.gather(
+            db.get_ticket_by_thread(interaction.channel.id),
+            db.get_ticket_config(interaction.guild.id),
+        )
         if not ticket:
             return await self._send_error(interaction, lang, "tickets.not_a_ticket")
         if ticket.get("status") == "closed":
             return await self._send_error(interaction, lang, "tickets.already_closed")
 
-        cfg = await db.get_ticket_config(interaction.guild.id) or default_ticket_config(interaction.guild.id)
+        cfg = raw_cfg or default_ticket_config(interaction.guild.id)
         if not self.is_staff(interaction.user, cfg, ticket):
             return await self._send_error(interaction, lang, "tickets.not_staff")
 
@@ -3980,22 +4125,26 @@ class TicketsCog(commands.Cog):
             control_message=interaction.message,
         )
         await view.build()
-        await interaction.response.send_message(view=view, ephemeral=True)
+        await interaction.followup.send(view=view, ephemeral=True)
 
     async def handle_close_button(self, interaction: discord.Interaction):
-        lang = await resolve_locale(interaction)
         if not interaction.guild or not isinstance(interaction.channel, discord.Thread):
+            lang = await resolve_locale(interaction)
             return await self._send_error(interaction, lang, "tickets.not_a_ticket")
         if not db.enabled:
+            lang = await resolve_locale(interaction)
             return await self._send_error(interaction, lang, "tickets.db_unavailable")
 
-        ticket = await db.get_ticket_by_thread(interaction.channel.id)
+        lang, ticket, cfg = await asyncio.gather(
+            resolve_locale(interaction),
+            db.get_ticket_by_thread(interaction.channel.id),
+            db.get_ticket_config(interaction.guild.id),
+        )
         if not ticket:
             return await self._send_error(interaction, lang, "tickets.not_a_ticket")
         if ticket.get("status") == "closed":
             return await self._send_error(interaction, lang, "tickets.already_closed")
 
-        cfg = await db.get_ticket_config(interaction.guild.id)
         is_opener = int(ticket["user_id"]) == int(interaction.user.id)
         if not is_opener and not self.is_staff(interaction.user, cfg, ticket):
             return await self._send_error(interaction, lang, "tickets.cannot_close")
@@ -4011,44 +4160,49 @@ class TicketsCog(commands.Cog):
         )
 
     async def handle_snippet_button(self, interaction: discord.Interaction):
+        await _defer_if_needed(interaction, ephemeral=True, thinking=True)
         lang = await resolve_locale(interaction)
         if not interaction.guild or not isinstance(interaction.channel, discord.Thread):
             return await self._send_error(interaction, lang, "tickets.not_a_ticket")
         if not db.enabled:
             return await self._send_error(interaction, lang, "tickets.db_unavailable")
 
-        ticket = await db.get_ticket_by_thread(interaction.channel.id)
+        ticket, raw_cfg, snippets = await asyncio.gather(
+            db.get_ticket_by_thread(interaction.channel.id),
+            db.get_ticket_config(interaction.guild.id),
+            db.list_ticket_snippets(interaction.guild.id),
+        )
         if not ticket:
             return await self._send_error(interaction, lang, "tickets.not_a_ticket")
         if ticket.get("status") == "closed":
             return await self._send_error(interaction, lang, "tickets.already_closed")
 
-        cfg = await db.get_ticket_config(interaction.guild.id) or default_ticket_config(interaction.guild.id)
+        cfg = raw_cfg or default_ticket_config(interaction.guild.id)
         if not self.is_staff(interaction.user, cfg, ticket):
             return await self._send_error(interaction, lang, "tickets.not_staff")
 
-        snippets = await db.list_ticket_snippets(interaction.guild.id)
         if not snippets:
             return await self._send_error(interaction, lang, "tickets.snippets.none_configured")
 
         view = TicketSnippetPickerView(self, interaction.user, interaction.channel, snippets, lang)
         await view.build()
-        await interaction.response.send_message(view=view, ephemeral=True)
+        await interaction.followup.send(view=view, ephemeral=True)
 
     async def handle_rating_interaction(
         self, interaction: discord.Interaction, ticket_id: int, stars: int
     ) -> None:
+        await _defer_if_needed(interaction)
         lang = await resolve_locale(interaction)
         if not db.enabled:
-            return await self._send_error(interaction, lang, "tickets.db_unavailable")
+            return await self._send_error(interaction, lang, "tickets.db_unavailable", followup=True)
 
         ticket = await db.get_ticket_by_id(ticket_id)
         if not ticket:
-            return await self._send_error(interaction, lang, "tickets.rating.not_found")
+            return await self._send_error(interaction, lang, "tickets.rating.not_found", followup=True)
         if int(ticket["user_id"]) != int(interaction.user.id):
-            return await self._send_error(interaction, lang, "tickets.rating.not_allowed")
+            return await self._send_error(interaction, lang, "tickets.rating.not_allowed", followup=True)
         if ticket.get("rating") is not None:
-            return await interaction.response.send_message(
+            return await interaction.followup.send(
                 view=template.info(
                     title=get_string("tickets.dm.title", lang, number=int(ticket.get("ticket_number", 0)), server=str(ticket.get("guild_id"))),
                     message=get_string("tickets.rating.already_rated", lang, stars=int(ticket["rating"])),
@@ -4056,11 +4210,11 @@ class TicketsCog(commands.Cog):
                 ephemeral=True,
             )
         if ticket.get("status") != "closed":
-            return await self._send_error(interaction, lang, "tickets.rating.not_found")
+            return await self._send_error(interaction, lang, "tickets.rating.not_found", followup=True)
 
         updated = await db.save_ticket_rating(ticket_id, interaction.user.id, stars)
         if not updated:
-            return await interaction.response.send_message(
+            return await interaction.followup.send(
                 view=template.info(
                     title=get_string("tickets.dm.title", lang, number=int(ticket.get("ticket_number", 0)), server=str(ticket.get("guild_id"))),
                     message=get_string("tickets.rating.already_rated", lang, stars=stars),
@@ -4092,17 +4246,20 @@ class TicketsCog(commands.Cog):
             comment_button_label=get_string("tickets.rating.btn_add_comment", lang) if allow_comment else None,
             footer=footer,
         )
-        await interaction.response.edit_message(view=updated_view)
+        await _edit_interaction_view(interaction, updated_view)
         await self._post_rating_log(updated, cfg, is_comment_update=False)
 
     async def handle_rating_comment_button(
         self, interaction: discord.Interaction, ticket_id: int
     ) -> None:
-        lang = await resolve_locale(interaction)
         if not db.enabled:
+            lang = await resolve_locale(interaction)
             return await self._send_error(interaction, lang, "tickets.db_unavailable")
 
-        ticket = await db.get_ticket_by_id(ticket_id)
+        lang, ticket = await asyncio.gather(
+            resolve_locale(interaction),
+            db.get_ticket_by_id(ticket_id),
+        )
         if not ticket:
             return await self._send_error(interaction, lang, "tickets.rating.not_found")
         if int(ticket["user_id"]) != int(interaction.user.id):
@@ -4130,9 +4287,10 @@ class TicketsCog(commands.Cog):
         *,
         dm_message: Optional[discord.Message] = None,
     ) -> None:
+        await _defer_if_needed(interaction)
         lang = await resolve_locale(interaction)
         if not db.enabled:
-            return await self._send_error(interaction, lang, "tickets.db_unavailable")
+            return await self._send_error(interaction, lang, "tickets.db_unavailable", followup=True)
 
         updated = await db.save_ticket_rating_comment(ticket_id, interaction.user.id, comment)
         if not updated:
@@ -4161,7 +4319,7 @@ class TicketsCog(commands.Cog):
             comment_ticket_id=None,
             footer=footer,
         )
-        await interaction.response.edit_message(view=updated_view)
+        await _edit_interaction_view(interaction, updated_view)
         await self._post_rating_log(updated, cfg, is_comment_update=True)
 
     async def send_snippet_to_thread(
@@ -4172,6 +4330,7 @@ class TicketsCog(commands.Cog):
         thread: Optional[discord.Thread] = None,
         edit_picker: bool = False,
     ) -> None:
+        await _defer_if_needed(interaction, ephemeral=not edit_picker, thinking=not edit_picker)
         lang = await resolve_locale(interaction)
         target_thread = thread or (
             interaction.channel if isinstance(interaction.channel, discord.Thread) else None
@@ -4223,8 +4382,8 @@ class TicketsCog(commands.Cog):
             title=get_string("tickets.snippets.sent_title", lang),
             message=get_string("tickets.snippets.sent_message", lang, name=snippet["name"]),
         )
-        if edit_picker and not interaction.response.is_done():
-            await interaction.response.edit_message(view=confirm)
+        if edit_picker:
+            await _edit_interaction_view(interaction, confirm)
         elif interaction.response.is_done():
             await interaction.followup.send(view=confirm, ephemeral=True)
         else:
@@ -4240,12 +4399,10 @@ class TicketsCog(commands.Cog):
         subcategory: str = "",
         form_answers: Optional[List[dict]] = None,
     ):
+        await _defer_if_needed(interaction, ephemeral=True)
         lang = await resolve_locale(interaction)
         if not interaction.guild:
-            return await self._send_error(interaction, lang, "tickets.not_configured")
-
-        if not interaction.response.is_done():
-            await interaction.response.defer(ephemeral=True)
+            return await self._send_error(interaction, lang, "tickets.not_configured", followup=True)
 
         if not db.enabled:
             return await self._send_error(interaction, lang, "tickets.db_unavailable", followup=True)
@@ -4442,12 +4599,10 @@ class TicketsCog(commands.Cog):
             )
 
     async def claim_ticket_in_thread(self, interaction: discord.Interaction):
+        await _defer_if_needed(interaction, ephemeral=True, thinking=True)
         lang = await resolve_locale(interaction)
         if not interaction.guild or not isinstance(interaction.channel, discord.Thread):
-            return await self._send_error(interaction, lang, "tickets.not_a_ticket")
-
-        if not interaction.response.is_done():
-            await interaction.response.defer(ephemeral=True)
+            return await self._send_error(interaction, lang, "tickets.not_a_ticket", followup=True)
 
         if not db.enabled:
             return await self._send_error(interaction, lang, "tickets.db_unavailable", followup=True)
@@ -4665,12 +4820,10 @@ class TicketsCog(commands.Cog):
         reason: str = "",
         control_message: Optional[discord.Message] = None,
     ):
+        await _defer_if_needed(interaction, ephemeral=True)
         lang = await resolve_locale(interaction)
         if not interaction.guild or not isinstance(interaction.channel, discord.Thread):
-            return await self._send_error(interaction, lang, "tickets.not_a_ticket")
-
-        if not interaction.response.is_done():
-            await interaction.response.defer(ephemeral=True)
+            return await self._send_error(interaction, lang, "tickets.not_a_ticket", followup=True)
 
         if not db.enabled:
             return await self._send_error(interaction, lang, "tickets.db_unavailable", followup=True)
@@ -4719,12 +4872,10 @@ class TicketsCog(commands.Cog):
         interaction: discord.Interaction,
         closed_notice_message: Optional[discord.Message] = None,
     ):
+        await _defer_if_needed(interaction, ephemeral=True, thinking=True)
         lang = await resolve_locale(interaction)
         if not interaction.guild or not isinstance(interaction.channel, discord.Thread):
-            return await self._send_error(interaction, lang, "tickets.not_a_ticket")
-
-        if not interaction.response.is_done():
-            await interaction.response.defer(ephemeral=True)
+            return await self._send_error(interaction, lang, "tickets.not_a_ticket", followup=True)
 
         if not db.enabled:
             return await self._send_error(interaction, lang, "tickets.db_unavailable", followup=True)
@@ -4834,6 +4985,7 @@ class TicketsCog(commands.Cog):
         thread: Optional[discord.Thread] = None,
         edit_picker: bool = False,
     ):
+        await _defer_if_needed(interaction, ephemeral=not edit_picker, thinking=not edit_picker)
         lang = await resolve_locale(interaction)
         target_thread = thread or (
             interaction.channel if isinstance(interaction.channel, discord.Thread) else None
@@ -4943,8 +5095,8 @@ class TicketsCog(commands.Cog):
             title=get_string("tickets.transferred_title", lang),
             message=_fmt_notice(lang),
         )
-        if edit_picker and not interaction.response.is_done():
-            await interaction.response.edit_message(view=confirm_view)
+        if edit_picker:
+            await _edit_interaction_view(interaction, confirm_view)
         elif interaction.response.is_done():
             await interaction.followup.send(view=confirm_view, ephemeral=True)
         else:
@@ -5034,15 +5186,15 @@ class TicketsCog(commands.Cog):
     # ==================== SLASH COMMANDS (/ticket ...) ====================
 
     async def _open_config_dashboard(self, interaction: discord.Interaction, page: int = 0):
+        await _defer_if_needed(interaction, ephemeral=True)
         lang = await resolve_locale(interaction)
         if not interaction.guild:
-            return await self._send_error(interaction, lang, "tickets.dashboard.server_only")
+            return await self._send_error(interaction, lang, "tickets.dashboard.server_only", followup=True)
         if not interaction.user.guild_permissions.manage_guild:
-            return await self._send_error(interaction, lang, "tickets.missing_user_perms")
+            return await self._send_error(interaction, lang, "tickets.missing_user_perms", followup=True)
         if not db.enabled:
-            return await self._send_error(interaction, lang, "tickets.db_unavailable")
+            return await self._send_error(interaction, lang, "tickets.db_unavailable", followup=True)
 
-        await interaction.response.defer(ephemeral=True)
         view = TicketConfigView(
             self.bot,
             getattr(self.bot, "server_settings", None),
@@ -5064,6 +5216,7 @@ class TicketsCog(commands.Cog):
     @ticket_group.command(name="open", description="Open a new private support ticket thread")
     @app_commands.describe(topic="Optional summary of your issue or question")
     async def cmd_open(self, interaction: discord.Interaction, topic: Optional[str] = ""):
+        await _defer_if_needed(interaction, ephemeral=True)
         lang = await resolve_locale(interaction)
         if interaction.guild and db.enabled:
             cfg = await db.get_ticket_config(interaction.guild.id)
@@ -5076,7 +5229,7 @@ class TicketsCog(commands.Cog):
                     initial_topic=(topic or "").strip(),
                 )
                 await picker.build()
-                return await interaction.response.send_message(view=picker, ephemeral=True)
+                return await interaction.followup.send(view=picker, ephemeral=True)
         await self.create_ticket_for_user(interaction, topic=topic or "")
 
     @ticket_group.command(name="claim", description="Claim this ticket as a support staff member")
@@ -5116,15 +5269,16 @@ class TicketsCog(commands.Cog):
         interaction: discord.Interaction,
         staff: Optional[discord.Member] = None,
     ):
+        await _defer_if_needed(interaction, ephemeral=True)
         lang = await resolve_locale(interaction)
         if not interaction.guild:
-            return await self._send_error(interaction, lang, "tickets.dashboard.server_only")
+            return await self._send_error(interaction, lang, "tickets.dashboard.server_only", followup=True)
         if not db.enabled:
-            return await self._send_error(interaction, lang, "tickets.db_unavailable")
+            return await self._send_error(interaction, lang, "tickets.db_unavailable", followup=True)
 
         cfg = await db.get_ticket_config(interaction.guild.id) or default_ticket_config(interaction.guild.id)
         if not self.is_staff(interaction.user, cfg):
-            return await self._send_error(interaction, lang, "tickets.not_staff")
+            return await self._send_error(interaction, lang, "tickets.not_staff", followup=True)
 
         stats = await db.get_staff_rating_stats(
             interaction.guild.id,
@@ -5179,7 +5333,7 @@ class TicketsCog(commands.Cog):
             if staff is not None
             else get_string("tickets.stats.title", lang, server=interaction.guild.name)
         )
-        await interaction.response.send_message(
+        await interaction.followup.send(
             view=template.info(title=title, message="\n".join(lines)[:3800]),
             ephemeral=True,
         )
@@ -5200,17 +5354,17 @@ class TicketsCog(commands.Cog):
         interaction: discord.Interaction,
         status: Optional[str] = "active",
     ):
+        await _defer_if_needed(interaction, ephemeral=True)
         lang = await resolve_locale(interaction)
         if not interaction.guild:
-            return await self._send_error(interaction, lang, "tickets.dashboard.server_only")
+            return await self._send_error(interaction, lang, "tickets.dashboard.server_only", followup=True)
         if not db.enabled:
-            return await self._send_error(interaction, lang, "tickets.db_unavailable")
+            return await self._send_error(interaction, lang, "tickets.db_unavailable", followup=True)
 
         cfg = await db.get_ticket_config(interaction.guild.id) or default_ticket_config(interaction.guild.id)
         if not self.is_staff(interaction.user, cfg):
-            return await self._send_error(interaction, lang, "tickets.not_staff")
+            return await self._send_error(interaction, lang, "tickets.not_staff", followup=True)
 
-        await interaction.response.defer(ephemeral=True)
         view = TicketQueueView(
             self.bot,
             interaction.guild,
@@ -5247,15 +5401,15 @@ class TicketsCog(commands.Cog):
 
     @ticket_group.command(name="snippets", description="Create, edit, or delete server staff canned responses")
     async def cmd_snippets(self, interaction: discord.Interaction):
+        await _defer_if_needed(interaction, ephemeral=True)
         lang = await resolve_locale(interaction)
         if not interaction.guild:
-            return await self._send_error(interaction, lang, "tickets.dashboard.server_only")
+            return await self._send_error(interaction, lang, "tickets.dashboard.server_only", followup=True)
         if not interaction.user.guild_permissions.manage_guild:
-            return await self._send_error(interaction, lang, "tickets.missing_user_perms")
+            return await self._send_error(interaction, lang, "tickets.missing_user_perms", followup=True)
         if not db.enabled:
-            return await self._send_error(interaction, lang, "tickets.db_unavailable")
+            return await self._send_error(interaction, lang, "tickets.db_unavailable", followup=True)
 
-        await interaction.response.defer(ephemeral=True)
         view = TicketSnippetsView(interaction.guild, interaction.user)
         await view.build()
         await interaction.followup.send(view=view, ephemeral=True)
@@ -5263,21 +5417,22 @@ class TicketsCog(commands.Cog):
     @ticket_group.command(name="add", description="Add a member to the current ticket thread")
     @app_commands.describe(member="Member to add to this ticket")
     async def cmd_add(self, interaction: discord.Interaction, member: discord.Member):
+        await _defer_if_needed(interaction, ephemeral=True)
         lang = await resolve_locale(interaction)
         if not isinstance(interaction.channel, discord.Thread):
-            return await self._send_error(interaction, lang, "tickets.not_a_ticket")
+            return await self._send_error(interaction, lang, "tickets.not_a_ticket", followup=True)
         if not db.enabled:
-            return await self._send_error(interaction, lang, "tickets.db_unavailable")
+            return await self._send_error(interaction, lang, "tickets.db_unavailable", followup=True)
 
         ticket = await db.get_ticket_by_thread(interaction.channel.id)
         if not ticket:
-            return await self._send_error(interaction, lang, "tickets.not_a_ticket")
+            return await self._send_error(interaction, lang, "tickets.not_a_ticket", followup=True)
         if ticket.get("status") == "closed":
-            return await self._send_error(interaction, lang, "tickets.already_closed")
+            return await self._send_error(interaction, lang, "tickets.already_closed", followup=True)
 
         cfg = await db.get_ticket_config(interaction.guild.id) or default_ticket_config(interaction.guild.id)
         if not self.is_staff(interaction.user, cfg, ticket):
-            return await self._send_error(interaction, lang, "tickets.not_staff")
+            return await self._send_error(interaction, lang, "tickets.not_staff", followup=True)
 
         try:
             await interaction.channel.add_user(member)
@@ -5286,11 +5441,12 @@ class TicketsCog(commands.Cog):
                 interaction,
                 lang,
                 "tickets.member_update_failed",
+                followup=True,
                 member=member.mention,
                 error=str(exc),
             )
 
-        await interaction.response.send_message(
+        await interaction.followup.send(
             view=template.success(
                 title=get_string("tickets.added_user_title", lang),
                 message=get_string("tickets.added_user_message", lang, member=member.mention),
@@ -5301,24 +5457,25 @@ class TicketsCog(commands.Cog):
     @ticket_group.command(name="remove", description="Remove a member from the current ticket thread")
     @app_commands.describe(member="Member to remove from this ticket")
     async def cmd_remove(self, interaction: discord.Interaction, member: discord.Member):
+        await _defer_if_needed(interaction, ephemeral=True)
         lang = await resolve_locale(interaction)
         if not isinstance(interaction.channel, discord.Thread):
-            return await self._send_error(interaction, lang, "tickets.not_a_ticket")
+            return await self._send_error(interaction, lang, "tickets.not_a_ticket", followup=True)
         if not db.enabled:
-            return await self._send_error(interaction, lang, "tickets.db_unavailable")
+            return await self._send_error(interaction, lang, "tickets.db_unavailable", followup=True)
 
         ticket = await db.get_ticket_by_thread(interaction.channel.id)
         if not ticket:
-            return await self._send_error(interaction, lang, "tickets.not_a_ticket")
+            return await self._send_error(interaction, lang, "tickets.not_a_ticket", followup=True)
         if ticket.get("status") == "closed":
-            return await self._send_error(interaction, lang, "tickets.already_closed")
+            return await self._send_error(interaction, lang, "tickets.already_closed", followup=True)
 
         cfg = await db.get_ticket_config(interaction.guild.id) or default_ticket_config(interaction.guild.id)
         if not self.is_staff(interaction.user, cfg, ticket):
-            return await self._send_error(interaction, lang, "tickets.not_staff")
+            return await self._send_error(interaction, lang, "tickets.not_staff", followup=True)
 
         if int(member.id) == int(ticket["user_id"]):
-            return await self._send_error(interaction, lang, "tickets.cannot_remove_opener")
+            return await self._send_error(interaction, lang, "tickets.cannot_remove_opener", followup=True)
 
         try:
             await interaction.channel.remove_user(member)
@@ -5327,11 +5484,12 @@ class TicketsCog(commands.Cog):
                 interaction,
                 lang,
                 "tickets.member_update_failed",
+                followup=True,
                 member=member.mention,
                 error=str(exc),
             )
 
-        await interaction.response.send_message(
+        await interaction.followup.send(
             view=template.success(
                 title=get_string("tickets.removed_user_title", lang),
                 message=get_string("tickets.removed_user_message", lang, member=member.mention),
@@ -5559,6 +5717,29 @@ def _register_ticket_settings():
         max_length=80,
         getter=_make_getter("button_label", ""),
         setter=_make_setter("button_label"),
+        on_change=_refresh_panel_on_change,
+        category="tickets",
+        source="tickets",
+    )
+    register_setting(
+        key="tickets.panel_footer",
+        description="Custom footer text displayed on the ticket panel message (empty uses localized default).",
+        value_type="str",
+        default="",
+        max_length=200,
+        getter=_make_getter("panel_footer", ""),
+        setter=_make_setter("panel_footer"),
+        on_change=_refresh_panel_on_change,
+        category="tickets",
+        source="tickets",
+    )
+    register_setting(
+        key="tickets.panel_footer_enabled",
+        description="Whether the footer is shown on the ticket panel message (false removes the footer).",
+        value_type="bool",
+        default=True,
+        getter=_make_getter("panel_footer_enabled", True),
+        setter=_make_setter("panel_footer_enabled"),
         on_change=_refresh_panel_on_change,
         category="tickets",
         source="tickets",
