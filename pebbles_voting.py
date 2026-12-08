@@ -76,9 +76,10 @@ except ImportError:
 
 logger = logging.getLogger("pebbles_voting")
 
-# In-memory hint throttling and short-lived voter cache
+# In-memory hint throttling, RNG, and short-lived voter cache
 _LAST_HINT_AT: Dict[int, float] = {}
 _VOTER_STATUS_CACHE: Dict[int, Tuple[bool, float]] = {}
+_HINT_RNG = random.Random()
 
 
 def reset_hint_state() -> None:
@@ -236,7 +237,7 @@ async def maybe_get_vote_hint(
     if now - last_hint < cooldown:
         return None
 
-    rand_src = rng or random
+    rand_src = rng or _HINT_RNG
     chance = VOTE_HINT_CHANCE_VOTER if voter else VOTE_HINT_CHANCE_NON_VOTER
     if rand_src.random() >= chance:
         return None

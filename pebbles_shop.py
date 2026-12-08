@@ -69,12 +69,12 @@ try:
     EMOJI_CROSS = getattr(pc, "EMOJI_CROSS", "<:cr:1481722596327297177>")
     EMOJI_WARNING = getattr(pc, "EMOJI_WARNING", "<:wn:1520360511039082537>")
     EMOJI_CLOCK = getattr(pc, "EMOJI_CLOCK", "<:cl:1481722597312958485>")
-    EMOJI_BANK = getattr(pc, "EMOJI_CLIPBOARD", "<:cb:1494012289601503324>")
-    EMOJI_CLIPBOARD = getattr(pc, "EMOJI_CLIPBOARD", "<:cb:1494012289601503324>")
+    EMOJI_BANK = "🏦"
+    EMOJI_CLIPBOARD = "📋"
     EMOJI_NETWORTH = getattr(pc, "EMOJI_BOOST", "<:cobo:1493663694289371360>")
-    EMOJI_SWORDS = getattr(pc, "EMOJI_SECURITY", "<:mosw:1493663587682484234>")
+    EMOJI_SWORDS = "⚔️"
     EMOJI_BULLET = getattr(pc, "EMOJI_PENDING", "<:pending:1505930291175358665>")
-    EMOJI_SHOP = getattr(pc, "EMOJI_HUB", "<:hub:1495443239237324922>")
+    EMOJI_SHOP = "🛒"
     EMOJI_FISH_ROD = getattr(pc, "EMOJI_FISH_ROD", "🎣")
     EMOJI_PICKAXE = getattr(pc, "EMOJI_PICKAXE", "⛏️")
     EMOJI_LOCK = getattr(pc, "EMOJI_LOCK", "🔒")
@@ -102,12 +102,12 @@ except ImportError:
     EMOJI_CROSS = "<:cr:1481722596327297177>"
     EMOJI_WARNING = "<:wn:1520360511039082537>"
     EMOJI_CLOCK = "<:cl:1481722597312958485>"
-    EMOJI_BANK = "<:cb:1494012289601503324>"
-    EMOJI_CLIPBOARD = "<:cb:1494012289601503324>"
+    EMOJI_BANK = "🏦"
+    EMOJI_CLIPBOARD = "📋"
     EMOJI_NETWORTH = "<:cobo:1493663694289371360>"
-    EMOJI_SWORDS = "<:mosw:1493663587682484234>"
+    EMOJI_SWORDS = "⚔️"
     EMOJI_BULLET = "<:pending:1505930291175358665>"
-    EMOJI_SHOP = "<:hub:1495443239237324922>"
+    EMOJI_SHOP = "🛒"
     EMOJI_FISH_ROD = "🎣"
     EMOJI_PICKAXE = "⛏️"
     EMOJI_LOCK = "🔒"
@@ -131,7 +131,7 @@ except ImportError:
     ItemDefinition = None
 
 EMOJI_ID = "<:ID:1493663589246963812>"
-EMOJI_USER = "<:uad:1493663591239254046>"
+EMOJI_USER = "🐧"
 
 # Feature Gating Check
 async def check_economy_active(interaction: discord.Interaction) -> bool:
@@ -980,7 +980,7 @@ class ShopView(ui.LayoutView):
         wallet_str = _loc("pebbles.shop.wallet_label", self.lang, "Your Wallet")
 
         header_lines = [
-            f"# {EMOJI_SHOP} {title} — {cat_display}",
+            f"# {title} — {cat_display}",
             f"{EMOJI_PEBBLE} **{wallet_str}:** {self.user_wallet:,} Pebbles",
         ]
         if self.discount_rate > 0:
@@ -1240,14 +1240,14 @@ class InventoryView(ui.LayoutView):
             "pebbles.inventory.stats_line",
             self.lang,
             "{clipboard} **Items Owned:** {count:,} • {networth} **Market Asset Value:** {value:,} {pebble}\n",
-            clipboard=EMOJI_CLIPBOARD,
+            clipboard="",
             count=total_items_count,
             networth=EMOJI_NETWORTH,
             value=total_market_value,
             pebble=EMOJI_PEBBLE,
-        )
+        ).lstrip()
         header_lines = [
-            f"# <:cb:1494012289601503324> {title}",
+            f"# {title}",
             stats_line,
         ]
 
