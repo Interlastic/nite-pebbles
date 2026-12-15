@@ -1,0 +1,230 @@
+{
+  "people": {
+    "inter": {
+      "name": "Inter",
+      "github": "interlastic",
+      "discord": "1300502920613335162",
+      "custom": ""
+    }
+  },
+  "entries": [
+    {
+      "extension_file": "fun_commands",
+      "name": "Fun Commands",
+      "description": "Fun Commands to lighten up the mood (I guess)",
+      "dependencies": [
+        "aiohttp",
+        "playwright",
+        "Jinja2",
+        "Pillow",
+        "pyfiglet"
+      ],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Base"
+          }
+        ],
+        "Contributers": [
+          {
+            "id": "inter",
+            "contributions": "Base"
+          }
+        ]
+      }
+    },
+    {
+      "extension_file": "moderation",
+      "name": "Moderation",
+      "description": "Moderation features (like banning)",
+      "dependencies": [
+        "rapidfuzz"
+      ],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Base"
+          }
+        ],
+        "Contributers": [
+          {
+            "id": "inter",
+            "contributions": "Base"
+          }
+        ]
+      }
+    },
+    {
+      "extension_file": "moderation_logs.entry",
+      "name": "Moderation Logs",
+      "description": "Logs events to a specific channel",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Base"
+          }
+        ],
+        "Contributers": [
+          {
+            "id": "inter",
+            "contributions": "Base"
+          }
+        ]
+      }
+    },
+    {
+      "extension_file": "server_stats",
+      "name": "Server Stats",
+      "description": "Automatically update server and channel names with live statistics.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
+    },
+    {
+      "extension_file": "info",
+      "name": "Info Commands",
+      "description": "Comprehensive server, user, avatar, and banner information viewer.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
+    },
+    {
+      "extension_file": "pebbles_economy",
+      "name": "Pebbles Economy",
+      "description": "Comprehensive baby penguin pebble currency, banking, earning, gambling, and courtship.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
+    },
+    {
+      "extension_file": "pebbles_earning",
+      "name": "Pebbles Earning Loops",
+      "description": "Daily rewards, careers, foraging, fishing, digging, and Antarctic crime.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
+    },
+    {
+      "extension_file": "pebbles_gambling",
+      "name": "Pebbles Casino & Gambling",
+      "description": "Coinflip, dice duels, slots, blackjack, and rock-paper-scissors.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
+    },
+    {
+      "extension_file": "pebbles_marriage",
+      "name": "Pebbles Penguin Courtship & Marriage",
+      "description": "Propose with prized pebbles, shared nests, love meter, and partner perks.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
+    },
+    {
+      "extension_file": "pebbles_shop",
+      "name": "Pebbles Shop & Inventory",
+      "description": "Buy tools, defenses, consumables, sell treasures, and manage backpack.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
+    },
+    {
+      "extension_file": "pebbles_adventures",
+      "name": "Pebbles Adventures",
+      "description": "Branching expeditions, rotating delivery contracts, and permanent discovery collections.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
+    },
+    {
+      "extension_file": "pebbles_voting",
+      "name": "Pebbles Top.gg Voting",
+      "description": "Top.gg vote rewards, temporary earn multipliers, shop discounts, and vote hints.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
+    },
+    {
+      "extension_file": "tickets",
+      "name": "Support Tickets",
+      "description": "Private-thread support ticket system with per-user/guild limits, transcripts, and /ask AI setup.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
+    }
+  ]
+}
