@@ -260,7 +260,6 @@
         "webhook_update": "Webhook Updated"
       },
       "options": {
-        "msg_create": "Message Sent",
         "msg_edit": "Message Edited",
         "msg_delete": "Message Deleted",
         "bulk_delete": "Bulk Deletions",
@@ -300,8 +299,6 @@
         "voice_effect": "Voice Effects",
         "audit_log": "Audit Log Entries",
         "interactions": "Interactions",
-        "presence": "Presence Updates",
-        "typing": "Typing Start",
         "entitlements": "Entitlements",
         "subscriptions": "Subscriptions",
         "sound_all": "Soundboard",
@@ -318,7 +315,6 @@
         "sound_remove": "Soundboard Deleted"
       },
       "event_titles": {
-        "message_add": "Message Sent",
         "message_update": "Message Edited",
         "message_remove": "Message Deleted",
         "member_add": "Member Joined",
@@ -360,7 +356,6 @@
       },
       "event_formats": {
         "action_by": "**Action by**: {mention}",
-        "message_create": "Message by {author} in {channel} [[Jump to message]({url})]\n**Content**: {content}",
         "message_delete": "Message by {author} deleted in {channel} [[Jump to context]({url})]\nContent: {content}",
         "message_edit": "Message by {author} edited in {channel} [[Jump to message]({url})]\n**Before**: {before}\n**After**: {after}",
         "bulk_delete_info": "{count} messages deleted in {channel}",
@@ -2063,7 +2058,7 @@
       "title": "Ticket #{number:04d} Receipt — {server}",
       "body": "Your support ticket **#{number:04d}** on **{server}** has been closed.\n**Category:** {category}\n**Topic:** {topic}\n**Reason:** {reason}",
       "rating_prompt": "How was your support experience? Click a rating button below (1 = Poor, 5 = Excellent):",
-      "footer": "Your ticket transcript (.txt) is attached above."
+      "footer": "Your ticket transcript (.html) is attached above."
     },
     "rating": {
       "button_label": "{score}/5",
@@ -2201,7 +2196,7 @@
         "texts_reset_title": "Texts Reset",
         "texts_reset_message": "Panel and welcome texts were reset to localized defaults.",
         "dm_transcript_label": "DM Transcript Receipt on Close",
-        "dm_transcript_desc": "Automatically DM the ticket opener a copy of their .txt transcript when the ticket closes.",
+        "dm_transcript_desc": "Automatically DM the ticket opener a copy of their .html transcript when the ticket closes.",
         "rating_label": "CSAT 1–5 Rating Prompt on Close",
         "rating_desc": "Send the opener a 1–5 rating prompt in DMs after closing so you can track staff support quality.",
         "rating_comment_label": "Optional Rating Feedback Comment",

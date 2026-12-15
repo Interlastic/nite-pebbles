@@ -169,9 +169,9 @@ class ModerationLogs(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message(self, message):
-        if not message.guild or message.author.bot: return
-        if await self._is_logged(message.guild.id, LoggingFlags.MESSAGE_CREATE):
-            await messages.handle_message_create(self.bot, message)
+        if not message.guild or getattr(message.author, "bot", False):
+            return
+        await messages.cache_message(self.bot, message)
 
     @commands.Cog.listener()
     async def on_message_delete(self, message):

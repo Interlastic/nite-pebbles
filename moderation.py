@@ -9,60 +9,7 @@ from pathlib import Path
 from datetime import timedelta
 from discord.utils import utcnow
 from locales import get_string, resolve_locale, get_localized
-from rapidfuzz import process, fuzz
-
-class FuzzyUserSelect(ui.LayoutView):
-    def __init__(self, cog, results, action_func, reason, duration=None, delete_messages="0", lang="en", orig_message=None):
-        super().__init__(timeout=60)
-        self.cog = cog
-        self.results = results
-        self.action_func = action_func
-        self.reason = reason
-        self.duration = duration
-        self.delete_messages = delete_messages
-        self.orig_message = orig_message
-
-        options = []
-        for user, score, _ in results[:25]:
-            label = f"{user.display_name} (@{user.name})"
-            if len(label) > 100: label = label[:97] + "..."
-            options.append(discord.SelectOption(
-                label=label,
-                description=f"ID: {user.id} | Match: {int(score)}%",
-                value=str(user.id)
-            ))
-
-        select = ui.Select(placeholder=get_string("moderation.fuzzy_select.placeholder", lang), options=options)
-        select.callback = self.select_callback
-        
-        container = ui.Container(
-            ui.TextDisplay(content=f"# {get_string('moderation.fuzzy_select.title', lang)}"),
-            ui.ActionRow(select),
-            accent_colour=discord.Colour.orange()
-        )
-        self.add_item(container)
-
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        initiator = self.orig_message.author if self.orig_message else None
-        if initiator and interaction.user.id != initiator.id:
-            await interaction.response.send_message(get_string("errors.not_button_owner", self.lang), ephemeral=True)
-            return False
-        return True
-
-    async def select_callback(self, interaction: discord.Interaction):
-        user_id = int(interaction.data["values"][0])
-        user = interaction.guild.get_member(user_id) or await self.cog.bot.fetch_user(user_id)
-        
-        # Attach context to interaction for the action function
-        if self.orig_message and self.orig_message.reference:
-            interaction.message_ref = self.orig_message.reference.resolved
-            
-        if self.duration:
-            await self.action_func(interaction, user, self.duration, self.reason, edit=True)
-        elif self.delete_messages != "0":
-            await self.action_func(interaction, user, self.reason, self.delete_messages, edit=True)
-        else:
-            await self.action_func(interaction, user, self.reason, edit=True)
+from rapidfuzz import fuzz
 
 class DMMessageEditModal(ui.Modal):
     def __init__(self, cog, guild_id, lang):
@@ -358,45 +305,6 @@ class Moderation(commands.Cog):
         self.bot = bot
         self.emojis = self._load_emojis()
 
-    class MockInteraction:
-        def __init__(self, message, bot):
-            self.guild = message.guild
-            self.user = message.author
-            self.channel = message.channel
-            self.bot = bot
-            self.message = None
-            self.response = self.MockResponse(self)
-            self.followup = self.MockFollowup(self)
-            self.type = discord.InteractionType.application_command
-            
-        async def edit_original_response(self, **kwargs):
-            if "ephemeral" in kwargs: del kwargs["ephemeral"]
-            if self.message:
-                await self.message.edit(**kwargs)
-            else:
-                self.message = await self.channel.send(**kwargs)
-
-        class MockResponse:
-            def __init__(self, parent):
-                self.parent = parent
-            def is_done(self): return self.parent.message is not None
-            async def defer(self, **kwargs): pass
-            async def send_message(self, **kwargs):
-                if "ephemeral" in kwargs: del kwargs["ephemeral"]
-                self.parent.message = await self.parent.channel.send(**kwargs)
-            async def edit_message(self, **kwargs):
-                if self.parent.message:
-                    await self.parent.message.edit(**kwargs)
-                else:
-                    self.parent.message = await self.parent.channel.send(**kwargs)
-
-        class MockFollowup:
-            def __init__(self, parent):
-                self.parent = parent
-            async def send(self, **kwargs):
-                if "ephemeral" in kwargs: del kwargs["ephemeral"]
-                self.parent.message = await self.parent.channel.send(**kwargs)
-
     async def do_mod_response(self, interaction, view, edit=False):
         kwargs = {"view": view, "allowed_mentions": discord.AllowedMentions.none()}
         if edit:
@@ -628,13 +536,7 @@ class Moderation(commands.Cog):
             return await self.send_mod_error(interaction, "ban", user, "I do not have the required permissions to execute this.", attempt, reason, delete_messages, edit, lang=lang)
 
         try:
-            # Try to notify user first
-            ctx_msg = None
-            if hasattr(interaction, "message_ref"):
-                ctx_msg = interaction.message_ref
-            elif isinstance(interaction, self.MockInteraction) and hasattr(interaction, "orig_message") and interaction.orig_message.reference:
-                ctx_msg = interaction.orig_message.reference.resolved
-
+            ctx_msg = getattr(interaction, "message_ref", None)
             dm_msg = await self.notify_user_moderation(interaction, user, "banned", reason, context_message=ctx_msg)
 
             try:
@@ -680,13 +582,7 @@ class Moderation(commands.Cog):
             return await self.send_mod_error(interaction, "softban", user, "I do not have the required permissions to execute this.", attempt, reason, delete_messages, edit, lang=lang)
 
         try:
-            # Try to notify user first
-            ctx_msg = None
-            if hasattr(interaction, "message_ref"):
-                ctx_msg = interaction.message_ref
-            elif isinstance(interaction, self.MockInteraction) and hasattr(interaction, "orig_message") and interaction.orig_message.reference:
-                ctx_msg = interaction.orig_message.reference.resolved
-
+            ctx_msg = getattr(interaction, "message_ref", None)
             dm_msg = await self.notify_user_moderation(interaction, user, "softbanned", reason, context_message=ctx_msg)
 
             try:
@@ -774,13 +670,7 @@ class Moderation(commands.Cog):
             return await self.send_mod_error(interaction, "unban", user, "I do not have the required permissions to execute this.", attempt, reason, edit=edit, lang=lang)
 
         try:
-            # Try to notify user first
-            ctx_msg = None
-            if hasattr(interaction, "message_ref"):
-                ctx_msg = interaction.message_ref
-            elif isinstance(interaction, self.MockInteraction) and hasattr(interaction, "orig_message") and interaction.orig_message.reference:
-                ctx_msg = interaction.orig_message.reference.resolved
-
+            ctx_msg = getattr(interaction, "message_ref", None)
             dm_msg = await self.notify_user_moderation(interaction, user, "unbanned", reason, context_message=ctx_msg)
 
             try:
@@ -824,13 +714,7 @@ class Moderation(commands.Cog):
             return await self.send_mod_error(interaction, "kick", user, "I do not have the required permissions to execute this.", attempt, reason, edit=edit, lang=lang)
 
         try:
-            # Try to notify user first
-            ctx_msg = None
-            if hasattr(interaction, "message_ref"):
-                ctx_msg = interaction.message_ref
-            elif isinstance(interaction, self.MockInteraction) and hasattr(interaction, "orig_message") and interaction.orig_message.reference:
-                ctx_msg = interaction.orig_message.reference.resolved
-
+            ctx_msg = getattr(interaction, "message_ref", None)
             dm_msg = await self.notify_user_moderation(interaction, user, "kicked", reason, context_message=ctx_msg)
 
             try:
@@ -924,168 +808,6 @@ class Moderation(commands.Cog):
     async def send_mod_error(self, interaction, action_type, user, error_msg, attempt, reason, extra_data=None, edit=False, lang="en"):
         view = ModerationErrorView(self, self.emojis.get('error', ''), action_type, user, error_msg, interaction.user, attempt, reason, extra_data, lang=lang)
         await self.do_mod_response(interaction, view, edit)
-
-    @commands.Cog.listener()
-    async def on_message(self, message: discord.Message):
-        if message.author.bot or not message.guild: return
-        
-        try:
-            settings = await self.bot.server_settings.get_settings(message.guild.id)
-            if not settings.get("bot_enabled", True): return
-            
-            lang = settings.get("language", "en")
-            prefix = settings.get("prefix", ",")
-            
-            if message.content.startswith(prefix):
-                content = message.content[len(prefix):].strip()
-                parts = content.split(" ", 1)
-                cmd = parts[0].lower()
-                args = parts[1] if len(parts) > 1 else ""
-                
-                # Shortcuts
-                shortcuts = {
-                    "to": "timeout",
-                    "kk": "kick",
-                    "uban": "unban",
-                    "uto": "untimeout",
-                    "sb": "softban"
-                }
-                if cmd in shortcuts:
-                    cmd = shortcuts[cmd]
-
-                # Check if cmd is a moderation command
-                mod_cmds = ["ban", "unban", "kick", "timeout", "untimeout", "softban"]
-                if cmd not in mod_cmds: return
-                
-                if not settings.get(f"{cmd}_enabled", True): return
-                
-                # Check permissions
-                perms = message.author.guild_permissions
-                if cmd == "ban" and not perms.ban_members: return
-                if cmd == "softban" and not perms.ban_members: return
-                if cmd == "unban" and not perms.ban_members: return
-                if cmd == "kick" and not perms.kick_members: return
-                if cmd in ["timeout", "untimeout"] and not perms.moderate_members: return
-                
-                target_user = None
-                reason = ""
-                duration = 3600 # Default for timeout
-                
-                # Reply support
-                if message.reference:
-                    ref = message.reference.resolved
-                    if isinstance(ref, discord.Message):
-                        target_user = ref.author
-                        reason = args
-                        
-                        if cmd == "timeout" and args:
-                            rem_parts = args.split()
-                            for i, part in enumerate(rem_parts):
-                                dur_seconds = self.parse_duration(part)
-                                if dur_seconds:
-                                    duration = dur_seconds
-                                    reason = " ".join(rem_parts[:i] + rem_parts[i+1:])
-                                    break
-                
-                if not target_user and args:
-                    # Try to find user in args
-                    arg_parts = args.split()
-                    if not arg_parts: return
-                    
-                    user_str = arg_parts[0]
-                    
-                    # Check for mention
-                    mention_match = re.match(r"<@!?(\d+)>", user_str)
-                    if mention_match:
-                        user_id = int(mention_match.group(1))
-                        target_user = message.guild.get_member(user_id) or await self.bot.fetch_user(user_id)
-                        remaining_args = " ".join(arg_parts[1:])
-                    # Check for ID
-                    elif user_str.isdigit() and len(user_str) >= 17:
-                        user_id = int(user_str)
-                        target_user = message.guild.get_member(user_id) or await self.bot.fetch_user(user_id)
-                        remaining_args = " ".join(arg_parts[1:])
-                    else:
-                        # Fuzzy search needed
-                        search_query = user_str
-                        remaining_args = " ".join(arg_parts[1:])
-                        
-                        if cmd == "unban":
-                            bans = [entry async for entry in message.guild.bans()]
-                            choices = [entry.user for entry in bans]
-                            results = process.extract(search_query, choices, processor=lambda x: f"{x.display_name} {x.name} {x.id}" if not isinstance(x, str) else x, scorer=fuzz.WRatio, limit=25)
-                            results = [r for r in results if r[1] > 50]
-                        else:
-                            # HTTP search
-                            data = await message.guild._state.http.request(
-                                discord.http.Route("GET", "/guilds/{guild_id}/members/search", guild_id=message.guild.id),
-                                params={"query": search_query, "limit": 25}
-                            )
-                            members = [discord.Member(data=d, guild=message.guild, state=message.guild._state) for d in data]
-                            results = [(m, 100.0, 0) for m in members]
-                        
-                        if not results:
-                            return await message.channel.send("No user found.")
-                        
-                        # Show dropdown
-                        action_func = {
-                            "ban": self.perform_ban,
-                            "softban": self.perform_softban,
-                            "unban": self.perform_unban,
-                            "kick": self.perform_kick,
-                            "timeout": self.perform_timeout,
-                            "untimeout": self.perform_untimeout
-                        }[cmd]
-                        
-                        # Parse duration for timeout if present in remaining_args
-                        current_reason = remaining_args
-                        current_duration = 3600
-                        if cmd == "timeout" and remaining_args:
-                            rem_parts = remaining_args.split()
-                            for i, part in enumerate(rem_parts):
-                                dur_seconds = self.parse_duration(part)
-                                if dur_seconds:
-                                    current_duration = dur_seconds
-                                    current_reason = " ".join(rem_parts[:i] + rem_parts[i+1:])
-                                    break
-                        
-                        view = FuzzyUserSelect(self, results, action_func, current_reason, current_duration if cmd == "timeout" else None, lang=lang, orig_message=message)
-                        await message.channel.send(view=view)
-                        return
-                    
-                    # If we have target_user, parse duration and reason from remaining_args
-                    reason = remaining_args
-                    if cmd == "timeout" and remaining_args:
-                        rem_parts = remaining_args.split()
-                        for i, part in enumerate(rem_parts):
-                            dur_seconds = self.parse_duration(part)
-                            if dur_seconds:
-                                duration = dur_seconds
-                                reason = " ".join(rem_parts[:i] + rem_parts[i+1:])
-                                break
-
-                if target_user:
-                    mock_inter = self.MockInteraction(message, self.bot)
-                    mock_inter.orig_message = message # Pass for context
-                    if cmd == "ban": await self.perform_ban(mock_inter, target_user, reason, "0")
-                    elif cmd == "softban": await self.perform_softban(mock_inter, target_user, reason, "86400")
-                    elif cmd == "unban": await self.perform_unban(mock_inter, target_user, reason)
-                    elif cmd == "kick": await self.perform_kick(mock_inter, target_user, reason)
-                    elif cmd == "timeout": await self.perform_timeout(mock_inter, target_user, duration, reason)
-                    elif cmd == "untimeout": await self.perform_untimeout(mock_inter, target_user, reason)
-
-        except Exception as e:
-            traceback.print_exc()
-
-    def parse_duration(self, duration_str):
-        if not duration_str: return None
-        units = {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}
-        match = re.match(r"^(\d+)([smhdw]?)$", duration_str.lower())
-        if match:
-            value = int(match.group(1))
-            unit = match.group(2) or "s"
-            return value * units[unit]
-        return None
 
 async def setup(bot):
     await bot.add_cog(Moderation(bot))
