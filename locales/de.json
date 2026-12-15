@@ -260,7 +260,6 @@
         "webhook_update": "Webhook aktualisiert"
       },
       "options": {
-        "msg_create": "Nachricht gesendet",
         "msg_edit": "Nachricht bearbeitet",
         "msg_delete": "Nachricht gelöscht",
         "bulk_delete": "Massenlöschungen",
@@ -300,8 +299,6 @@
         "voice_effect": "Spracheffekte",
         "audit_log": "Audit-Log Einträge",
         "interactions": "Interaktionen",
-        "presence": "Präsenz-Updates",
-        "typing": "Tippen begonnen",
         "entitlements": "Berechtigungen",
         "subscriptions": "Abonnements",
         "sound_all": "Soundboard",
@@ -318,7 +315,6 @@
         "sound_remove": "Soundboard gelöscht"
       },
       "event_titles": {
-        "message_add": "Nachricht gesendet",
         "message_update": "Nachricht bearbeitet",
         "message_remove": "Nachricht gelöscht",
         "member_add": "Mitglied beigetreten",
@@ -360,7 +356,6 @@
       },
       "event_formats": {
         "action_by": "**Aktion von**: {mention}",
-        "message_create": "Nachricht von {author} in {channel} [[Zur Nachricht springen]({url})]\n**Inhalt**: {content}",
         "message_delete": "Nachricht von {author} gelöscht in {channel} [[Zum Kontext springen]({url})]\nInhalt: {content}",
         "message_edit": "Nachricht von {author} bearbeitet in {channel} [[Zur Nachricht springen]({url})]\n**Vorher**: {before}\n**Nachher**: {after}",
         "bulk_delete_info": "{count} Nachrichten gelöscht in {channel}",
@@ -2063,7 +2058,7 @@
       "title": "Ticket #{number:04d} Beleg — {server}",
       "body": "Dein Support-Ticket **#{number:04d}** auf **{server}** wurde geschlossen.\n**Kategorie:** {category}\n**Thema:** {topic}\n**Grund:** {reason}",
       "rating_prompt": "Wie zufrieden warst du mit dem Support? Klicke unten auf eine Bewertung (1 = Schlecht, 5 = Hervorragend):",
-      "footer": "Dein Ticket-Transkript (.txt) ist oben angehängt."
+      "footer": "Dein Ticket-Transkript (.html) ist oben angehängt."
     },
     "rating": {
       "button_label": "{score}/5",
@@ -2201,7 +2196,7 @@
         "texts_reset_title": "Texte zurückgesetzt",
         "texts_reset_message": "Panel- und Willkommenstexte wurden auf die lokalisierten Standards zurückgesetzt.",
         "dm_transcript_label": "Transkript per DM beim Schließen",
-        "dm_transcript_desc": "Sendet dem Ersteller beim Schließen automatisch das .txt-Transkript per Direktnachricht.",
+        "dm_transcript_desc": "Sendet dem Ersteller beim Schließen automatisch das .html-Transkript per Direktnachricht.",
         "rating_label": "1–5 Sterne-Bewertung beim Schließen",
         "rating_desc": "Sendet dem Ersteller nach dem Schließen eine 1–5-Bewertung per DM für die Team-Statistik.",
         "rating_comment_label": "Optionaler Feedback-Kommentar",

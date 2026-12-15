@@ -11,7 +11,6 @@ except ImportError:
 
 
 class LoggingFlags(IntFlag):
-    MESSAGE_CREATE = 1 << 0
     MESSAGE_EDIT = 1 << 1
     MESSAGE_DELETE = 1 << 2
     BULK_DELETE = 1 << 3
@@ -63,10 +62,15 @@ class LoggingFlags(IntFlag):
     VOICE_EFFECT = 1 << 43
     
     AUDIT_LOG = 1 << 44
-    PRESENCE = 1 << 46
-    TYPING = 1 << 47
     ENTITLEMENTS = 1 << 48
     SUBSCRIPTIONS = 1 << 49
+
+_COMPLETE_FLAGS = 0
+_EVERYTHING_FLAGS = 0
+for _flag in LoggingFlags:
+    _EVERYTHING_FLAGS |= _flag.value
+    if _flag.value < (1 << 39):
+        _COMPLETE_FLAGS |= _flag.value
 
 PRESETS = {
     "essential": (LoggingFlags.MEMBER_JOIN | LoggingFlags.MEMBER_LEAVE_KICK | LoggingFlags.MEMBER_BAN_UNBAN | 
@@ -79,8 +83,8 @@ PRESETS = {
                  LoggingFlags.GUILD_UPDATE | LoggingFlags.MESSAGE_EDIT | LoggingFlags.MESSAGE_DELETE | 
                  LoggingFlags.BULK_DELETE | LoggingFlags.MESSAGE_PIN | LoggingFlags.THREAD_CREATE |
                  LoggingFlags.THREAD_UPDATE | LoggingFlags.THREAD_DELETE),
-    "complete": (1 << 39) - 1,
-    "everything": (1 << 50) - 1,
+    "complete": _COMPLETE_FLAGS,
+    "everything": _EVERYTHING_FLAGS,
     "clear": 0
 }
 
@@ -153,7 +157,6 @@ class LoggingConfigView(ui.LayoutView):
         self.pages = [
             ("cat_core", [
                 ("cat_messages", [
-                    ("msg_create", LoggingFlags.MESSAGE_CREATE),
                     ("msg_edit", LoggingFlags.MESSAGE_EDIT),
                     ("msg_delete", LoggingFlags.MESSAGE_DELETE),
                     ("bulk_delete", LoggingFlags.BULK_DELETE),
@@ -225,9 +228,7 @@ class LoggingConfigView(ui.LayoutView):
                     ("voice_effect", LoggingFlags.VOICE_EFFECT)
                 ]),
                 ("cat_technical", [
-                    ("audit_log", LoggingFlags.AUDIT_LOG),
-                    ("presence", LoggingFlags.PRESENCE),
-                    ("typing", LoggingFlags.TYPING)
+                    ("audit_log", LoggingFlags.AUDIT_LOG)
                 ]),
                 ("cat_monetization", [
                     ("entitlements", LoggingFlags.ENTITLEMENTS),
