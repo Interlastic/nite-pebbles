@@ -2309,5 +2309,81 @@
       "spinning_title": "Kręcenie bębnami...",
       "title": "Antarktyczne Automaty"
     }
+  },
+  "antiraid": {
+    "errors": {
+      "server_only": "To polecenie może być używane wyłącznie na serwerze.",
+      "missing_permission": "Potrzebujesz uprawnienia **Zarządzanie serwerem**, aby skonfigurować Anti-Raid.",
+      "exempt_target_required": "Podaj `role` lub `channel`, aby zmodyfikować wyjątki."
+    },
+    "common": {
+      "enabled": "<:ch:1481722599590334565> Włączone",
+      "disabled": "<:cr:1481722596327297177> Wyłączone",
+      "none": "Brak",
+      "not_set": "Nie skonfigurowano"
+    },
+    "actions": {
+      "delete": "Usunięto wiadomość",
+      "warn": "Usunięto + Ostrzeżono",
+      "timeout": "Usunięto + Wyciszono ({minutes} min)",
+      "ban": "Usunięto + Zbanowano"
+    },
+    "action_labels": {
+      "delete": "Tylko usunięcie",
+      "warn": "Ostrzeżenie",
+      "timeout": "Wyciszenie",
+      "ban": "Ban"
+    },
+    "triggers": {
+      "phishing": "Link phishingowy / oszustwo",
+      "phishing_redirect": "Łańcuch przekierowań phishingowych",
+      "duplicate_raid": "Międzykanałowy rajd duplikatów",
+      "burst_url": "Gwałtowna seria linków na wielu kanałach",
+      "burst_attachment": "Gwałtowna seria załączników",
+      "burst_mention": "Gwałtowna seria wzmianek",
+      "burst_message": "Międzykanałowa seria wiadomości"
+    },
+    "setup": {
+      "title": "Zaktualizowano konfigurację Anti-Raid",
+      "message": "**Status:** {status}\n**Kanał logów:** {log_channel}\n**Sprawdzanie linków phishingowych:** {phishing}\n**Sprawdzanie przekierowań:** {redirect_check}\n**Międzykanałowy rajd duplikatów:** {duplicate_raid} ({duplicate_channels} kanały / {duplicate_window}s)\n**Ochrona przed seriami:** {burst} ({burst_window}s)\n**Maksymalna eskalacja:** {max_action}\n**Czas wyciszenia:** {timeout_minutes} min",
+      "footer": "100% deterministyczne • Okna w pamięci RAM <= 30s • Brak zapisu wiadomości poza platformą"
+    },
+    "toggle": {
+      "enabled_title": "Anti-Raid włączony",
+      "enabled_message": "Deterministyczna ochrona przed phishingiem i międzykanałowym rajdem jest teraz **włączona** na serwerze **{guild}**.\n**Kanał logów:** {log_channel}",
+      "disabled_title": "Anti-Raid wyłączony",
+      "disabled_message": "Ochrona Anti-Raid jest teraz **wyłączona** na serwerze **{guild}**."
+    },
+    "status": {
+      "title": "Status ochrony Anti-Raid",
+      "message": "**Status:** {status}\n**Kanał logów:** {log_channel}\n\n**Silniki detekcji**\n• **Inspekcja URL phishingowych:** {phishing}\n• **Bezpieczne pod kątem SSRF sprawdzanie przekierowań:** {redirect_check}\n• **Międzykanałowy rajd duplikatów:** {duplicate_raid} ({duplicate_channels} różne kanały / {duplicate_window}s)\n• **Limitowanie serii:** {burst} (okno {burst_window}s | URL: {burst_urls}, Pliki: {burst_attachments}, Wzmianki: {burst_mentions}, Wiad.: {burst_messages})\n\n**Eskalacja i pamięć podręczna**\n• **Maksymalna akcja:** {max_action} (`delete -> warn -> timeout ({timeout_minutes}m) -> ban`)\n• **Lista blokowanych domen:** {blocklist_count} domen w pamięci RAM\n\n**Wyjątki**\n• **Role:** {exempt_roles}\n• **Kanały:** {exempt_channels}",
+      "footer": "Domyślnie wyłączone • Wyłącznie okna SHA-256 w pamięci RAM"
+    },
+    "exempt": {
+      "added_title": "Dodano wyjątek",
+      "added_message": "Dodano {targets} do listy wyjątków Anti-Raid.",
+      "removed_title": "Usunięto wyjątek",
+      "removed_message": "Usunięto {targets} z listy wyjątków Anti-Raid.",
+      "list_title": "Wyjątki Anti-Raid",
+      "list_message": "**Wyłączone role:** {exempt_roles}\n**Wyłączone kanały:** {exempt_channels}",
+      "unchanged": "Nie było potrzeby wprowadzania zmian w wyjątkach."
+    },
+    "warn": {
+      "title": "Automatyczne powiadomienie moderacyjne",
+      "message": "{user}, Twoja wiadomość uruchomiła ochronę **{trigger}** i została usunięta."
+    },
+    "alert": {
+      "title": "Uruchomiono ochronę Anti-Raid",
+      "message": "**Użytkownik:** {user} (`{user_id}`)\n**Kanał:** {channel}\n**Reguła:** {trigger}\n**Szczegóły:** {details}\n**Podjęta akcja:** {action}\n**Usunięte wiadomości:** {deleted_count}{note_line}",
+      "detail_phishing": "Dopasowano zablokowaną domenę `{domain}`",
+      "detail_phishing_redirect": "Przekierowanie ({hops} skoki) do zablokowanej domeny `{domain}`",
+      "detail_duplicate": "Identyczny skrót treści na {channels} różnych kanałach w ciągu {window}s",
+      "detail_burst": "Seria na {channels} kanale/kanałach w ciągu {window}s (URL: {urls}, Załączniki: {attachments}, Wzmianki: {mentions}, Wiadomości: {messages})",
+      "note_hierarchy": "\n**Uwaga:** Pominięto eskalację z powodu hierarchii ról lub braku uprawnień bota.",
+      "note_timeout_failed": "\n**Uwaga:** Nie można zastosować wyciszenia z powodu braku uprawnienia `Moderowanie członków` lub hierarchii ról.",
+      "note_ban_failed": "\n**Uwaga:** Nie można zastosować bana z powodu braku uprawnienia `Banowanie członków` lub hierarchii ról.",
+      "audit_reason": "NiteBot Anti-Raid ({trigger})",
+      "footer": "Deterministyczny Anti-Raid • ID serwera {guild_id}"
+    }
   }
 }

@@ -2309,5 +2309,81 @@
         "modal_hint_placeholder": "e.g. Windows 11 / v2.4.1"
       }
     }
+  },
+  "antiraid": {
+    "errors": {
+      "server_only": "This command can only be used inside a server.",
+      "missing_permission": "You need the **Manage Server** permission to configure Anti-Raid.",
+      "exempt_target_required": "Please specify a `role` or `channel` to modify exemptions."
+    },
+    "common": {
+      "enabled": "<:ch:1481722599590334565> Enabled",
+      "disabled": "<:cr:1481722596327297177> Disabled",
+      "none": "None",
+      "not_set": "Not configured"
+    },
+    "actions": {
+      "delete": "Message Deleted",
+      "warn": "Deleted + Warned",
+      "timeout": "Deleted + Timed Out ({minutes}m)",
+      "ban": "Deleted + Banned"
+    },
+    "action_labels": {
+      "delete": "Delete Only",
+      "warn": "Warn",
+      "timeout": "Timeout",
+      "ban": "Ban"
+    },
+    "triggers": {
+      "phishing": "Phishing / Scam URL",
+      "phishing_redirect": "Phishing Redirect Chain",
+      "duplicate_raid": "Cross-Channel Duplicate Raid",
+      "burst_url": "Rapid Multi-Channel URL Burst",
+      "burst_attachment": "Rapid Attachment Burst",
+      "burst_mention": "Rapid Mention Burst",
+      "burst_message": "Multi-Channel Message Burst"
+    },
+    "setup": {
+      "title": "Anti-Raid Configuration Updated",
+      "message": "**Status:** {status}\n**Log Channel:** {log_channel}\n**Phishing URL Check:** {phishing}\n**Redirect Chain Check:** {redirect_check}\n**Cross-Channel Duplicate Raid:** {duplicate_raid} ({duplicate_channels} channels / {duplicate_window}s)\n**Burst Protection:** {burst} ({burst_window}s)\n**Max Escalation:** {max_action}\n**Timeout Duration:** {timeout_minutes}m",
+      "footer": "100% deterministic • In-memory sliding windows <= 30s • Zero off-platform message storage"
+    },
+    "toggle": {
+      "enabled_title": "Anti-Raid Enabled",
+      "enabled_message": "Deterministic Anti-Phishing & Cross-Channel Anti-Raid protection is now **enabled** for **{guild}**.\n**Log Channel:** {log_channel}",
+      "disabled_title": "Anti-Raid Disabled",
+      "disabled_message": "Anti-Raid protection is now **disabled** for **{guild}**."
+    },
+    "status": {
+      "title": "Anti-Raid Protection Status",
+      "message": "**Status:** {status}\n**Log Channel:** {log_channel}\n\n**Detection Engines**\n• **Phishing URL Inspection:** {phishing}\n• **SSRF-Safe Redirect Inspection:** {redirect_check}\n• **Cross-Channel Duplicate Raid:** {duplicate_raid} ({duplicate_channels} distinct channels / {duplicate_window}s)\n• **Burst Rate Limiting:** {burst} ({burst_window}s window | URLs: {burst_urls}, Files: {burst_attachments}, Mentions: {burst_mentions}, Msgs: {burst_messages})\n\n**Escalation & Cache**\n• **Max Action:** {max_action} (`delete -> warn -> timeout ({timeout_minutes}m) -> ban`)\n• **Phishing Blocklist:** {blocklist_count} domains cached in RAM\n\n**Exemptions**\n• **Roles:** {exempt_roles}\n• **Channels:** {exempt_channels}",
+      "footer": "Disabled by default • Strictly RAM-only SHA-256 windows"
+    },
+    "exempt": {
+      "added_title": "Exemption Added",
+      "added_message": "Added {targets} to the Anti-Raid exemption list.",
+      "removed_title": "Exemption Removed",
+      "removed_message": "Removed {targets} from the Anti-Raid exemption list.",
+      "list_title": "Anti-Raid Exemptions",
+      "list_message": "**Exempt Roles:** {exempt_roles}\n**Exempt Channels:** {exempt_channels}",
+      "unchanged": "No exemption changes were needed."
+    },
+    "warn": {
+      "title": "Automated Moderation Notice",
+      "message": "{user}, your message triggered **{trigger}** protection and was removed."
+    },
+    "alert": {
+      "title": "Anti-Raid Mitigation Triggered",
+      "message": "**User:** {user} (`{user_id}`)\n**Channel:** {channel}\n**Rule:** {trigger}\n**Details:** {details}\n**Action Taken:** {action}\n**Messages Removed:** {deleted_count}{note_line}",
+      "detail_phishing": "Matched blocklisted domain `{domain}`",
+      "detail_phishing_redirect": "Redirected ({hops} hops) to blocklisted domain `{domain}`",
+      "detail_duplicate": "Identical payload hash across {channels} distinct channels within {window}s",
+      "detail_burst": "Burst across {channels} channel(s) in {window}s (URLs: {urls}, Attachments: {attachments}, Mentions: {mentions}, Messages: {messages})",
+      "note_hierarchy": "\n**Note:** Escalation skipped due to role hierarchy or missing bot permissions.",
+      "note_timeout_failed": "\n**Note:** Timeout could not be applied due to missing `Moderate Members` permission or role hierarchy.",
+      "note_ban_failed": "\n**Note:** Ban could not be applied due to missing `Ban Members` permission or role hierarchy.",
+      "audit_reason": "NiteBot Anti-Raid ({trigger})",
+      "footer": "Deterministic Anti-Raid • Guild ID {guild_id}"
+    }
   }
 }
