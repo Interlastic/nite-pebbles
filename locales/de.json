@@ -2314,5 +2314,81 @@
         "modal_hint_placeholder": "z. B. Windows 11 / v2.4.1"
       }
     }
+  },
+  "antiraid": {
+    "errors": {
+      "server_only": "Dieser Befehl kann nur auf einem Server verwendet werden.",
+      "missing_permission": "Du benötigst die Berechtigung **Server verwalten**, um Anti-Raid zu konfigurieren.",
+      "exempt_target_required": "Bitte gib eine `role` oder einen `channel` an, um Ausnahmen zu ändern."
+    },
+    "common": {
+      "enabled": "<:ch:1481722599590334565> Aktiviert",
+      "disabled": "<:cr:1481722596327297177> Deaktiviert",
+      "none": "Keine",
+      "not_set": "Nicht konfiguriert"
+    },
+    "actions": {
+      "delete": "Nachricht gelöscht",
+      "warn": "Gelöscht + Verwarnt",
+      "timeout": "Gelöscht + Timeout ({minutes} Min.)",
+      "ban": "Gelöscht + Gebannt"
+    },
+    "action_labels": {
+      "delete": "Nur löschen",
+      "warn": "Verwarnen",
+      "timeout": "Timeout",
+      "ban": "Bannen"
+    },
+    "triggers": {
+      "phishing": "Phishing- / Betrugs-URL",
+      "phishing_redirect": "Phishing-Weiterleitungskette",
+      "duplicate_raid": "Kanalübergreifender Duplikat-Raid",
+      "burst_url": "Schneller kanalübergreifender URL-Burst",
+      "burst_attachment": "Schneller Anhang-Burst",
+      "burst_mention": "Schneller Erwähnungs-Burst",
+      "burst_message": "Kanalübergreifender Nachrichten-Burst"
+    },
+    "setup": {
+      "title": "Anti-Raid-Konfiguration aktualisiert",
+      "message": "**Status:** {status}\n**Log-Kanal:** {log_channel}\n**Phishing-URL-Prüfung:** {phishing}\n**Weiterleitungsprüfung:** {redirect_check}\n**Kanalübergreifender Duplikat-Raid:** {duplicate_raid} ({duplicate_channels} Kanäle / {duplicate_window}s)\n**Burst-Schutz:** {burst} ({burst_window}s)\n**Maximale Eskalation:** {max_action}\n**Timeout-Dauer:** {timeout_minutes} Min.",
+      "footer": "100% deterministisch • RAM-Gleitfenster <= 30s • Keine Off-Platform-Nachrichtenspeicherung"
+    },
+    "toggle": {
+      "enabled_title": "Anti-Raid aktiviert",
+      "enabled_message": "Der deterministische Anti-Phishing- & kanalübergreifende Anti-Raid-Schutz ist jetzt für **{guild}** **aktiviert**.\n**Log-Kanal:** {log_channel}",
+      "disabled_title": "Anti-Raid deaktiviert",
+      "disabled_message": "Der Anti-Raid-Schutz ist jetzt für **{guild}** **deaktiviert**."
+    },
+    "status": {
+      "title": "Anti-Raid-Schutzstatus",
+      "message": "**Status:** {status}\n**Log-Kanal:** {log_channel}\n\n**Erkennungsmodule**\n• **Phishing-URL-Prüfung:** {phishing}\n• **SSRF-sichere Weiterleitungsprüfung:** {redirect_check}\n• **Kanalübergreifender Duplikat-Raid:** {duplicate_raid} ({duplicate_channels} verschiedene Kanäle / {duplicate_window}s)\n• **Burst-Ratenbegrenzung:** {burst} ({burst_window}s Fenster | URLs: {burst_urls}, Dateien: {burst_attachments}, Erwähnungen: {burst_mentions}, Nachr.: {burst_messages})\n\n**Eskalation & Cache**\n• **Maximale Aktion:** {max_action} (`delete -> warn -> timeout ({timeout_minutes}m) -> ban`)\n• **Phishing-Sperrliste:** {blocklist_count} Domains im RAM zwischengespeichert\n\n**Ausnahmen**\n• **Rollen:** {exempt_roles}\n• **Kanäle:** {exempt_channels}",
+      "footer": "Standardmäßig deaktiviert • Ausschließlich RAM-basierte SHA-256-Fenster"
+    },
+    "exempt": {
+      "added_title": "Ausnahme hinzugefügt",
+      "added_message": "{targets} zur Anti-Raid-Ausnahmeliste hinzugefügt.",
+      "removed_title": "Ausnahme entfernt",
+      "removed_message": "{targets} aus der Anti-Raid-Ausnahmeliste entfernt.",
+      "list_title": "Anti-Raid-Ausnahmen",
+      "list_message": "**Ausgenommene Rollen:** {exempt_roles}\n**Ausgenommene Kanäle:** {exempt_channels}",
+      "unchanged": "Es waren keine Änderungen an den Ausnahmen erforderlich."
+    },
+    "warn": {
+      "title": "Automatischer Moderationshinweis",
+      "message": "{user}, deine Nachricht hat den Schutz **{trigger}** ausgelöst und wurde entfernt."
+    },
+    "alert": {
+      "title": "Anti-Raid-Maßnahme ausgelöst",
+      "message": "**Benutzer:** {user} (`{user_id}`)\n**Kanal:** {channel}\n**Regel:** {trigger}\n**Details:** {details}\n**Ergriffene Maßnahme:** {action}\n**Entfernte Nachrichten:** {deleted_count}{note_line}",
+      "detail_phishing": "Treffer auf gesperrte Domain `{domain}`",
+      "detail_phishing_redirect": "Weiterleitung ({hops} Hops) zu gesperrter Domain `{domain}`",
+      "detail_duplicate": "Identischer Payload-Hash in {channels} verschiedenen Kanälen innerhalb von {window}s",
+      "detail_burst": "Burst in {channels} Kanal/Kanälen innerhalb von {window}s (URLs: {urls}, Anhänge: {attachments}, Erwähnungen: {mentions}, Nachrichten: {messages})",
+      "note_hierarchy": "\n**Hinweis:** Eskalation wegen Rollenhierarchie oder fehlender Bot-Berechtigungen übersprungen.",
+      "note_timeout_failed": "\n**Hinweis:** Timeout konnte wegen fehlender Berechtigung `Mitglieder moderieren` oder Rollenhierarchie nicht angewendet werden.",
+      "note_ban_failed": "\n**Hinweis:** Bann konnte wegen fehlender Berechtigung `Mitglieder bannen` oder Rollenhierarchie nicht angewendet werden.",
+      "audit_reason": "NiteBot Anti-Raid ({trigger})",
+      "footer": "Deterministischer Anti-Raid • Server-ID {guild_id}"
+    }
   }
 }

@@ -225,6 +225,23 @@
         ],
         "Contributers": []
       }
+    },
+    {
+      "extension_file": "antiraid",
+      "name": "Deterministic Anti-Raid & Anti-Phishing",
+      "description": "Zero-AI, RAM-only phishing URL/redirect inspection, cross-channel duplicate raid detection, and burst escalation.",
+      "dependencies": [
+        "aiohttp"
+      ],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
     }
   ]
 }
