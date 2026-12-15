@@ -260,7 +260,6 @@
         "webhook_update": "Aktualizacja Webhooka"
       },
       "options": {
-        "msg_create": "Wiadomość wysłana",
         "msg_edit": "Wiadomość edytowana",
         "msg_delete": "Wiadomość usunięta",
         "bulk_delete": "Masowe usuwania",
@@ -300,8 +299,6 @@
         "voice_effect": "Efekty głosowe",
         "audit_log": "Wpisy w dzienniku audytu",
         "interactions": "Interakcje",
-        "presence": "Aktualizacje statusu",
-        "typing": "Pisanie...",
         "entitlements": "Uprawnienia",
         "subscriptions": "Subskrypcje",
         "sound_all": "Soundboard",
@@ -318,7 +315,6 @@
         "sound_remove": "Soundboard usunięty"
       },
       "event_titles": {
-        "message_add": "Wiadomość wysłana",
         "message_update": "Wiadomość edytowana",
         "message_remove": "Wiadomość usunięta",
         "member_add": "Członek dołączył",
@@ -360,7 +356,6 @@
       },
       "event_formats": {
         "action_by": "**Działanie przez**: {mention}",
-        "message_create": "Wiadomość od {author} w {channel} [[Skocz do wiadomości]({url})]\n**Treść**: {content}",
         "message_delete": "Wiadomość od {author} usunięta w {channel} [[Skocz do kontekstu]({url})]\nTreść: {content}",
         "message_edit": "Wiadomość od {author} edytowana w {channel} [[Skocz do wiadomości]({url})]\n**Przed**: {before}\n**Po**: {after}",
         "bulk_delete_info": "{count} wiadomości usuniętych w {channel}",
@@ -1983,7 +1978,7 @@
       "title": "Potwierdzenie Ticketu #{number:04d} — {server}",
       "body": "Twój ticket wsparcia **#{number:04d}** na **{server}** został zamknięty.\n**Kategoria:** {category}\n**Temat:** {topic}\n**Powód:** {reason}",
       "rating_prompt": "Jak oceniasz jakość naszego wsparcia? Kliknij przycisk oceny poniżej (1 = Słabo, 5 = Świetnie):",
-      "footer": "Transkrypcja Twojego ticketu (.txt) jest załączona powyżej."
+      "footer": "Transkrypcja Twojego ticketu (.html) jest załączona powyżej."
     },
     "rating": {
       "button_label": "{score}/5",
@@ -2121,7 +2116,7 @@
         "texts_reset_title": "Przywrócono teksty",
         "texts_reset_message": "Teksty panelu i wiadomości powitalnej zostały przywrócone do domyślnych.",
         "dm_transcript_label": "Wyślij transkrypcję na DM po zamknięciu",
-        "dm_transcript_desc": "Automatycznie wysyła autorowi kopię transkrypcji .txt na DM po zamknięciu ticketu.",
+        "dm_transcript_desc": "Automatycznie wysyła autorowi kopię transkrypcji .html na DM po zamknięciu ticketu.",
         "rating_label": "Ocena 1–5 po zamknięciu (CSAT)",
         "rating_desc": "Wysyła autorowi prośbę o ocenę 1–5 na DM po zamknięciu, aby śledzić jakość wsparcia.",
         "rating_comment_label": "Opcjonalny komentarz do oceny",

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+import html
 import io
 import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -795,102 +796,342 @@ async def disable_ticket_system_for_guild(
     }
 
 
+_IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".avif")
+
+_TRANSCRIPT_CSS = (
+    "body{margin:0;padding:20px;background:#1e1f22;color:#dbdee1;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}"
+    ".wrap{max-width:920px;margin:0 auto;background:#2b2d31;border-radius:10px;overflow:hidden;border:1px solid #3f4147}"
+    ".hdr{padding:18px 22px;background:#232428;border-bottom:1px solid #3f4147}"
+    ".hdr h1{margin:0 0 8px;font-size:20px;color:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap}"
+    ".meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 14px;font-size:12.5px;color:#b5bac1}"
+    ".meta b{color:#f2f3f5}"
+    ".forms{margin-top:10px;padding-top:10px;border-top:1px solid #35373c;font-size:12.5px}"
+    ".msgs{padding:14px 20px;display:flex;flex-direction:column;gap:12px}"
+    ".msg{display:flex;gap:12px;padding:8px 10px;border-radius:8px;background:#313338}"
+    ".av{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;background:#5865f2;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}"
+    ".bd{min-width:0;flex:1}"
+    ".mhdr{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:3px}"
+    ".auth{font-weight:600;color:#fff}"
+    ".ts{font-size:11.5px;color:#949ba4}"
+    ".badge{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:4px;text-transform:uppercase}"
+    ".b-staff{background:#5865f2;color:#fff}.b-opener{background:#23a55a;color:#fff}.b-bot{background:#4e5058;color:#fff}"
+    ".reply{font-size:12px;color:#949ba4;border-left:2px solid #4e5058;padding-left:8px;margin-bottom:4px}"
+    ".txt{white-space:pre-wrap;word-break:break-word}"
+    ".emb{margin-top:6px;padding:8px 10px;background:#2b2d31;border-left:3px solid #5865f2;border-radius:4px;font-size:13px}"
+    ".emb-t{font-weight:700;color:#fff;margin-bottom:3px}.emb-f{margin-top:4px;font-size:12px}"
+    ".atts{margin-top:6px;display:flex;flex-direction:column;gap:6px}"
+    ".att-link{color:#00a8fc;text-decoration:none;font-size:13px;word-break:break-all}"
+    ".att-img{max-width:420px;max-height:300px;border-radius:6px;display:block;margin-top:3px}"
+    ".pill{display:inline-block;margin-top:5px;padding:2px 8px;border-radius:999px;background:#232428;color:#b5bac1;font-size:12px}"
+    ".poll{margin-top:6px;padding:8px 10px;border-radius:6px;background:#232428;border:1px solid #3f4147;font-size:13px}"
+    ".poll ul{margin:4px 0 0;padding-left:18px}"
+    ".sys{color:#949ba4;font-style:italic;font-size:13px}"
+    ".truncated{margin:10px 20px;padding:10px 12px;border-radius:6px;background:#432d2f;color:#ffb4b4;font-weight:600;text-align:center}"
+)
+
+
+def _safe_http_url(url: Any) -> Optional[str]:
+    if not url:
+        return None
+    val = str(url).strip()
+    if val.startswith("https://") or val.startswith("http://"):
+        return val
+    return None
+
+
+def _is_image_attachment(att: Any) -> bool:
+    ctype = str(getattr(att, "content_type", "") or "").lower()
+    if ctype.startswith("image/"):
+        return True
+    filename = str(getattr(att, "filename", "") or "").lower()
+    url = str(getattr(att, "url", "") or "").split("?", 1)[0].lower()
+    return filename.endswith(_IMAGE_EXTS) or url.endswith(_IMAGE_EXTS)
+
+
+def _format_transcript_ts(dt: Any) -> str:
+    if isinstance(dt, datetime.datetime):
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(datetime.timezone.utc)
+        return dt.strftime("%Y-%m-%d %H:%M:%S UTC")
+    return str(dt) if dt is not None else ""
+
+
+def _format_transcript_actor(user_id: Any, guild: Any = None) -> str:
+    if user_id is None:
+        return "System"
+    try:
+        uid = int(user_id)
+    except (TypeError, ValueError):
+        return str(user_id)
+    if guild is not None and hasattr(guild, "get_member"):
+        member = guild.get_member(uid)
+        if member is not None:
+            name = getattr(member, "display_name", None) or getattr(member, "name", None)
+            if name:
+                return f"{name} ({uid})"
+    return str(uid)
+
+
+def _extract_poll_details(poll: Any) -> Optional[Tuple[str, List[Tuple[str, Optional[int]]]]]:
+    if not poll:
+        return None
+    raw_q = getattr(poll, "question", None)
+    if isinstance(raw_q, dict):
+        question = str(raw_q.get("text") or "Poll")
+    elif raw_q is not None and hasattr(raw_q, "text"):
+        question = str(getattr(raw_q, "text") or "Poll")
+    elif isinstance(raw_q, str):
+        question = raw_q or "Poll"
+    else:
+        question = "Poll"
+    answers: List[Tuple[str, Optional[int]]] = []
+    for ans in getattr(poll, "answers", None) or []:
+        text = getattr(ans, "text", None)
+        if text is None and isinstance(ans, dict):
+            text = ans.get("text")
+        if text is None:
+            continue
+        votes = getattr(ans, "vote_count", None)
+        answers.append((str(text), int(votes) if isinstance(votes, int) else None))
+    return question, answers
+
+
+def _extract_component_text(components: Any) -> List[str]:
+    texts: List[str] = []
+    for comp in components or []:
+        content = getattr(comp, "content", None)
+        if isinstance(content, str) and content.strip():
+            texts.append(content.strip())
+        children = getattr(comp, "children", None)
+        if children:
+            texts.extend(_extract_component_text(children))
+    return texts
+
+
 async def collect_transcript_bytes(
     thread: Any,
     ticket: dict,
     *,
     limit: Optional[int] = None,
     max_bytes: int = MAX_TRANSCRIPT_BYTES,
+    guild: Any = None,
+    config: Optional[dict] = None,
 ) -> bytes:
-    """Builds a UTF-8 plain-text transcript streaming full thread history up to a safe byte limit."""
+    """Builds a self-contained, HTML-escaped transcript streaming thread history up to a safe byte limit."""
+    safe_cap = max(1024, int(max_bytes or MAX_TRANSCRIPT_BYTES))
+    resolved_guild = guild or getattr(thread, "guild", None)
+    guild_name = getattr(resolved_guild, "name", None)
+    ticket_num = int(ticket.get("ticket_number", 0))
     cat_path = format_category_path(ticket.get("category") or "", ticket.get("subcategory") or "")
-    lines = [
-        f"Ticket #{int(ticket.get('ticket_number', 0)):04d}",
-        f"Guild ID: {ticket.get('guild_id')}",
-        f"Opener ID: {ticket.get('user_id')}",
-        f"Thread ID: {ticket.get('thread_id')}",
+
+    meta_pairs: List[Tuple[str, str]] = [
+        ("Ticket", f"#{ticket_num:04d}"),
+        (
+            "Guild",
+            f"{guild_name} ({ticket.get('guild_id')})" if guild_name else str(ticket.get("guild_id")),
+        ),
+        ("Opener", _format_transcript_actor(ticket.get("user_id"), resolved_guild)),
+        ("Thread ID", str(ticket.get("thread_id") or "")),
     ]
     if cat_path:
-        lines.append(f"Category: {cat_path}")
-    lines.append(f"Topic: {ticket.get('topic') or '(none)'}")
+        meta_pairs.append(("Category", cat_path))
+    meta_pairs.append(("Topic", str(ticket.get("topic") or "(none)")))
+    if ticket.get("claimed_by"):
+        meta_pairs.append(("Claimed By", _format_transcript_actor(ticket.get("claimed_by"), resolved_guild)))
+    if ticket.get("closed_by") is not None:
+        meta_pairs.append(("Closed By", _format_transcript_actor(ticket.get("closed_by"), resolved_guild)))
+    if ticket.get("close_reason"):
+        meta_pairs.append(("Close Reason", str(ticket.get("close_reason"))))
+    if ticket.get("rating") is not None:
+        meta_pairs.append(("Rating", f"{int(ticket['rating'])}/5"))
+    if ticket.get("rating_comment"):
+        meta_pairs.append(("Rating Comment", str(ticket.get("rating_comment"))))
+    if ticket.get("created_at"):
+        meta_pairs.append(("Created At", _format_transcript_ts(ticket.get("created_at"))))
+    if ticket.get("closed_at"):
+        meta_pairs.append(("Closed At", _format_transcript_ts(ticket.get("closed_at"))))
+        dur = _format_duration(ticket.get("created_at"), ticket.get("closed_at"))
+        if dur:
+            meta_pairs.append(("Duration", dur))
+
+    meta_html = "".join(
+        f"<div><b>{html.escape(k)}:</b> {html.escape(v)}</div>" for k, v in meta_pairs
+    )
+
+    forms_html = ""
     form_answers = ticket.get("form_answers") or []
     if isinstance(form_answers, list) and form_answers:
-        lines.append("Form Responses:")
+        form_items = []
         for entry in form_answers[:MAX_FORM_FIELDS]:
             lbl = str(entry.get("label") or "").strip()
             val = str(entry.get("value") or "").strip()
             if lbl:
-                lines.append(f"  - {lbl}: {val}")
-    if ticket.get("claimed_by"):
-        lines.append(f"Claimed By: {ticket.get('claimed_by')}")
-    if ticket.get("closed_by") is not None:
-        lines.append(f"Closed By: {ticket.get('closed_by')}")
-    if ticket.get("close_reason"):
-        lines.append(f"Close Reason: {ticket.get('close_reason')}")
-    if ticket.get("rating") is not None:
-        lines.append(f"Rating: {int(ticket['rating'])}/5")
-    if ticket.get("rating_comment"):
-        lines.append(f"Rating Comment: {ticket.get('rating_comment')}")
-    lines.append(f"Created At: {ticket.get('created_at')}")
-    if ticket.get("closed_at"):
-        lines.append(f"Closed At: {ticket.get('closed_at')}")
-        dur = _format_duration(ticket.get("created_at"), ticket.get("closed_at"))
-        if dur:
-            lines.append(f"Duration: {dur}")
-    lines.append("-" * 60)
+                form_items.append(f"<li><b>{html.escape(lbl)}:</b> {html.escape(val)}</li>")
+        if form_items:
+            forms_html = f'<div class="forms"><b>Form Responses:</b><ul>{"".join(form_items)}</ul></div>'
 
-    total_bytes = sum(len(ln.encode("utf-8")) + 1 for ln in lines)
-    safe_cap = max(1024, int(max_bytes or MAX_TRANSCRIPT_BYTES))
+    title_str = html.escape(f"Ticket #{ticket_num:04d} Transcript")
+    status_badge = html.escape(str(ticket.get("status") or "closed").upper())
+    header_html = (
+        "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+        "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+        f"<title>{title_str}</title><style>{_TRANSCRIPT_CSS}</style></head><body>"
+        "<div class=\"wrap\"><div class=\"hdr\">"
+        f"<h1>{title_str}<span class=\"badge b-staff\">{status_badge}</span></h1>"
+        f"<div class=\"meta\">{meta_html}</div>{forms_html}</div><div class=\"msgs\">\n"
+    )
+    footer_html = "</div></div></body></html>"
+    trunc_html = '<div class="truncated">Transcript truncated: maximum file size limit reached</div>\n'
+
+    reserve_bytes = len(trunc_html.encode("utf-8")) + len(footer_html.encode("utf-8"))
+    if len(header_html.encode("utf-8")) + reserve_bytes > safe_cap:
+        # Compact header fallback so even tiny max_bytes caps produce valid HTML under the byte limit.
+        compact_css = "body{background:#1e1f22;color:#dbdee1;font-family:sans-serif;padding:12px}.truncated{color:#ffb4b4;font-weight:700}"
+        header_html = (
+            f"<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>{title_str}</title>"
+            f"<style>{compact_css}</style></head><body><div class=\"wrap\">"
+            f"<div class=\"hdr\"><h1>{title_str}</h1><div class=\"meta\">{meta_html}</div>{forms_html}</div>"
+            "<div class=\"msgs\">\n"
+        )
+        if len(header_html.encode("utf-8")) + reserve_bytes > safe_cap:
+            header_html = (
+                f"<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>{title_str}</title></head>"
+                f"<body><div class=\"wrap\"><div class=\"hdr\"><h1>{title_str}</h1></div><div class=\"msgs\">\n"
+            )
+
+    chunks: List[str] = [header_html]
+    total_bytes = len(header_html.encode("utf-8"))
+    opener_id = ticket.get("user_id")
 
     if hasattr(thread, "history"):
         async for msg in thread.history(limit=limit, oldest_first=True):
-            ts = msg.created_at.strftime("%Y-%m-%d %H:%M:%S UTC") if msg.created_at else ""
+            ts = _format_transcript_ts(getattr(msg, "created_at", None))
             author = getattr(msg, "author", None)
-            author_label = f"{author} ({getattr(author, 'id', 'unknown')})" if author else "Unknown"
+            author_id = getattr(author, "id", None)
+            author_name = (
+                getattr(author, "display_name", None)
+                or getattr(author, "name", None)
+                or (str(author) if author else "Unknown")
+            )
+            avatar_url = _safe_http_url(getattr(getattr(author, "display_avatar", None), "url", None))
+            if avatar_url:
+                avatar_html = f'<img class="av" src="{html.escape(avatar_url, quote=True)}" alt="" loading="lazy">'
+            else:
+                initial = html.escape((author_name[:1] or "?").upper())
+                avatar_html = f'<div class="av">{initial}</div>'
 
-            prefix_tags: List[str] = []
+            badge_html = ""
+            if author_id is not None and opener_id is not None and int(author_id) == int(opener_id):
+                badge_html = '<span class="badge b-opener">Opener</span>'
+            elif author is not None and not isinstance(author, str) and TicketsCog.is_staff(author, config, ticket):
+                badge_html = '<span class="badge b-staff">Staff</span>'
+            elif getattr(author, "bot", False):
+                badge_html = '<span class="badge b-bot">Bot</span>'
+
+            body_parts: List[str] = []
+
             ref = getattr(msg, "reference", None)
             if ref is not None and getattr(ref, "message_id", None):
                 resolved = getattr(ref, "resolved", None)
                 ref_author = getattr(resolved, "author", None) if resolved is not None else None
                 if ref_author is not None:
-                    prefix_tags.append(f"[Reply to {ref_author} (#{ref.message_id})]")
+                    ref_name = getattr(ref_author, "display_name", None) or str(ref_author)
+                    ref_txt = f"Reply to {ref_name} (#{ref.message_id})"
                 else:
-                    prefix_tags.append(f"[Reply to #{ref.message_id}]")
+                    ref_txt = f"Reply to #{ref.message_id}"
+                body_parts.append(f'<div class="reply">{html.escape(ref_txt)}</div>')
 
-            parts: List[str] = []
-            text_content = (msg.content or "").strip()
+            text_content = (getattr(msg, "content", None) or "").strip()
             if text_content:
-                parts.append(text_content)
+                body_parts.append(f'<div class="txt">{html.escape(text_content)}</div>')
 
             for emb in getattr(msg, "embeds", []) or []:
                 emb_title = (getattr(emb, "title", None) or "").strip()
                 emb_desc = (getattr(emb, "description", None) or "").strip()
-                emb_txt = f"{emb_title}: {emb_desc}".strip(": ")
-                if emb_txt:
-                    parts.append(f"[Embed: {emb_txt[:300]}]")
+                emb_fields = getattr(emb, "fields", None) or []
+                emb_chunks: List[str] = []
+                if emb_title:
+                    emb_chunks.append(f'<div class="emb-t">{html.escape(emb_title)}</div>')
+                if emb_desc:
+                    emb_chunks.append(f'<div class="txt">{html.escape(emb_desc[:1000])}</div>')
+                for fld in emb_fields[:10]:
+                    fname = str(getattr(fld, "name", "") or "").strip()
+                    fval = str(getattr(fld, "value", "") or "").strip()
+                    if fname or fval:
+                        emb_chunks.append(
+                            f'<div class="emb-f"><b>{html.escape(fname)}:</b> {html.escape(fval[:500])}</div>'
+                        )
+                if emb_chunks:
+                    body_parts.append(f'<div class="emb">{"".join(emb_chunks)}</div>')
 
-            attachments = [att.url for att in getattr(msg, "attachments", []) or [] if getattr(att, "url", None)]
-            if attachments:
-                parts.append(f"[Attachments: {' '.join(attachments)}]")
+            att_parts: List[str] = []
+            for att in getattr(msg, "attachments", []) or []:
+                safe_url = _safe_http_url(getattr(att, "url", None))
+                if not safe_url:
+                    continue
+                fname = html.escape(str(getattr(att, "filename", None) or safe_url.rsplit("/", 1)[-1] or "attachment"))
+                esc_url = html.escape(safe_url, quote=True)
+                att_parts.append(
+                    f'<a class="att-link" href="{esc_url}" target="_blank" rel="noopener noreferrer">{fname}</a>'
+                )
+                if _is_image_attachment(att):
+                    att_parts.append(
+                        f'<a href="{esc_url}" target="_blank" rel="noopener noreferrer">'
+                        f'<img class="att-img" src="{esc_url}" alt="{fname}" loading="lazy"></a>'
+                    )
+            if att_parts:
+                body_parts.append(f'<div class="atts">{"".join(att_parts)}</div>')
 
-            stickers = [getattr(s, "name", None) for s in (getattr(msg, "stickers", []) or []) if getattr(s, "name", None)]
+            stickers = [
+                getattr(s, "name", None)
+                for s in (getattr(msg, "stickers", []) or [])
+                if getattr(s, "name", None)
+            ]
             if stickers:
-                parts.append(f"[Stickers: {', '.join(stickers)}]")
+                sticker_pills = "".join(
+                    f'<span class="pill">Sticker: {html.escape(str(s))}</span>' for s in stickers
+                )
+                body_parts.append(f"<div>{sticker_pills}</div>")
 
-            if not parts:
-                parts.append("[Components V2 / System Message]")
+            poll_details = _extract_poll_details(getattr(msg, "poll", None))
+            if poll_details:
+                q_text, ans_list = poll_details
+                ans_li = "".join(
+                    f"<li>{html.escape(opt)}" + (f" ({votes} votes)" if votes is not None else "") + "</li>"
+                    for opt, votes in ans_list
+                )
+                body_parts.append(
+                    f'<div class="poll"><b>Poll: {html.escape(q_text)}</b><ul>{ans_li}</ul></div>'
+                )
 
-            prefix = f"{' '.join(prefix_tags)} " if prefix_tags else ""
-            line = f"[{ts}] {author_label}: {prefix}{' '.join(parts)}"
-            line_bytes = len(line.encode("utf-8")) + 1
-            if total_bytes + line_bytes > safe_cap - 96:
-                lines.append("[Transcript truncated: maximum file size limit reached]")
+            if not body_parts:
+                comp_texts = _extract_component_text(getattr(msg, "components", None))
+                if comp_texts:
+                    joined = "\n".join(comp_texts)[:2000]
+                    body_parts.append(f'<div class="txt">{html.escape(joined)}</div>')
+                else:
+                    body_parts.append('<div class="sys">[Components V2 / System Message]</div>')
+
+            author_meta = f"{html.escape(author_name)}"
+            if author_id is not None:
+                author_meta += f' <span class="ts">({html.escape(str(author_id))})</span>'
+
+            msg_html = (
+                f'<div class="msg">{avatar_html}<div class="bd">'
+                f'<div class="mhdr"><span class="auth">{author_meta}</span>{badge_html}'
+                f'<span class="ts">{html.escape(ts)}</span></div>'
+                f'{"".join(body_parts)}</div></div>\n'
+            )
+            msg_bytes = len(msg_html.encode("utf-8"))
+            if total_bytes + msg_bytes + reserve_bytes > safe_cap:
+                chunks.append(trunc_html)
+                total_bytes += len(trunc_html.encode("utf-8"))
                 break
-            lines.append(line)
-            total_bytes += line_bytes
+            chunks.append(msg_html)
+            total_bytes += msg_bytes
 
-    return "\n".join(lines).encode("utf-8")
+    chunks.append(footer_html)
+    return "".join(chunks).encode("utf-8")
 
 
 class TicketCreateModal(ui.Modal):
@@ -3721,6 +3962,8 @@ class TicketsCog(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
         self._user_locks: Dict[Tuple[int, int], asyncio.Lock] = {}
+        self._active_ticket_threads: set[int] = set()
+        self._active_threads_loaded: bool = False
         register_dashboard_button(TicketsDashButton)
 
     def cog_unload(self):
@@ -3736,8 +3979,26 @@ class TicketsCog(commands.Cog):
             self._user_locks[key] = lock
         return lock
 
+    async def _sync_active_ticket_threads(self) -> None:
+        if not db.enabled:
+            return
+        loaded: set[int] = set()
+        if hasattr(db, "get_open_ticket_thread_ids"):
+            ids = await db.get_open_ticket_thread_ids()
+            loaded.update(int(tid) for tid in (ids or []) if tid is not None)
+        elif hasattr(db, "get_open_tickets_for_guild"):
+            for g in getattr(self.bot, "guilds", None) or []:
+                rows = await db.get_open_tickets_for_guild(g.id)
+                for row in rows or []:
+                    tid = row.get("thread_id")
+                    if tid is not None:
+                        loaded.add(int(tid))
+        self._active_ticket_threads.update(loaded)
+        self._active_threads_loaded = True
+
     async def cog_load(self) -> None:
         self.bot.tickets_cog = self
+        await self._sync_active_ticket_threads()
         if hasattr(self.bot, "add_view"):
             self.bot.add_view(
                 template.ticket_panel(
@@ -4051,7 +4312,9 @@ class TicketsCog(commands.Cog):
             thread = await _resolve_thread(self.bot, guild, thread_id)
             if thread is None or (getattr(thread, "archived", False) and getattr(thread, "locked", False)):
                 await db.close_ticket(int(thread_id), None, "Thread deleted or archived externally")
+                self._active_ticket_threads.discard(int(thread_id))
                 continue
+            self._active_ticket_threads.add(int(thread_id))
             active.append(row)
         return active
 
@@ -4560,6 +4823,7 @@ class TicketsCog(commands.Cog):
                 await thread.add_user(interaction.user)
             except (discord.Forbidden, discord.HTTPException):
                 pass
+            self._active_ticket_threads.add(int(thread.id))
 
             if cfg.get("auto_add_owner", True):
                 owner_id = getattr(interaction.guild, "owner_id", None)
@@ -4693,14 +4957,15 @@ class TicketsCog(commands.Cog):
         closed_row = await db.close_ticket(thread.id, closer_id, clean_reason)
         if not closed_row:
             return None
+        self._active_ticket_threads.discard(int(thread.id))
 
         guild_lang = await _get_guild_lang(self.bot, guild.id)
         display_reason = clean_reason or get_string("tickets.no_reason", guild_lang)
         need_transcript = bool(cfg.get("log_channel_id") or cfg.get("dm_transcript_enabled", False))
         transcript_bytes: Optional[bytes] = None
-        transcript_filename = f"ticket-{int(closed_row['ticket_number']):04d}.txt"
+        transcript_filename = f"ticket-{int(closed_row['ticket_number']):04d}.html"
         if need_transcript:
-            transcript_bytes = await collect_transcript_bytes(thread, closed_row)
+            transcript_bytes = await collect_transcript_bytes(thread, closed_row, guild=guild, config=cfg)
 
         # 1. Disable original control bar if we have it
         if control_message is not None:
@@ -4910,6 +5175,7 @@ class TicketsCog(commands.Cog):
         reopened = await db.reopen_ticket(thread.id)
         if not reopened:
             return await self._send_error(interaction, lang, "tickets.not_closed", followup=True)
+        self._active_ticket_threads.add(int(thread.id))
 
         try:
             await thread.add_user(discord.Object(id=int(reopened["user_id"])))
@@ -5507,6 +5773,14 @@ class TicketsCog(commands.Cog):
             return
         if not isinstance(message.channel, discord.Thread):
             return
+        if not self._active_threads_loaded:
+            await self._sync_active_ticket_threads()
+        if int(message.channel.id) not in self._active_ticket_threads:
+            return
+        ticket = await db.get_ticket_by_thread(message.channel.id)
+        if not ticket or ticket.get("status") not in ("open", "claimed"):
+            self._active_ticket_threads.discard(int(message.channel.id))
+            return
         await db.touch_ticket_activity(message.channel.id)
 
     @commands.Cog.listener()
@@ -5525,6 +5799,7 @@ class TicketsCog(commands.Cog):
 
     @commands.Cog.listener()
     async def on_raw_thread_delete(self, payload: discord.RawThreadDeleteEvent):
+        self._active_ticket_threads.discard(int(payload.thread_id))
         if not db.enabled:
             return
         ticket = await db.get_ticket_by_thread(payload.thread_id)
@@ -5536,6 +5811,7 @@ class TicketsCog(commands.Cog):
         if not db.enabled:
             return
         if (after.archived and after.locked) and not (before.archived and before.locked):
+            self._active_ticket_threads.discard(int(after.id))
             ticket = await db.get_ticket_by_thread(after.id)
             if ticket and ticket.get("status") != "closed":
                 await db.close_ticket(after.id, None, "Thread archived and locked externally")
@@ -5816,7 +6092,7 @@ def _register_ticket_settings():
     )
     register_setting(
         key="tickets.dm_transcript_enabled",
-        description="DM the ticket opener their .txt transcript automatically when a ticket is closed (default false).",
+        description="DM the ticket opener their .html transcript automatically when a ticket is closed (default false).",
         value_type="bool",
         default=False,
         getter=_make_getter("dm_transcript_enabled", False),
