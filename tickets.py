@@ -43,6 +43,8 @@ MAX_FORM_FIELDS = 4
 MAX_ROUTING_ROLES = 10
 MAX_SNIPPETS = 25
 MAX_TRANSCRIPT_BYTES = 7_500_000
+DEFAULT_TRANSCRIPT_FORMAT = "txt"
+VALID_TRANSCRIPT_FORMATS = ("txt", "html")
 RATING_CUSTOM_ID_RE = re.compile(r"^ticket:rate:(\d+):([1-5])$")
 RATING_COMMENT_CUSTOM_ID_RE = re.compile(r"^ticket:ratecomment:(\d+)$")
 LOG_RATING_MERGE_WINDOW_HOURS = 24
@@ -101,10 +103,17 @@ def default_ticket_config(guild_id: int) -> dict:
         "inactivity_warn_hours": DEFAULT_INACTIVITY_WARN_HOURS,
         "inactivity_close_hours": DEFAULT_INACTIVITY_CLOSE_HOURS,
         "dm_transcript_enabled": False,
+        "transcript_format": DEFAULT_TRANSCRIPT_FORMAT,
         "rating_enabled": False,
         "rating_comment_enabled": True,
         "log_ratings_enabled": True,
     }
+
+
+def normalize_transcript_format(raw: Any) -> str:
+    """Normalizes transcript format setting to 'txt' (default) or 'html'."""
+    val = str(raw or "").strip().lower().lstrip(".")
+    return val if val in VALID_TRANSCRIPT_FORMATS else DEFAULT_TRANSCRIPT_FORMAT
 
 
 def normalize_snippet_name(raw: str) -> str:
@@ -729,16 +738,18 @@ async def apply_ticket_setup(
         "inactivity_warn_hours",
         "inactivity_close_hours",
         "dm_transcript_enabled",
+        "transcript_format",
         "rating_enabled",
         "rating_comment_enabled",
         "log_ratings_enabled",
     ):
         if field in updates:
-            merged[field] = (
-                normalize_ticket_categories(updates[field])
-                if field == "categories"
-                else updates[field]
-            )
+            if field == "categories":
+                merged[field] = normalize_ticket_categories(updates[field])
+            elif field == "transcript_format":
+                merged[field] = normalize_transcript_format(updates[field])
+            else:
+                merged[field] = updates[field]
 
     if "enabled" not in updates and merged.get("panel_channel_id"):
         merged["enabled"] = True
@@ -908,18 +919,10 @@ def _extract_component_text(components: Any) -> List[str]:
     return texts
 
 
-async def collect_transcript_bytes(
-    thread: Any,
-    ticket: dict,
-    *,
-    limit: Optional[int] = None,
-    max_bytes: int = MAX_TRANSCRIPT_BYTES,
-    guild: Any = None,
-    config: Optional[dict] = None,
-) -> bytes:
-    """Builds a self-contained, HTML-escaped transcript streaming thread history up to a safe byte limit."""
-    safe_cap = max(1024, int(max_bytes or MAX_TRANSCRIPT_BYTES))
-    resolved_guild = guild or getattr(thread, "guild", None)
+def _build_transcript_meta(
+    ticket: dict, resolved_guild: Any
+) -> Tuple[int, List[Tuple[str, str]], List[Tuple[str, str]]]:
+    """Builds ordered metadata pairs and form response pairs for ticket transcripts."""
     guild_name = getattr(resolved_guild, "name", None)
     ticket_num = int(ticket.get("ticket_number", 0))
     cat_path = format_category_path(ticket.get("category") or "", ticket.get("subcategory") or "")
@@ -954,21 +957,178 @@ async def collect_transcript_bytes(
         if dur:
             meta_pairs.append(("Duration", dur))
 
+    form_pairs: List[Tuple[str, str]] = []
+    form_answers = ticket.get("form_answers") or []
+    if isinstance(form_answers, list) and form_answers:
+        for entry in form_answers[:MAX_FORM_FIELDS]:
+            lbl = str(entry.get("label") or "").strip()
+            val = str(entry.get("value") or "").strip()
+            if lbl:
+                form_pairs.append((lbl, val))
+
+    return ticket_num, meta_pairs, form_pairs
+
+
+async def _collect_txt_transcript_bytes(
+    thread: Any,
+    ticket: dict,
+    *,
+    limit: Optional[int] = None,
+    safe_cap: int = MAX_TRANSCRIPT_BYTES,
+    resolved_guild: Any = None,
+    config: Optional[dict] = None,
+) -> bytes:
+    """Builds a plain-text (.txt) transcript streaming thread history up to safe_cap bytes."""
+    ticket_num, meta_pairs, form_pairs = _build_transcript_meta(ticket, resolved_guild)
+    status_str = str(ticket.get("status") or "closed").upper()
+
+    header_lines = [
+        f"=== Ticket #{ticket_num:04d} Transcript [{status_str}] ===",
+        *(f"{k}: {v}" for k, v in meta_pairs),
+    ]
+    if form_pairs:
+        header_lines.append("Form Responses:")
+        header_lines.extend(f"  - {lbl}: {val}" for lbl, val in form_pairs)
+    header_lines.append("=" * 40)
+    header_txt = "\n".join(header_lines) + "\n\n"
+    trunc_txt = "\n--- Transcript truncated: maximum file size limit reached ---\n"
+    reserve_bytes = len(trunc_txt.encode("utf-8"))
+
+    if len(header_txt.encode("utf-8")) + reserve_bytes > safe_cap:
+        header_txt = f"=== Ticket #{ticket_num:04d} Transcript [{status_str}] ===\n\n"
+
+    chunks: List[str] = [header_txt]
+    total_bytes = len(header_txt.encode("utf-8"))
+    opener_id = ticket.get("user_id")
+
+    if hasattr(thread, "history"):
+        async for msg in thread.history(limit=limit, oldest_first=True):
+            ts = _format_transcript_ts(getattr(msg, "created_at", None))
+            author = getattr(msg, "author", None)
+            author_id = getattr(author, "id", None)
+            author_name = (
+                getattr(author, "display_name", None)
+                or getattr(author, "name", None)
+                or (str(author) if author else "Unknown")
+            )
+            role_tag = ""
+            if author_id is not None and opener_id is not None and int(author_id) == int(opener_id):
+                role_tag = " [Opener]"
+            elif author is not None and not isinstance(author, str) and TicketsCog.is_staff(author, config, ticket):
+                role_tag = " [Staff]"
+            elif getattr(author, "bot", False):
+                role_tag = " [Bot]"
+
+            id_part = f" ({author_id})" if author_id is not None else ""
+            lines: List[str] = [f"[{ts}] {author_name}{id_part}{role_tag}:"]
+
+            ref = getattr(msg, "reference", None)
+            if ref is not None and getattr(ref, "message_id", None):
+                resolved = getattr(ref, "resolved", None)
+                ref_author = getattr(resolved, "author", None) if resolved is not None else None
+                if ref_author is not None:
+                    ref_name = getattr(ref_author, "display_name", None) or str(ref_author)
+                    lines.append(f"  > Reply to {ref_name} (#{ref.message_id})")
+                else:
+                    lines.append(f"  > Reply to #{ref.message_id}")
+
+            text_content = (getattr(msg, "content", None) or "").strip()
+            if text_content:
+                lines.append(f"  {text_content}")
+
+            for emb in getattr(msg, "embeds", []) or []:
+                emb_title = (getattr(emb, "title", None) or "").strip()
+                emb_desc = (getattr(emb, "description", None) or "").strip()
+                emb_fields = getattr(emb, "fields", None) or []
+                if emb_title:
+                    lines.append(f"  [Embed] {emb_title}")
+                if emb_desc:
+                    lines.append(f"  {emb_desc[:1000]}")
+                for fld in emb_fields[:10]:
+                    fname = str(getattr(fld, "name", "") or "").strip()
+                    fval = str(getattr(fld, "value", "") or "").strip()
+                    if fname or fval:
+                        lines.append(f"    {fname}: {fval[:500]}")
+
+            for att in getattr(msg, "attachments", []) or []:
+                safe_url = _safe_http_url(getattr(att, "url", None))
+                if safe_url:
+                    fname = str(getattr(att, "filename", None) or safe_url.rsplit("/", 1)[-1] or "attachment")
+                    lines.append(f"  [Attachment] {fname}: {safe_url}")
+
+            stickers = [
+                getattr(s, "name", None)
+                for s in (getattr(msg, "stickers", []) or [])
+                if getattr(s, "name", None)
+            ]
+            if stickers:
+                lines.append("  " + " ".join(f"[Sticker: {s}]" for s in stickers))
+
+            poll_details = _extract_poll_details(getattr(msg, "poll", None))
+            if poll_details:
+                q_text, ans_list = poll_details
+                lines.append(f"  [Poll] {q_text}")
+                for opt, votes in ans_list:
+                    vote_str = f" ({votes} votes)" if votes is not None else ""
+                    lines.append(f"    - {opt}{vote_str}")
+
+            if len(lines) == 1:
+                comp_texts = _extract_component_text(getattr(msg, "components", None))
+                if comp_texts:
+                    lines.append(f"  {chr(10).join(comp_texts)[:2000]}")
+                else:
+                    lines.append("  [Components V2 / System Message]")
+
+            msg_txt = "\n".join(lines) + "\n\n"
+            msg_bytes = len(msg_txt.encode("utf-8"))
+            if total_bytes + msg_bytes + reserve_bytes > safe_cap:
+                chunks.append(trunc_txt)
+                total_bytes += len(trunc_txt.encode("utf-8"))
+                break
+            chunks.append(msg_txt)
+            total_bytes += msg_bytes
+
+    return "".join(chunks).encode("utf-8")
+
+
+async def collect_transcript_bytes(
+    thread: Any,
+    ticket: dict,
+    *,
+    limit: Optional[int] = None,
+    max_bytes: int = MAX_TRANSCRIPT_BYTES,
+    guild: Any = None,
+    config: Optional[dict] = None,
+    fmt: Optional[str] = None,
+) -> bytes:
+    """Builds a ticket transcript (.txt default, or .html) streaming thread history up to a safe byte limit."""
+    safe_cap = max(1024, int(max_bytes or MAX_TRANSCRIPT_BYTES))
+    resolved_guild = guild or getattr(thread, "guild", None)
+    resolved_fmt = normalize_transcript_format(
+        fmt if fmt is not None else (config.get("transcript_format") if isinstance(config, dict) else None)
+    )
+    if resolved_fmt == "txt":
+        return await _collect_txt_transcript_bytes(
+            thread,
+            ticket,
+            limit=limit,
+            safe_cap=safe_cap,
+            resolved_guild=resolved_guild,
+            config=config,
+        )
+
+    ticket_num, meta_pairs, form_pairs = _build_transcript_meta(ticket, resolved_guild)
+
     meta_html = "".join(
         f"<div><b>{html.escape(k)}:</b> {html.escape(v)}</div>" for k, v in meta_pairs
     )
 
     forms_html = ""
-    form_answers = ticket.get("form_answers") or []
-    if isinstance(form_answers, list) and form_answers:
-        form_items = []
-        for entry in form_answers[:MAX_FORM_FIELDS]:
-            lbl = str(entry.get("label") or "").strip()
-            val = str(entry.get("value") or "").strip()
-            if lbl:
-                form_items.append(f"<li><b>{html.escape(lbl)}:</b> {html.escape(val)}</li>")
-        if form_items:
-            forms_html = f'<div class="forms"><b>Form Responses:</b><ul>{"".join(form_items)}</ul></div>'
+    if form_pairs:
+        form_items = [
+            f"<li><b>{html.escape(lbl)}:</b> {html.escape(val)}</li>" for lbl, val in form_pairs
+        ]
+        forms_html = f'<div class="forms"><b>Form Responses:</b><ul>{"".join(form_items)}</ul></div>'
 
     title_str = html.escape(f"Ticket #{ticket_num:04d} Transcript")
     status_badge = html.escape(str(ticket.get("status") or "closed").upper())
@@ -3353,6 +3513,40 @@ class TicketConfigView(ui.LayoutView):
         toggle_footer_btn.callback = _toggle_footer_cb
         items.append(ui.ActionRow(toggle_footer_btn, reset_btn, snippets_btn))
 
+        # Transcript File Format toggle (.txt default vs .html optional)
+        transcript_fmt = normalize_transcript_format(cfg.get("transcript_format"))
+        fmt_btn = ui.Button(
+            label=get_string(
+                "tickets.dashboard.messages.transcript_format_html"
+                if transcript_fmt == "html"
+                else "tickets.dashboard.messages.transcript_format_txt",
+                lang,
+            )[:80],
+            style=discord.ButtonStyle.primary if transcript_fmt == "html" else discord.ButtonStyle.secondary,
+        )
+
+        async def _fmt_toggle_cb(interaction: discord.Interaction):
+            await _defer_if_needed(interaction)
+            latest = await db.get_ticket_config(self.guild.id) or default_ticket_config(self.guild.id)
+            cur = normalize_transcript_format(latest.get("transcript_format"))
+            latest["transcript_format"] = "html" if cur == "txt" else "txt"
+            await db.save_ticket_config(self.guild.id, latest)
+            await self.build()
+            await _edit_interaction_view(interaction, self)
+
+        fmt_btn.callback = _fmt_toggle_cb
+        items.append(
+            ui.Section(
+                ui.TextDisplay(
+                    content=(
+                        f"**{get_string('tickets.dashboard.messages.transcript_format_label', lang)}**\n"
+                        f"-# {get_string('tickets.dashboard.messages.transcript_format_desc', lang)}"
+                    )
+                ),
+                accessory=fmt_btn,
+            )
+        )
+
         # DM Transcript toggle (OFF by default)
         dm_enabled = bool(cfg.get("dm_transcript_enabled", False))
         dm_btn = ui.Button(
@@ -4963,9 +5157,12 @@ class TicketsCog(commands.Cog):
         display_reason = clean_reason or get_string("tickets.no_reason", guild_lang)
         need_transcript = bool(cfg.get("log_channel_id") or cfg.get("dm_transcript_enabled", False))
         transcript_bytes: Optional[bytes] = None
-        transcript_filename = f"ticket-{int(closed_row['ticket_number']):04d}.html"
+        transcript_fmt = normalize_transcript_format(cfg.get("transcript_format"))
+        transcript_filename = f"ticket-{int(closed_row['ticket_number']):04d}.{transcript_fmt}"
         if need_transcript:
-            transcript_bytes = await collect_transcript_bytes(thread, closed_row, guild=guild, config=cfg)
+            transcript_bytes = await collect_transcript_bytes(
+                thread, closed_row, guild=guild, config=cfg, fmt=transcript_fmt
+            )
 
         # 1. Disable original control bar if we have it
         if control_message is not None:
@@ -6091,8 +6288,19 @@ def _register_ticket_settings():
         source="tickets",
     )
     register_setting(
+        key="tickets.transcript_format",
+        description="Transcript file format attached when a ticket is closed ('txt' default, or 'html').",
+        value_type="enum",
+        choices=["txt", "html"],
+        default=DEFAULT_TRANSCRIPT_FORMAT,
+        getter=_make_getter("transcript_format", DEFAULT_TRANSCRIPT_FORMAT),
+        setter=_make_setter("transcript_format"),
+        category="tickets",
+        source="tickets",
+    )
+    register_setting(
         key="tickets.dm_transcript_enabled",
-        description="DM the ticket opener their .html transcript automatically when a ticket is closed (default false).",
+        description="DM the ticket opener their transcript automatically when a ticket is closed (default false).",
         value_type="bool",
         default=False,
         getter=_make_getter("dm_transcript_enabled", False),

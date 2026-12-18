@@ -291,7 +291,16 @@ async def test_html_transcript_and_strict_ticket_thread_scoping():
     }
     cfg = {"support_role_ids": [55]}
 
-    html_text = (await tickets.collect_transcript_bytes(thread, ticket, guild=guild, config=cfg)).decode("utf-8")
+    txt_text = (await tickets.collect_transcript_bytes(thread, ticket, guild=guild, config=cfg)).decode("utf-8")
+    assert txt_text.startswith("=== Ticket #0012 Transcript [CLOSED] ===")
+    assert "[Opener]" in txt_text
+    assert "[Staff]" in txt_text
+    assert "[Attachment] shot.png: https://cdn.example/shot.png" in txt_text
+    assert "[Sticker: penguin_wave]" in txt_text
+    assert "[Poll] Priority?" in txt_text
+
+    cfg_html = {"support_role_ids": [55], "transcript_format": "html"}
+    html_text = (await tickets.collect_transcript_bytes(thread, ticket, guild=guild, config=cfg_html)).decode("utf-8")
     assert html_text.startswith("<!DOCTYPE html>")
     assert "<script>" not in html_text
     assert "&lt;script&gt;alert(1)&lt;/script&gt;Alice" in html_text

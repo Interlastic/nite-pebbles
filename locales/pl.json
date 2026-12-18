@@ -1978,7 +1978,7 @@
       "title": "Potwierdzenie Ticketu #{number:04d} — {server}",
       "body": "Twój ticket wsparcia **#{number:04d}** na **{server}** został zamknięty.\n**Kategoria:** {category}\n**Temat:** {topic}\n**Powód:** {reason}",
       "rating_prompt": "Jak oceniasz jakość naszego wsparcia? Kliknij przycisk oceny poniżej (1 = Słabo, 5 = Świetnie):",
-      "footer": "Transkrypcja Twojego ticketu (.html) jest załączona powyżej."
+      "footer": "Transkrypcja Twojego ticketu jest załączona powyżej."
     },
     "rating": {
       "button_label": "{score}/5",
@@ -2115,8 +2115,12 @@
         "btn_manage_snippets": "Zarządzaj szablonami",
         "texts_reset_title": "Przywrócono teksty",
         "texts_reset_message": "Teksty panelu i wiadomości powitalnej zostały przywrócone do domyślnych.",
+        "transcript_format_label": "Format pliku transkrypcji",
+        "transcript_format_desc": "Wybierz między zwykłym tekstem (.txt, domyślnie) a stylizowanym plikiem (.html).",
+        "transcript_format_txt": ".txt (Domyślnie)",
+        "transcript_format_html": ".html",
         "dm_transcript_label": "Wyślij transkrypcję na DM po zamknięciu",
-        "dm_transcript_desc": "Automatycznie wysyła autorowi kopię transkrypcji .html na DM po zamknięciu ticketu.",
+        "dm_transcript_desc": "Automatycznie wysyła autorowi kopię transkrypcji na DM po zamknięciu ticketu.",
         "rating_label": "Ocena 1–5 po zamknięciu (CSAT)",
         "rating_desc": "Wysyła autorowi prośbę o ocenę 1–5 na DM po zamknięciu, aby śledzić jakość wsparcia.",
         "rating_comment_label": "Opcjonalny komentarz do oceny",
