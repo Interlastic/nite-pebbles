@@ -2058,7 +2058,7 @@
       "title": "Ticket #{number:04d} Receipt — {server}",
       "body": "Your support ticket **#{number:04d}** on **{server}** has been closed.\n**Category:** {category}\n**Topic:** {topic}\n**Reason:** {reason}",
       "rating_prompt": "How was your support experience? Click a rating button below (1 = Poor, 5 = Excellent):",
-      "footer": "Your ticket transcript (.html) is attached above."
+      "footer": "Your ticket transcript is attached above."
     },
     "rating": {
       "button_label": "{score}/5",
@@ -2195,8 +2195,12 @@
         "btn_manage_snippets": "Manage Snippets",
         "texts_reset_title": "Texts Reset",
         "texts_reset_message": "Panel and welcome texts were reset to localized defaults.",
+        "transcript_format_label": "Transcript File Format",
+        "transcript_format_desc": "Choose between plain text (.txt, default) or styled web (.html) transcripts.",
+        "transcript_format_txt": ".txt (Default)",
+        "transcript_format_html": ".html",
         "dm_transcript_label": "DM Transcript Receipt on Close",
-        "dm_transcript_desc": "Automatically DM the ticket opener a copy of their .html transcript when the ticket closes.",
+        "dm_transcript_desc": "Automatically DM the ticket opener a copy of their transcript when the ticket closes.",
         "rating_label": "CSAT 1–5 Rating Prompt on Close",
         "rating_desc": "Send the opener a 1–5 rating prompt in DMs after closing so you can track staff support quality.",
         "rating_comment_label": "Optional Rating Feedback Comment",

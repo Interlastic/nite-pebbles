@@ -2058,7 +2058,7 @@
       "title": "Ticket #{number:04d} Beleg — {server}",
       "body": "Dein Support-Ticket **#{number:04d}** auf **{server}** wurde geschlossen.\n**Kategorie:** {category}\n**Thema:** {topic}\n**Grund:** {reason}",
       "rating_prompt": "Wie zufrieden warst du mit dem Support? Klicke unten auf eine Bewertung (1 = Schlecht, 5 = Hervorragend):",
-      "footer": "Dein Ticket-Transkript (.html) ist oben angehängt."
+      "footer": "Dein Ticket-Transkript ist oben angehängt."
     },
     "rating": {
       "button_label": "{score}/5",
@@ -2195,8 +2195,12 @@
         "btn_manage_snippets": "Vorlagen verwalten",
         "texts_reset_title": "Texte zurückgesetzt",
         "texts_reset_message": "Panel- und Willkommenstexte wurden auf die lokalisierten Standards zurückgesetzt.",
+        "transcript_format_label": "Transkript-Dateiformat",
+        "transcript_format_desc": "Wähle zwischen reinem Text (.txt, Standard) oder formatiertem Web-Transkript (.html).",
+        "transcript_format_txt": ".txt (Standard)",
+        "transcript_format_html": ".html",
         "dm_transcript_label": "Transkript per DM beim Schließen",
-        "dm_transcript_desc": "Sendet dem Ersteller beim Schließen automatisch das .html-Transkript per Direktnachricht.",
+        "dm_transcript_desc": "Sendet dem Ersteller beim Schließen automatisch das Transkript per Direktnachricht.",
         "rating_label": "1–5 Sterne-Bewertung beim Schließen",
         "rating_desc": "Sendet dem Ersteller nach dem Schließen eine 1–5-Bewertung per DM für die Team-Statistik.",
         "rating_comment_label": "Optionaler Feedback-Kommentar",
