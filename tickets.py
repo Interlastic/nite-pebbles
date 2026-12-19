@@ -5863,6 +5863,7 @@ class TicketsCog(commands.Cog):
         return choices
 
     @ticket_group.command(name="snippets", description="Create, edit, or delete server staff canned responses")
+    @app_commands.default_permissions(manage_guild=True)
     async def cmd_snippets(self, interaction: discord.Interaction):
         await _defer_if_needed(interaction, ephemeral=True)
         lang = await resolve_locale(interaction)
