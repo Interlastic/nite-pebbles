@@ -39,13 +39,13 @@ async def handle_guild_update(bot, before, after):
         if not changes: return
 
         action_by = None
-        reason = "**No Reason**"
+        reason = get_string("moderation.logging.no_reason", lang)
         if after.me.guild_permissions.view_audit_log:
             await asyncio.sleep(0.5)
             async for entry in after.audit_logs(limit=10, action=discord.AuditLogAction.guild_update):
                 if entry.target and entry.target.id == after.id:
                     action_by = entry.user
-                    reason = entry.reason or "**No Reason**"
+                    reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                     break
 
         user_id = getattr(action_by, 'id', None)
@@ -61,7 +61,7 @@ async def handle_guild_update(bot, before, after):
             return
 
         content = "\n".join(changes)
-        content += f"\nReason: **{reason}**"
+        content += "\n" + get_string("moderation.logging.reason_line", lang, reason=reason)
 
         await send_log_message(bot, after.id, "guild_update", content, accessory_img=after.icon.url if after.icon else None, action_by=action_by)
     except:
@@ -76,12 +76,12 @@ async def handle_role_create(bot, role):
 
         lang = settings.get("language", "en")
         action_by = None
-        reason = "**No Reason**"
+        reason = get_string("moderation.logging.no_reason", lang)
         if role.guild.me.guild_permissions.view_audit_log:
             async for entry in role.guild.audit_logs(limit=1, action=discord.AuditLogAction.role_create):
                 if entry.target.id == role.id:
                     action_by = entry.user
-                    reason = entry.reason or "**No Reason**"
+                    reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                     break
 
         settings_list = []
@@ -108,12 +108,12 @@ async def handle_role_delete(bot, role):
 
         lang = settings.get("language", "en")
         action_by = None
-        reason = "**No Reason**"
+        reason = get_string("moderation.logging.no_reason", lang)
         if role.guild.me.guild_permissions.view_audit_log:
             async for entry in role.guild.audit_logs(limit=1, action=discord.AuditLogAction.role_delete):
                 if entry.target.id == role.id:
                     action_by = entry.user
-                    reason = entry.reason or "**No Reason**"
+                    reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                     break
 
         await send_log_message(bot, role.guild.id, "role_remove", get_string("moderation.logging.event_formats.role_delete", lang, name=role.name, id=role.id, reason=reason), action_by=action_by)
@@ -139,16 +139,16 @@ async def handle_role_update(bot, before, after):
         if not changes: return
 
         action_by = None
-        reason = "**No Reason**"
+        reason = get_string("moderation.logging.no_reason", lang)
         if after.guild.me.guild_permissions.view_audit_log:
             async for entry in after.guild.audit_logs(limit=1, action=discord.AuditLogAction.role_update):
                 if entry.target.id == after.id:
                     action_by = entry.user
-                    reason = entry.reason or "**No Reason**"
+                    reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                     break
 
-        content = f"Role: {after.mention}\n" + "\n".join(changes)
-        content += f"\nReason: **{reason}**"
+        content = get_string("moderation.logging.event_formats.role_label", lang, role=after.mention) + "\n" + "\n".join(changes)
+        content += "\n" + get_string("moderation.logging.reason_line", lang, reason=reason)
 
         await send_log_message(bot, after.guild.id, "role_update", content, action_by=action_by)
     except:
@@ -163,18 +163,18 @@ async def handle_integration_create(bot, integration):
         lang = settings.get("language", "en")
         
         action_by = None
-        reason = "**No Reason**"
+        reason = get_string("moderation.logging.no_reason", lang)
         if integration.guild.me.guild_permissions.view_audit_log:
             async for entry in integration.guild.audit_logs(limit=1, action=discord.AuditLogAction.integration_create):
                 if entry.target.id == integration.id:
                     action_by = entry.user
-                    reason = entry.reason or "**No Reason**"
+                    reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                     break
 
         content = get_string("moderation.logging.event_formats.integration_create", lang, name=integration.name)
-        content += f"\nReason: **{reason}**"
+        content += "\n" + get_string("moderation.logging.reason_line", lang, reason=reason)
         
-        await send_log_message(bot, integration.guild.id, "intergration_add", content, action_by=action_by)
+        await send_log_message(bot, integration.guild.id, "integration_add", content, action_by=action_by)
     except:
         traceback.print_exc()
 
@@ -187,16 +187,16 @@ async def handle_integration_update(bot, integration):
         lang = settings.get("language", "en")
         
         action_by = None
-        reason = "**No Reason**"
+        reason = get_string("moderation.logging.no_reason", lang)
         if integration.guild.me.guild_permissions.view_audit_log:
             async for entry in integration.guild.audit_logs(limit=1, action=discord.AuditLogAction.integration_update):
                 if entry.target.id == integration.id:
                     action_by = entry.user
-                    reason = entry.reason or "**No Reason**"
+                    reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                     break
         
         content = get_string("moderation.logging.event_formats.integration_update", lang, name=integration.name)
-        content += f"\nReason: **{reason}**"
+        content += "\n" + get_string("moderation.logging.reason_line", lang, reason=reason)
         
         await send_log_message(bot, integration.guild.id, "integration_update", content, action_by=action_by)
     except:
@@ -210,15 +210,15 @@ async def handle_guild_integrations_update(bot, guild):
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.INTEGRATION_ALL): return
         
         action_by = None
-        reason = "**No Reason**"
+        reason = get_string("moderation.logging.no_reason", lang)
         if guild.me.guild_permissions.view_audit_log:
             async for entry in guild.audit_logs(limit=1, action=discord.AuditLogAction.integration_update):
                 action_by = entry.user
-                reason = entry.reason or "**No Reason**"
+                reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                 break
         
         content = "Integrations updated."
-        content += f"\nReason: **{reason}**"
+        content += "\n" + get_string("moderation.logging.reason_line", lang, reason=reason)
         
         await send_log_message(bot, guild.id, "integration_update", content, action_by=action_by)
     except:
@@ -235,18 +235,18 @@ async def handle_integration_delete(bot, payload):
         lang = settings.get("language", "en")
         
         action_by = None
-        reason = "**No Reason**"
+        reason = get_string("moderation.logging.no_reason", lang)
         if guild.me.guild_permissions.view_audit_log:
             async for entry in guild.audit_logs(limit=1, action=discord.AuditLogAction.integration_delete):
                 # We don't have the integration object here, but we have integration_id in payload
                 # entry.target might be discord.Object with ID
                 if entry.target.id == payload.integration_id:
                     action_by = entry.user
-                    reason = entry.reason or "**No Reason**"
+                    reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                     break
 
         content = get_string("moderation.logging.event_formats.integration_delete", lang, name=str(payload.integration_id))
-        content += f"\nReason: **{reason}**"
+        content += "\n" + get_string("moderation.logging.reason_line", lang, reason=reason)
         
         await send_log_message(bot, payload.guild_id, "integration_remove", content, action_by=action_by)
     except:
@@ -265,26 +265,26 @@ async def handle_emoji_update(bot, guild, before, after):
         
         if added and (flags & LoggingFlags.EMOJI_ADD):
             for e in added:
-                reason = "**No Reason**"
+                reason = get_string("moderation.logging.no_reason", lang)
                 action_by = None
                 if guild.me.guild_permissions.view_audit_log:
                     async for entry in guild.audit_logs(limit=1, action=discord.AuditLogAction.emoji_create):
                         if entry.target.id == e.id:
                             action_by = entry.user
-                            reason = entry.reason or "**No Reason**"
+                            reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                             break
-                await send_log_message(bot, guild.id, "emoji_add", get_string("moderation.logging.event_formats.emoji_create", lang, emoji=str(e), name=e.name) + f"\nReason: **{reason}**", action_by=action_by)
+                await send_log_message(bot, guild.id, "emoji_add", get_string("moderation.logging.event_formats.emoji_create", lang, emoji=str(e), name=e.name) + "\n" + get_string("moderation.logging.reason_line", lang, reason=reason), action_by=action_by)
         if removed and (flags & LoggingFlags.EMOJI_REMOVE):
             for e in removed:
-                reason = "**No Reason**"
+                reason = get_string("moderation.logging.no_reason", lang)
                 action_by = None
                 if guild.me.guild_permissions.view_audit_log:
                     async for entry in guild.audit_logs(limit=1, action=discord.AuditLogAction.emoji_delete):
                         if entry.target.id == e.id:
                             action_by = entry.user
-                            reason = entry.reason or "**No Reason**"
+                            reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                             break
-                await send_log_message(bot, guild.id, "emoji_remove", get_string("moderation.logging.event_formats.emoji_delete", lang, name=e.name) + f"\nReason: **{reason}**", action_by=action_by)
+                await send_log_message(bot, guild.id, "emoji_remove", get_string("moderation.logging.event_formats.emoji_delete", lang, name=e.name) + "\n" + get_string("moderation.logging.reason_line", lang, reason=reason), action_by=action_by)
     except:
         traceback.print_exc()
 
@@ -301,26 +301,26 @@ async def handle_sticker_update(bot, guild, before, after):
         
         if added and (flags & LoggingFlags.EMOJI_ADD):
             for s in added:
-                reason = "**No Reason**"
+                reason = get_string("moderation.logging.no_reason", lang)
                 action_by = None
                 if guild.me.guild_permissions.view_audit_log:
                     async for entry in guild.audit_logs(limit=1, action=discord.AuditLogAction.sticker_create):
                         if entry.target.id == s.id:
                             action_by = entry.user
-                            reason = entry.reason or "**No Reason**"
+                            reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                             break
-                await send_log_message(bot, guild.id, "sticker_add", get_string("moderation.logging.event_formats.sticker_create", lang, name=s.name) + f"\nReason: **{reason}**", accessory_img=s.url, action_by=action_by)
+                await send_log_message(bot, guild.id, "sticker_add", get_string("moderation.logging.event_formats.sticker_create", lang, name=s.name) + "\n" + get_string("moderation.logging.reason_line", lang, reason=reason), accessory_img=s.url, action_by=action_by)
         if removed and (flags & LoggingFlags.EMOJI_REMOVE):
             for s in removed:
-                reason = "**No Reason**"
+                reason = get_string("moderation.logging.no_reason", lang)
                 action_by = None
                 if guild.me.guild_permissions.view_audit_log:
                     async for entry in guild.audit_logs(limit=1, action=discord.AuditLogAction.sticker_delete):
                         if entry.target.id == s.id:
                             action_by = entry.user
-                            reason = entry.reason or "**No Reason**"
+                            reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                             break
-                await send_log_message(bot, guild.id, "sticker_remove", get_string("moderation.logging.event_formats.sticker_delete", lang, name=s.name) + f"\nReason: **{reason}**", action_by=action_by)
+                await send_log_message(bot, guild.id, "sticker_remove", get_string("moderation.logging.event_formats.sticker_delete", lang, name=s.name) + "\n" + get_string("moderation.logging.reason_line", lang, reason=reason), action_by=action_by)
     except:
         traceback.print_exc()
 
@@ -333,16 +333,16 @@ async def handle_scheduled_event_create(bot, event):
         lang = settings.get("language", "en")
         
         action_by = None
-        reason = "**No Reason**"
+        reason = get_string("moderation.logging.no_reason", lang)
         if event.guild.me.guild_permissions.view_audit_log:
             async for entry in event.guild.audit_logs(limit=1, action=discord.AuditLogAction.scheduled_event_create):
                 if entry.target.id == event.id:
                     action_by = entry.user
-                    reason = entry.reason or "**No Reason**"
+                    reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                     break
 
         content = get_string("moderation.logging.event_formats.event_create", lang, name=event.name)
-        content += f"\nReason: **{reason}**"
+        content += "\n" + get_string("moderation.logging.reason_line", lang, reason=reason)
         
         await send_log_message(bot, event.guild.id, "invite_add", content, accessory_img=event.cover_image.url if event.cover_image else None, action_by=action_by or event.creator)
     except:
@@ -357,16 +357,16 @@ async def handle_scheduled_event_update(bot, before, after):
         lang = settings.get("language", "en")
         if before.name != after.name:
             action_by = None
-            reason = "**No Reason**"
+            reason = get_string("moderation.logging.no_reason", lang)
             if after.guild.me.guild_permissions.view_audit_log:
                 async for entry in after.guild.audit_logs(limit=1, action=discord.AuditLogAction.scheduled_event_update):
                     if entry.target.id == after.id:
                         action_by = entry.user
-                        reason = entry.reason or "**No Reason**"
+                        reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                         break
             
             content = get_string("moderation.logging.event_formats.event_update", lang, name=after.name)
-            content += f"\nReason: **{reason}**"
+            content += "\n" + get_string("moderation.logging.reason_line", lang, reason=reason)
             await send_log_message(bot, after.guild.id, "invite_update", content, action_by=action_by)
     except:
         traceback.print_exc()
@@ -380,16 +380,16 @@ async def handle_scheduled_event_delete(bot, event):
         lang = settings.get("language", "en")
         
         action_by = None
-        reason = "**No Reason**"
+        reason = get_string("moderation.logging.no_reason", lang)
         if event.guild.me.guild_permissions.view_audit_log:
             async for entry in event.guild.audit_logs(limit=1, action=discord.AuditLogAction.scheduled_event_delete):
                 if entry.target.id == event.id:
                     action_by = entry.user
-                    reason = entry.reason or "**No Reason**"
+                    reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                     break
 
         content = get_string("moderation.logging.event_formats.event_delete", lang, name=event.name)
-        content += f"\nReason: **{reason}**"
+        content += "\n" + get_string("moderation.logging.reason_line", lang, reason=reason)
         
         await send_log_message(bot, event.guild.id, "invite_remove", content, action_by=action_by)
     except:
@@ -401,7 +401,8 @@ async def handle_scheduled_event_user_add(bot, event, user):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.SCHEDULED_EVENT_ALL): return
-        await send_log_message(bot, event.guild.id, "member_add", f"{user.mention} is interested in event: **{event.name}**")
+        lang = settings.get("language", "en")
+        await send_log_message(bot, event.guild.id, "member_add", get_string("moderation.logging.event_formats.event_user_add", lang, user=user.mention, event=event.name))
     except:
         traceback.print_exc()
 
@@ -411,7 +412,8 @@ async def handle_scheduled_event_user_remove(bot, event, user):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.SCHEDULED_EVENT_ALL): return
-        await send_log_message(bot, event.guild.id, "member_remove", f"{user.name} is no longer interested in event: **{event.name}**")
+        lang = settings.get("language", "en")
+        await send_log_message(bot, event.guild.id, "member_remove", get_string("moderation.logging.event_formats.event_user_remove", lang, user=user.name, event=event.name))
     except:
         traceback.print_exc()
 
@@ -423,12 +425,12 @@ async def handle_automod_rule_create(bot, rule):
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.AUTOMOD_RULE_ALL): return
         lang = settings.get("language", "en")
         action_by = None
-        reason = "**No Reason**"
+        reason = get_string("moderation.logging.no_reason", lang)
         if rule.guild.me.guild_permissions.view_audit_log:
             async for entry in rule.guild.audit_logs(limit=1, action=discord.AuditLogAction.automod_rule_create):
                 if entry.target.id == rule.id:
                     action_by = entry.user
-                    reason = entry.reason or "**No Reason**"
+                    reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                     break
         await send_log_message(bot, rule.guild.id, "role_add", get_string("moderation.logging.event_formats.automod_rule_create", lang, name=rule.name, reason=reason), action_by=action_by)
     except:
@@ -453,17 +455,17 @@ async def handle_automod_rule_update(bot, before, after):
         if not changes: return
         
         action_by = None
-        reason = "**No Reason**"
+        reason = get_string("moderation.logging.no_reason", lang)
         if after.guild.me.guild_permissions.view_audit_log:
             async for entry in after.guild.audit_logs(limit=1, action=discord.AuditLogAction.automod_rule_update):
                 if entry.target.id == after.id:
                     action_by = entry.user
-                    reason = entry.reason or "**No Reason**"
+                    reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                     break
         
         content = get_string("moderation.logging.event_formats.automod_rule_update", lang, name=after.name)
         content += get_string("moderation.logging.event_formats.automod_diff", lang, changes=", ".join(changes))
-        content += f"\nReason: **{reason}**"
+        content += "\n" + get_string("moderation.logging.reason_line", lang, reason=reason)
         
         await send_log_message(bot, after.guild.id, "role_update", content, action_by=action_by)
     except:
@@ -477,12 +479,12 @@ async def handle_automod_rule_delete(bot, rule):
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.AUTOMOD_RULE_ALL): return
         lang = settings.get("language", "en")
         action_by = None
-        reason = "**No Reason**"
+        reason = get_string("moderation.logging.no_reason", lang)
         if rule.guild.me.guild_permissions.view_audit_log:
             async for entry in rule.guild.audit_logs(limit=1, action=discord.AuditLogAction.automod_rule_delete):
                 if entry.target.id == rule.id:
                     action_by = entry.user
-                    reason = entry.reason or "**No Reason**"
+                    reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                     break
         await send_log_message(bot, rule.guild.id, "role_remove", get_string("moderation.logging.event_formats.automod_rule_delete", lang, name=rule.name, reason=reason), action_by=action_by)
     except:

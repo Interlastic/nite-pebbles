@@ -114,6 +114,38 @@
     "choose": {
       "no_options": "Please provide some options!",
       "response": "<:niteleft:1450433564444327946> I choose... **{choice}**!"
+    },
+    "joke": {
+      "already_voted": "You already voted on this joke!",
+      "upvoted": "<:ch:1481722599590334565> Upvoted! This joke: **{upvotes}** up / **{downvotes}** down",
+      "downvoted": "<:cr:1481722596327297177> Downvoted! This joke: **{upvotes}** up / **{downvotes}** down",
+      "upvote_btn": "Upvote",
+      "downvote_btn": "Downvote",
+      "image_btn": "Image",
+      "another_btn": "Another",
+      "readable_btn": "Readable",
+      "stylized_btn": "Stylized",
+      "leaderboard_entry": "**#{rank} • {upvotes} up / {downvotes} down (Score: {score:+d})**\n{text}\n\n"
+    },
+    "ascii": {
+      "error_generating": "Error generating ASCII art."
+    },
+    "coinflip": {
+      "result": "**{result}**!"
+    },
+    "rps": {
+      "best_streak": "Best Streak: **{streak}**\n",
+      "rock": "Rock",
+      "paper": "Paper",
+      "scissors": "Scissors",
+      "play_again": "Play Again"
+    },
+    "love": {
+      "tier_0": "[Cold]",
+      "tier_1": "[Rocky]",
+      "tier_2": "[Warm]",
+      "tier_3": "[Strong]",
+      "tier_4": "[Soulmates]"
     }
   },
   "moderation": {
@@ -440,9 +472,45 @@
         "raw_event": "Raw Event: **{name}**\nData: ```json\n{data}\n```",
         "stage_create": "Stage instance created: **{topic}** in {channel}",
         "stage_update": "Stage topic changed: **{before}** -> **{after}**",
-        "stage_delete": "Stage instance deleted in {channel}"
+        "stage_delete": "Stage instance deleted in {channel}",
+        "event_user_add": "{user} is interested in event: **{event}**",
+        "event_user_remove": "{user} is no longer interested in event: **{event}**",
+        "role_label": "Role: {role}"
       },
-      "": "Moderation Logging"
+      "": "Moderation Logging",
+      "no_reason": "No Reason",
+      "reason_line": "Reason: **{reason}**",
+      "no_permission_manage_guild": "You do not have the required permissions to perform this action (Manage Server).",
+      "menu_not_for_you": "This menu is not for you."
+    },
+    "dashboard": {
+      "button_label": "Moderation",
+      "title": "Moderation Settings",
+      "overview": "**Ban:** {ban} | **Softban:** {softban} | **Unban:** {unban}\n**Kick:** {kick} | **Timeout:** {timeout} | **Untimeout:** {untimeout}\n**DM Message:** {dm_message}",
+      "footer": "Use /moderation settings to edit the custom DM message.",
+      "menu_not_for_you": "This menu is not for you.",
+      "no_permission": "You need the **Manage Server** permission to manage moderation settings.",
+      "toggle_ban": "Ban",
+      "toggle_softban": "Softban",
+      "toggle_unban": "Unban",
+      "toggle_kick": "Kick",
+      "toggle_timeout": "Timeout",
+      "toggle_untimeout": "Untimeout",
+      "state_enabled": "Enabled",
+      "state_disabled": "Disabled",
+      "dm_not_set": "Not set"
+    },
+    "common": {
+      "menu_not_for_you": "This menu is not for you.",
+      "no_reason": "No reason provided",
+      "guild_only": "This command can only be used in a server.",
+      "bot_no_perms": "I do not have the required permissions to execute this.",
+      "no_banned_users": "No banned users found.",
+      "banned_user_not_found": "Could not find a banned user with that name.",
+      "user_not_banned": "That user is not banned.",
+      "no_perm_ban": "You do not have the required permissions to execute this command (Ban Members).",
+      "no_perm_kick": "You do not have the required permissions to execute this command (Kick Members).",
+      "no_perm_timeout": "You do not have the required permissions to execute this command (Moderate Members)."
     }
   },
   "server_stats": {
@@ -499,7 +567,8 @@
       "stat_channel_title": "Create Stat Channel",
       "template_label_text": "Template",
       "template_label_desc": "{members}, {channels}, {boost_level}, {boost_count} | Use {members,1} for short format or {members,raw} for full number",
-      "template_help_placeholder": "{members}, {channels}, {boost_level}, {boost_count} - use {var,N} for decimals"
+      "template_help_placeholder": "{members}, {channels}, {boost_level}, {boost_count} - use {var,N} for decimals",
+      "channel_select_placeholder": "Select a channel to track"
     },
     "status": {
       "enabled": "Enabled",
@@ -556,6 +625,10 @@
     "confirm": {
       "remove_desc": "Stop tracking **{name}**? The channel itself will not be deleted.",
       "remove_title": "Remove Channel"
+    },
+    "common": {
+      "menu_not_for_you": "This menu is not for you.",
+      "no_permission_manage_guild": "You do not have the required permissions to perform this action (Manage Server)."
     }
   },
   "leveling": {
@@ -2312,6 +2385,12 @@
         "modal_hint_title": "Placeholder Hint (optional)",
         "modal_hint_placeholder": "e.g. Windows 11 / v2.4.1"
       }
+    },
+    "mod_log": {
+      "opened": "**Ticket Opened** (`#{number}`)\n**Thread:** {thread}\n**Opened by:** {user}",
+      "claimed": "**Ticket Claimed** (`#{number}`)\n**Thread:** {thread}\n**Claimed by:** {actor}",
+      "closed": "**Ticket Closed** (`#{number}`)\n**Thread:** {thread}\n**Closed by:** {actor}",
+      "transferred": "**Ticket Transferred** (`#{number}`)\n**Thread:** {thread}\n**By:** {actor}\n**Target:** {target}"
     }
   },
   "antiraid": {
@@ -2388,6 +2467,21 @@
       "note_ban_failed": "\n**Note:** Ban could not be applied due to missing `Ban Members` permission or role hierarchy.",
       "audit_reason": "NiteBot Anti-Raid ({trigger})",
       "footer": "Deterministic Anti-Raid • Guild ID {guild_id}"
-    }
+    },
+    "dashboard": {
+      "button_label": "Anti-Raid",
+      "title": "Anti-Raid & Anti-Phishing",
+      "overview": "**Status:** {status}\n**Phishing Protection:** {phishing}\n**Redirect Check:** {redirect_check}\n**Duplicate Raid Guard:** {duplicate_raid} ({duplicate_channels} ch / {duplicate_window}s)\n**Burst Protection:** {burst} ({burst_window}s window)\n**Max Action:** {max_action} | **Timeout:** {timeout_minutes}m\n**Log Channel:** {log_channel}",
+      "footer": "Use /antiraid setup for thresholds, exemptions, and log channel.",
+      "toggle_enabled": "Enable",
+      "toggle_disabled": "Disable",
+      "toggle_phishing": "Phishing",
+      "toggle_redirect": "Redirects",
+      "toggle_raid": "Raid Guard",
+      "toggle_burst": "Burst Guard",
+      "menu_not_for_you": "This menu is not for you.",
+      "no_permission": "You need the **Manage Server** permission to manage Anti-Raid settings."
+    },
+    "mod_log_entry": "**Trigger:** {trigger}\n**Member:** {user} (`{user_id}`)\n**Channel:** {channel}\n**Details:** {details}\n**Action:** {action} | **Deleted:** {deleted_count}"
   }
 }

@@ -29,6 +29,17 @@ from discord.utils import utcnow
 from locales import get_string, resolve_locale
 from ui_templates import template
 
+try:
+    from pebble_utils import register_dashboard_button
+except ImportError:
+    def register_dashboard_button(button_cls):
+        return button_cls
+
+try:
+    from moderation_logs.handlers.base import send_log_message as _mod_send_log_message
+except ImportError:
+    _mod_send_log_message = None
+
 EMOJI_CHECK = "<:ch:1481722599590334565>"
 EMOJI_CROSS = "<:cr:1481722596327297177>"
 EMOJI_WARNING = "<:wn:1520360511039082537>"
@@ -803,7 +814,42 @@ class AntiRaidCog(commands.Cog):
         note_line: Optional[str],
         lang: str,
     ) -> None:
-        """Send a Components V2 alert card to the configured log channel."""
+        """Send a Components V2 alert card to the configured log channel and emit to moderation_logs."""
+        timeout_minutes = max(1, int(config.get("timeout_duration_seconds", 600)) // 60)
+        action_display = get_string(
+            f"antiraid.actions.{action_taken}",
+            lang,
+            minutes=timeout_minutes,
+        )
+
+        # Emit to moderation_logs (non-blocking, safe optional import)
+        if _mod_send_log_message is not None and hasattr(self.bot, "server_settings"):
+            try:
+                settings = await self.bot.server_settings.get_settings(guild.id)
+                if settings and settings.get("logging_enabled"):
+                    mod_content = get_string(
+                        "antiraid.mod_log_entry",
+                        lang,
+                        trigger=trigger_label,
+                        user=getattr(member, "mention", f"<@{member.id}>"),
+                        user_id=member.id,
+                        channel=getattr(channel, "mention", f"<#{channel.id}>"),
+                        details=details,
+                        action=action_display,
+                        deleted_count=deleted_count,
+                    )
+                    if note_line:
+                        mod_content += f"\n{note_line}"
+                    await _mod_send_log_message(
+                        self.bot,
+                        guild.id,
+                        "automod_execution",
+                        mod_content,
+                        action_by=getattr(guild, "me", None),
+                    )
+            except (discord.Forbidden, discord.HTTPException):
+                pass
+
         log_channel_id = config.get("log_channel_id")
         if not log_channel_id:
             return
@@ -816,12 +862,6 @@ class AntiRaidCog(commands.Cog):
             if not getattr(log_channel.permissions_for(me), "send_messages", True):
                 return
 
-        timeout_minutes = max(1, int(config.get("timeout_duration_seconds", 600)) // 60)
-        action_display = get_string(
-            f"antiraid.actions.{action_taken}",
-            lang,
-            minutes=timeout_minutes,
-        )
         msg_body = get_string(
             "antiraid.alert.message",
             lang,
@@ -1474,6 +1514,261 @@ class AntiRaidCog(commands.Cog):
                 ),
             )
         await interaction.response.send_message(view=view, ephemeral=True)
+
+
+class AntiRaidDashboardView(discord.ui.LayoutView):
+    """Components V2 dashboard panel for Anti-Raid & Anti-Phishing settings."""
+
+    def __init__(self, bot: commands.Bot, server_settings: Any, guild: discord.Guild, user: Any) -> None:
+        super().__init__(timeout=300)
+        self.bot = bot
+        self.server_settings = server_settings
+        self.guild = guild
+        self.user = user
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        lang = await resolve_locale(interaction.user)
+        if interaction.user.id != self.user.id:
+            await interaction.response.send_message(
+                get_string("antiraid.dashboard.menu_not_for_you", lang),
+                ephemeral=True,
+            )
+            return False
+        if not interaction.user.guild_permissions.manage_guild:
+            await interaction.response.send_message(
+                get_string("antiraid.dashboard.no_permission", lang),
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    async def _toggle_key(self, interaction: discord.Interaction, key: str) -> None:
+        settings = await self.server_settings.get_settings(self.guild.id)
+        config = get_antiraid_config(settings)
+        config[key] = not bool(config.get(key, False))
+        settings["antiraid"] = config
+        await self.server_settings.update_settings(self.guild.id, settings)
+        await self.build()
+        await interaction.response.edit_message(view=self)
+
+    async def build(self) -> None:
+        self.clear_items()
+        settings = await self.server_settings.get_settings(self.guild.id)
+        config = get_antiraid_config(settings)
+        lang = settings.get("language", "en")
+
+        on_label = get_string("antiraid.common.enabled", lang)
+        off_label = get_string("antiraid.common.disabled", lang)
+        status_label = on_label if config["enabled"] else off_label
+        phishing_label = on_label if config["phishing_enabled"] else off_label
+        redirect_label = on_label if config["redirect_check_enabled"] else off_label
+        raid_label = on_label if config["duplicate_raid_enabled"] else off_label
+        burst_label = on_label if config["burst_enabled"] else off_label
+        log_ch = f"<#{config['log_channel_id']}>" if config.get("log_channel_id") else get_string("antiraid.common.not_set", lang)
+        timeout_mins = max(1, int(config.get("timeout_duration_seconds", 600)) // 60)
+
+        overview = get_string(
+            "antiraid.dashboard.overview",
+            lang,
+            status=status_label,
+            phishing=phishing_label,
+            redirect_check=redirect_label,
+            duplicate_raid=raid_label,
+            duplicate_channels=config["duplicate_channel_threshold"],
+            duplicate_window=config["duplicate_window_seconds"],
+            burst=burst_label,
+            burst_window=config["burst_window_seconds"],
+            max_action=config["max_action"],
+            timeout_minutes=timeout_mins,
+            log_channel=log_ch,
+        )
+
+        row1 = discord.ui.ActionRow()
+        btn_toggle = discord.ui.Button(
+            label=get_string(
+                "antiraid.dashboard.toggle_disabled" if config["enabled"] else "antiraid.dashboard.toggle_enabled",
+                lang,
+            ),
+            style=discord.ButtonStyle.danger if config["enabled"] else discord.ButtonStyle.success,
+            custom_id="antiraid_dash_toggle_enabled",
+        )
+        btn_toggle.callback = lambda i: self._toggle_key(i, "enabled")
+        row1.add_item(btn_toggle)
+
+        for key, label_key in (
+            ("phishing_enabled", "antiraid.dashboard.toggle_phishing"),
+            ("redirect_check_enabled", "antiraid.dashboard.toggle_redirect"),
+            ("duplicate_raid_enabled", "antiraid.dashboard.toggle_raid"),
+            ("burst_enabled", "antiraid.dashboard.toggle_burst"),
+        ):
+            btn = discord.ui.Button(
+                label=get_string(label_key, lang),
+                style=discord.ButtonStyle.success if config.get(key) else discord.ButtonStyle.secondary,
+                custom_id=f"antiraid_dash_toggle_{key}",
+            )
+            btn.callback = lambda i, k=key: self._toggle_key(i, k)
+            row1.add_item(btn)
+
+        container = discord.ui.Container(
+            discord.ui.TextDisplay(content=f"## {get_string('antiraid.dashboard.title', lang)}"),
+            discord.ui.Separator(),
+            discord.ui.TextDisplay(content=overview),
+            discord.ui.Separator(),
+            row1,
+            discord.ui.TextDisplay(content=f"-# {get_string('antiraid.dashboard.footer', lang)}"),
+            accent_colour=discord.Color.from_str("#2b2d31"),
+        )
+        self.add_item(container)
+
+
+class AntiRaidDashButton(discord.ui.Button):
+    """Dashboard entry button for Anti-Raid & Anti-Phishing settings."""
+
+    def __init__(self, bot_instance: commands.Bot, server_settings: Any, lang: str = "en") -> None:
+        super().__init__(
+            label=get_string("antiraid.dashboard.button_label", lang),
+            style=discord.ButtonStyle.secondary,
+            custom_id="antiraid_dash_main",
+        )
+        self.bot = bot_instance
+        self.server_settings = server_settings
+        self.lang = lang
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        lang = await resolve_locale(interaction.user)
+        if not interaction.user.guild_permissions.manage_guild:
+            await interaction.response.send_message(
+                get_string("antiraid.dashboard.no_permission", lang),
+                ephemeral=True,
+            )
+            return
+        await interaction.response.defer(ephemeral=True)
+        view = AntiRaidDashboardView(self.bot, self.server_settings, interaction.guild, interaction.user)
+        await view.build()
+        await interaction.followup.send(view=view, ephemeral=True)
+
+
+register_dashboard_button(AntiRaidDashButton)
+
+
+def _register_antiraid_settings() -> None:
+    """Register all 20 antiraid.* settings in core.settings_registry for /ask."""
+    try:
+        from core.settings_registry import SettingValidationError, register_setting
+    except ImportError:
+        return
+
+    def _window_from_ai(val: Any, _current: Any = None) -> int:
+        try:
+            parsed = int(val)
+        except (TypeError, ValueError) as exc:
+            raise SettingValidationError(f"Window duration must be an integer between {MIN_WINDOW_SECONDS} and {MAX_WINDOW_SECONDS}.") from exc
+        return clamp_window_seconds(parsed, 10)
+
+    def _action_from_ai(val: Any, _current: Any = None) -> str:
+        s = str(val or "").strip().lower()
+        if s not in ACTION_LADDER:
+            raise SettingValidationError(f"Invalid action '{val}'. Allowed: {', '.join(ACTION_LADDER)}.")
+        return s
+
+    bool_specs = (
+        ("enabled", False, "Enable or disable deterministic Anti-Raid & Anti-Phishing protection."),
+        ("phishing_enabled", True, "Enable known phishing domain blocking."),
+        ("redirect_check_enabled", True, "Follow safe HTTP redirects to detect obfuscated phishing URLs."),
+        ("duplicate_raid_enabled", True, "Detect duplicate message raids across multiple channels."),
+        ("burst_enabled", True, "Detect high-frequency message/URL/attachment/mention bursts."),
+    )
+    for key, default, desc in bool_specs:
+        register_setting(
+            key=f"antiraid.{key}",
+            description=desc,
+            value_type="bool",
+            default=default,
+            storage_path=("antiraid", key),
+            category="antiraid",
+            source="antiraid",
+        )
+
+    register_setting(
+        key="antiraid.log_channel_id",
+        description="Channel ID for dedicated Anti-Raid alert cards (or null to disable).",
+        value_type="int",
+        default=None,
+        nullable=True,
+        storage_path=("antiraid", "log_channel_id"),
+        category="antiraid",
+        source="antiraid",
+    )
+
+    for key in ("duplicate_window_seconds", "burst_window_seconds"):
+        register_setting(
+            key=f"antiraid.{key}",
+            description=f"Sliding window duration in seconds ({MIN_WINDOW_SECONDS}-{MAX_WINDOW_SECONDS}).",
+            value_type="int",
+            default=10,
+            from_ai=_window_from_ai,
+            storage_path=("antiraid", key),
+            category="antiraid",
+            source="antiraid",
+        )
+
+    int_specs = (
+        ("duplicate_channel_threshold", 3, 2, 10, "Distinct channels with duplicate payload to trigger raid mitigation."),
+        ("burst_message_threshold", 5, 2, 50, "Messages per window before burst mitigation triggers."),
+        ("burst_url_threshold", 4, 1, 50, "URLs per window before burst mitigation triggers."),
+        ("burst_attachment_threshold", 4, 1, 50, "Attachments per window before burst mitigation triggers."),
+        ("burst_mention_threshold", 6, 1, 50, "Mentions per window before burst mitigation triggers."),
+        ("timeout_duration_seconds", 600, 60, 604800, "Timeout duration in seconds when timeout action is applied."),
+    )
+    for key, default, lo, hi, desc in int_specs:
+        register_setting(
+            key=f"antiraid.{key}",
+            description=desc,
+            value_type="int",
+            default=default,
+            min_value=lo,
+            max_value=hi,
+            storage_path=("antiraid", key),
+            category="antiraid",
+            source="antiraid",
+        )
+
+    action_specs = (
+        ("max_action", "ban", "Maximum escalating penalty action allowed (delete, warn, timeout, ban)."),
+        ("phishing_min_action", "warn", "Minimum action for confirmed phishing hits."),
+        ("raid_min_action", "timeout", "Minimum action for cross-channel duplicate raid hits."),
+        ("burst_min_action", "delete", "Minimum action for burst spam hits."),
+    )
+    for key, default, desc in action_specs:
+        register_setting(
+            key=f"antiraid.{key}",
+            description=desc,
+            value_type="enum",
+            default=default,
+            choices=list(ACTION_LADDER),
+            from_ai=_action_from_ai,
+            storage_path=("antiraid", key),
+            category="antiraid",
+            source="antiraid",
+        )
+
+    list_specs = (
+        ("exempt_role_ids", "List of role IDs exempt from Anti-Raid checks."),
+        ("exempt_channel_ids", "List of channel IDs exempt from Anti-Raid checks."),
+    )
+    for key, desc in list_specs:
+        register_setting(
+            key=f"antiraid.{key}",
+            description=desc,
+            value_type="list[int]",
+            default=[],
+            storage_path=("antiraid", key),
+            category="antiraid",
+            source="antiraid",
+        )
+
+
+_register_antiraid_settings()
 
 
 async def setup(bot: commands.Bot) -> None:
