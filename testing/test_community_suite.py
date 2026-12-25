@@ -168,6 +168,32 @@ def _install_mock_modules():
         cmds_mod.Cog = _Cog
         cmds_mod.Bot = object
 
+        ext_mod.commands = cmds_mod
+        discord_mod.ext = ext_mod
+
+        sys.modules["discord"] = discord_mod
+        sys.modules["discord.ui"] = ui_mod
+        sys.modules["discord.app_commands"] = ac_mod
+        sys.modules["discord.ext"] = ext_mod
+        sys.modules["discord.ext.commands"] = cmds_mod
+
+    # Ensure discord.ext.tasks and app_commands helpers exist even if another test stubbed discord without them
+    ac_existing = sys.modules.get("discord.app_commands")
+    if ac_existing is not None and getattr(ac_existing, "__file__", None) is None:
+        if not hasattr(ac_existing, "Choice"):
+            class _Choice:
+                def __init__(self, name, value):
+                    self.name = name
+                    self.value = value
+
+                def __class_getitem__(cls, _item):
+                    return cls
+
+            ac_existing.Choice = _Choice
+        if not hasattr(ac_existing, "choices"):
+            ac_existing.choices = lambda *_args, **_kwargs: (lambda fn: fn)
+
+    if "discord.ext.tasks" not in sys.modules:
         tasks_mod = types.ModuleType("discord.ext.tasks")
 
         class _Loop:
@@ -188,17 +214,10 @@ def _install_mock_modules():
                 return fn
 
         tasks_mod.loop = lambda **_kwargs: (lambda fn: _Loop(fn))
-
-        ext_mod.commands = cmds_mod
-        ext_mod.tasks = tasks_mod
-        discord_mod.ext = ext_mod
-
-        sys.modules["discord"] = discord_mod
-        sys.modules["discord.ui"] = ui_mod
-        sys.modules["discord.app_commands"] = ac_mod
-        sys.modules["discord.ext"] = ext_mod
-        sys.modules["discord.ext.commands"] = cmds_mod
         sys.modules["discord.ext.tasks"] = tasks_mod
+        ext_mod = sys.modules.get("discord.ext")
+        if ext_mod is not None and not hasattr(ext_mod, "tasks"):
+            ext_mod.tasks = tasks_mod
 
     # Mock core.db_manager
     if "core.db_manager" not in sys.modules:
@@ -330,6 +349,18 @@ class TestUtilitiesHelpers(unittest.TestCase):
         self.assertEqual([r["id"] for r in rem], ["c"])
 
     def test_afk_and_reminder_lifecycle(self):
+        from unittest.mock import patch
+
+        class _InMemoryDB:
+            def __init__(self):
+                self._global = {}
+
+            async def get_global_data(self, key):
+                return self._global.get(key)
+
+            async def save_global_data(self, key, value):
+                self._global[key] = value
+
         cog = utilities.Utilities(bot=object())
 
         async def _run():
@@ -351,7 +382,8 @@ class TestUtilitiesHelpers(unittest.TestCase):
             self.assertTrue(await cog.cancel_reminder(333, rem["id"]))
             self.assertEqual(await cog.get_user_reminders(333), [])
 
-        asyncio.run(_run())
+        with patch.object(utilities, "db", _InMemoryDB()):
+            asyncio.run(_run())
 
 
 class TestRolePanelsHelpers(unittest.TestCase):
