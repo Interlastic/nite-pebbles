@@ -511,17 +511,17 @@
       },
       "commands": {
         "header": "Moderationsbefehle",
-        "ban_desc": "Erlaubt Moderatoren die Nutzung von /moderation ban.",
-        "unban_desc": "Erlaubt Moderatoren die Nutzung von /moderation unban.",
-        "kick_desc": "Erlaubt Moderatoren die Nutzung von /moderation kick.",
-        "softban_desc": "Erlaubt Moderatoren die Nutzung von /moderation softban.",
-        "timeout_desc": "Erlaubt Moderatoren die Nutzung von /moderation timeout.",
-        "untimeout_desc": "Erlaubt Moderatoren die Nutzung von /moderation untimeout."
+        "ban_desc": "Aktiviert `/moderation ban` — bannt ein Mitglied dauerhaft vom Server.",
+        "unban_desc": "Aktiviert `/moderation unban` — hebt einen bestehenden Bann wieder auf.",
+        "kick_desc": "Aktiviert `/moderation kick` — entfernt ein Mitglied vom Server ohne Bann.",
+        "softban_desc": "Aktiviert `/moderation softban` — bannt und entbannt sofort, um aktuelle Nachrichten zu löschen.",
+        "timeout_desc": "Aktiviert `/moderation timeout` — schaltet ein Mitglied vorübergehend stumm.",
+        "untimeout_desc": "Aktiviert `/moderation untimeout` — beendet einen aktiven Timeout vorzeitig."
       },
       "messages": {
         "header": "Nachrichten & Protokollierung",
         "dm_title": "Benutzerdefinierte Moderations-DM",
-        "dm_desc": "Wird an DMs angehängt, die bei Ban, Kick oder Timeout gesendet werden.",
+        "dm_desc": "Eigener Text in Moderations-DMs (Bann, Kick, Timeout). Platzhalter: `{action}`, `{server}`, `{reason}`.",
         "logs_title": "Moderations-Logs",
         "logs_desc": "Konfiguriere den Log-Kanal und welche Server-Ereignisse protokolliert werden."
       }
