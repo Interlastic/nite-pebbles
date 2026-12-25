@@ -114,6 +114,38 @@
     "choose": {
       "no_options": "Bitte gib einige Optionen an!",
       "response": "<:niteleft:1450433564444327946> Ich wähle... **{choice}**!"
+    },
+    "joke": {
+      "already_voted": "Du hast für diesen Witz bereits abgestimmt!",
+      "upvoted": "<:ch:1481722599590334565> Positiv bewertet! Dieser Witz: **{upvotes}** hoch / **{downvotes}** runter",
+      "downvoted": "<:cr:1481722596327297177> Negativ bewertet! Dieser Witz: **{upvotes}** hoch / **{downvotes}** runter",
+      "upvote_btn": "Hochvoten",
+      "downvote_btn": "Runtervoten",
+      "image_btn": "Bild",
+      "another_btn": "Noch einer",
+      "readable_btn": "Lesbar",
+      "stylized_btn": "Stilisiert",
+      "leaderboard_entry": "**#{rank} • {upvotes} hoch / {downvotes} runter (Score: {score:+d})**\n{text}\n\n"
+    },
+    "ascii": {
+      "error_generating": "Fehler beim Erstellen der ASCII-Grafik."
+    },
+    "coinflip": {
+      "result": "**{result}**!"
+    },
+    "rps": {
+      "best_streak": "Beste Serie: **{streak}**\n",
+      "rock": "Stein",
+      "paper": "Papier",
+      "scissors": "Schere",
+      "play_again": "Nochmal spielen"
+    },
+    "love": {
+      "tier_0": "[Kalt]",
+      "tier_1": "[Holprig]",
+      "tier_2": "[Warm]",
+      "tier_3": "[Stark]",
+      "tier_4": "[Seelenverwandt]"
     }
   },
   "moderation": {
