@@ -1541,6 +1541,8 @@ class _DuplicateThresholdsModal(discord.ui.Modal):
         super().__init__(title=get_string("antiraid.dashboard.thresholds.modal_dup_title", lang)[:45])
         self.parent_view = parent_view
         self.lang = lang
+        if hasattr(discord.ui, "TextDisplay"):
+            self.add_item(discord.ui.TextDisplay(content=get_string("antiraid.dashboard.thresholds.modal_dup_help", lang)))
         self.window_input = discord.ui.TextInput(
             label=get_string("antiraid.dashboard.thresholds.modal_dup_window", lang)[:45],
             default=str(config.get("duplicate_window_seconds", 10)),
@@ -1582,6 +1584,8 @@ class _BurstWindowModal(discord.ui.Modal):
         super().__init__(title=get_string("antiraid.dashboard.thresholds.modal_burst_win_title", lang)[:45])
         self.parent_view = parent_view
         self.lang = lang
+        if hasattr(discord.ui, "TextDisplay"):
+            self.add_item(discord.ui.TextDisplay(content=get_string("antiraid.dashboard.thresholds.modal_burst_win_help", lang)))
         self.window_input = discord.ui.TextInput(
             label=get_string("antiraid.dashboard.thresholds.modal_burst_window", lang)[:45],
             default=str(config.get("burst_window_seconds", 10)),
@@ -1623,6 +1627,8 @@ class _BurstLimitsModal(discord.ui.Modal):
         super().__init__(title=get_string("antiraid.dashboard.thresholds.modal_burst_lim_title", lang)[:45])
         self.parent_view = parent_view
         self.lang = lang
+        if hasattr(discord.ui, "TextDisplay"):
+            self.add_item(discord.ui.TextDisplay(content=get_string("antiraid.dashboard.thresholds.modal_burst_lim_help", lang)))
         self.urls_input = discord.ui.TextInput(
             label=get_string("antiraid.dashboard.thresholds.modal_burst_urls", lang)[:45],
             default=str(config.get("burst_url_threshold", 4)),
@@ -1674,6 +1680,8 @@ class _TimeoutDurationModal(discord.ui.Modal):
         super().__init__(title=get_string("antiraid.dashboard.thresholds.modal_timeout_title", lang)[:45])
         self.parent_view = parent_view
         self.lang = lang
+        if hasattr(discord.ui, "TextDisplay"):
+            self.add_item(discord.ui.TextDisplay(content=get_string("antiraid.dashboard.thresholds.modal_timeout_help", lang)))
         current_mins = max(1, int(config.get("timeout_duration_seconds", 600)) // 60)
         self.minutes_input = discord.ui.TextInput(
             label=get_string("antiraid.dashboard.thresholds.modal_timeout_minutes", lang)[:45],
@@ -1740,7 +1748,7 @@ class AntiRaidDashboardView(discord.ui.LayoutView):
     async def _refresh_view(self, interaction: discord.Interaction) -> None:
         await self.build()
         if not interaction.response.is_done():
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
         else:
             await interaction.edit_original_response(view=self)
 
