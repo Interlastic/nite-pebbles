@@ -31,6 +31,8 @@ EMOJI_CONFIG = "<:cobo:1493663694289371360>"
 EMOJI_ROLES = "<:hub:1495443239237324922>"
 
 ANNOUNCE_MODES: Tuple[str, ...] = ("current", "channel", "dm", "off")
+COMMAND_PREFIXES: Tuple[str, ...] = ("/", "!", "?", ".")
+DEFAULT_ACCENT_COLOR = "#5865F2"
 LEADERBOARD_PAGE_SIZE = 10
 
 DEFAULT_LEVELING_CONFIG: Dict[str, Any] = {
@@ -38,8 +40,19 @@ DEFAULT_LEVELING_CONFIG: Dict[str, Any] = {
     "cooldown_seconds": 60,
     "xp_min": 15,
     "xp_max": 25,
+    "min_message_length": 3,
+    "ignore_commands": True,
+    "global_multiplier": 1.0,
+    "channel_multipliers": {},
+    "role_multipliers": {},
     "announce_mode": "current",
     "announce_channel_id": None,
+    "level_up_message": "",
+    "announce_delete_after_seconds": 0,
+    "card_accent_color": DEFAULT_ACCENT_COLOR,
+    "dm_on_reward": False,
+    "pebbles_reward_per_level": 0,
+    "reset_on_leave": False,
     "ignored_channel_ids": [],
     "ignored_role_ids": [],
     "role_rewards": {},
@@ -48,7 +61,7 @@ DEFAULT_LEVELING_CONFIG: Dict[str, Any] = {
 
 
 # ---------------------------------------------------------------------------
-# Pure XP Curve, Progress Bar & Role Reward Helpers
+# Pure XP Curve, Progress Bar, Multiplier, Color & Role Reward Helpers
 # ---------------------------------------------------------------------------
 
 def xp_for_level(level: int) -> int:
@@ -89,6 +102,119 @@ def build_progress_bar(current: int, needed: int, length: int = 12) -> str:
     return f"`[{bar}] {pct}%`"
 
 
+def validate_hex_color(value: Any) -> str:
+    """Validate and normalize a hex color string to `#RRGGBB`."""
+    if not isinstance(value, str):
+        raise ValueError("Hex color must be a string like '#5865F2'.")
+    cleaned = value.strip()
+    if cleaned.startswith("#"):
+        cleaned = cleaned[1:]
+    if len(cleaned) != 6:
+        raise ValueError(f"Invalid hex color '{value}'; expected 6 hex digits like '#5865F2'.")
+    try:
+        int(cleaned, 16)
+    except ValueError as exc:
+        raise ValueError(f"Invalid hex color '{value}'; expected 6 hex digits like '#5865F2'.") from exc
+    return f"#{cleaned.upper()}"
+
+
+def parse_hex_color(value: Optional[str], default: str = DEFAULT_ACCENT_COLOR) -> discord.Color:
+    """Convert a hex color string to `discord.Color`, falling back safely."""
+    try:
+        normalized = validate_hex_color(value if value is not None else default)
+        return discord.Color(int(normalized[1:], 16))
+    except (ValueError, TypeError):
+        return discord.Color.blurple()
+
+
+def validate_multipliers_map(value: Any, *, kind: str = "channel") -> Dict[str, float]:
+    """Validate a `{id_str: multiplier}` mapping with multipliers in `[0.25, 5.0]`."""
+    if not isinstance(value, dict):
+        raise ValueError(f"{kind}_multipliers must be a JSON object mapping {kind} IDs to multipliers.")
+    cleaned: Dict[str, float] = {}
+    prefix = "<#" if kind == "channel" else "<@&"
+    for raw_id, raw_mult in value.items():
+        id_str = str(raw_id).strip()
+        if id_str.startswith(prefix) and id_str.endswith(">"):
+            id_str = id_str[len(prefix):-1].strip()
+        if not id_str.isdigit():
+            raise ValueError(f"Invalid {kind} ID '{raw_id}' in {kind}_multipliers.")
+        try:
+            mult = float(raw_mult)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Invalid multiplier '{raw_mult}' for {kind} {id_str}.") from exc
+        if mult < 0.25 or mult > 5.0:
+            raise ValueError(f"Multiplier for {kind} {id_str} must be between 0.25 and 5.0.")
+        cleaned[str(int(id_str))] = round(mult, 2)
+    return cleaned
+
+
+def compute_effective_multiplier(
+    config: Dict[str, Any],
+    channel_id: Optional[int],
+    role_ids: Iterable[int],
+    *,
+    parent_channel_id: Optional[int] = None,
+) -> float:
+    """Compute `global_multiplier * channel_multiplier * max_role_multiplier`."""
+    try:
+        global_mult = float(config.get("global_multiplier", 1.0))
+    except (TypeError, ValueError):
+        global_mult = 1.0
+    global_mult = max(0.25, min(5.0, global_mult))
+
+    ch_map = config.get("channel_multipliers") or {}
+    ch_mult = 1.0
+    if isinstance(ch_map, dict):
+        if channel_id is not None and str(channel_id) in ch_map:
+            ch_mult = float(ch_map[str(channel_id)])
+        elif parent_channel_id is not None and str(parent_channel_id) in ch_map:
+            ch_mult = float(ch_map[str(parent_channel_id)])
+
+    role_map = config.get("role_multipliers") or {}
+    role_mult = 1.0
+    if isinstance(role_map, dict):
+        matched = [float(role_map[str(rid)]) for rid in role_ids if str(rid) in role_map]
+        if matched:
+            role_mult = max(matched)
+
+    return round(global_mult * ch_mult * role_mult, 4)
+
+
+def apply_xp_multiplier(base_xp: int, multiplier: float) -> int:
+    """Apply a multiplier to base XP, always awarding at least 1 XP."""
+    return max(1, int(round(int(base_xp) * float(multiplier))))
+
+
+def is_command_message(content: str) -> bool:
+    """Return True if a message starts with a common bot command prefix."""
+    stripped = (content or "").strip()
+    return bool(stripped) and stripped.startswith(COMMAND_PREFIXES)
+
+
+def render_level_up_message(
+    template_str: str,
+    *,
+    user: str,
+    level: int,
+    xp: int,
+    total_xp: int,
+    rewards: str = "",
+) -> str:
+    """Safely render a custom level-up message template with supported placeholders."""
+    rendered = str(template_str)
+    replacements = {
+        "{user}": str(user),
+        "{level}": str(level),
+        "{xp}": f"{int(xp):,}",
+        "{total_xp}": f"{int(total_xp):,}",
+        "{rewards}": str(rewards),
+    }
+    for token, val in replacements.items():
+        rendered = rendered.replace(token, val)
+    return rendered.strip()
+
+
 def normalize_leveling_config(raw: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """Merge a guild's raw leveling config dict with safe defaults."""
     cfg = copy.deepcopy(DEFAULT_LEVELING_CONFIG)
@@ -115,6 +241,41 @@ def normalize_leveling_config(raw: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     cfg["xp_min"] = xp_min
     cfg["xp_max"] = xp_max
 
+    try:
+        cfg["min_message_length"] = max(0, min(100, int(raw.get("min_message_length", cfg["min_message_length"]))))
+    except (TypeError, ValueError):
+        pass
+
+    cfg["ignore_commands"] = bool(raw.get("ignore_commands", cfg["ignore_commands"]))
+
+    try:
+        g_mult = float(raw.get("global_multiplier", cfg["global_multiplier"]))
+        cfg["global_multiplier"] = round(max(0.25, min(5.0, g_mult)), 2)
+    except (TypeError, ValueError):
+        pass
+
+    ch_mults: Dict[str, float] = {}
+    raw_ch_mults = raw.get("channel_multipliers", {})
+    if isinstance(raw_ch_mults, dict):
+        for k, v in raw_ch_mults.items():
+            if str(k).isdigit():
+                try:
+                    ch_mults[str(int(k))] = round(max(0.25, min(5.0, float(v))), 2)
+                except (TypeError, ValueError):
+                    continue
+    cfg["channel_multipliers"] = ch_mults
+
+    role_mults: Dict[str, float] = {}
+    raw_role_mults = raw.get("role_multipliers", {})
+    if isinstance(raw_role_mults, dict):
+        for k, v in raw_role_mults.items():
+            if str(k).isdigit():
+                try:
+                    role_mults[str(int(k))] = round(max(0.25, min(5.0, float(v))), 2)
+                except (TypeError, ValueError):
+                    continue
+    cfg["role_multipliers"] = role_mults
+
     mode = str(raw.get("announce_mode", cfg["announce_mode"])).lower()
     if mode == "disabled":
         mode = "off"
@@ -127,6 +288,32 @@ def normalize_leveling_config(raw: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         cfg["announce_channel_id"] = int(ch_id)
     else:
         cfg["announce_channel_id"] = None
+
+    raw_msg = raw.get("level_up_message", cfg["level_up_message"])
+    cfg["level_up_message"] = str(raw_msg).strip()[:500] if raw_msg is not None else ""
+
+    try:
+        cfg["announce_delete_after_seconds"] = max(
+            0, min(300, int(raw.get("announce_delete_after_seconds", cfg["announce_delete_after_seconds"])))
+        )
+    except (TypeError, ValueError):
+        pass
+
+    try:
+        cfg["card_accent_color"] = validate_hex_color(raw.get("card_accent_color", cfg["card_accent_color"]))
+    except ValueError:
+        cfg["card_accent_color"] = DEFAULT_ACCENT_COLOR
+
+    cfg["dm_on_reward"] = bool(raw.get("dm_on_reward", cfg["dm_on_reward"]))
+
+    try:
+        cfg["pebbles_reward_per_level"] = max(
+            0, min(10000, int(raw.get("pebbles_reward_per_level", cfg["pebbles_reward_per_level"])))
+        )
+    except (TypeError, ValueError):
+        pass
+
+    cfg["reset_on_leave"] = bool(raw.get("reset_on_leave", cfg["reset_on_leave"]))
 
     ignored_ch: List[int] = []
     for item in raw.get("ignored_channel_ids", []) or []:
@@ -479,12 +666,15 @@ async def apply_role_rewards_for_member(
     member: discord.Member,
     level: int,
     config: Dict[str, Any],
-) -> None:
-    """Safely add/remove role rewards for `member` respecting role hierarchy."""
+) -> List[discord.Role]:
+    """Safely add/remove role rewards for `member` respecting role hierarchy.
+
+    Returns the list of roles that were newly added.
+    """
     guild = member.guild
     me = guild.me
     if not me or not me.guild_permissions.manage_roles:
-        return
+        return []
 
     current_ids = {r.id for r in member.roles}
     to_add_ids, to_remove_ids = compute_role_reward_changes(
@@ -505,9 +695,11 @@ async def apply_role_rewards_for_member(
         if (role := guild.get_role(rid)) is not None and not role.managed and role < me.top_role
     ]
 
+    added: List[discord.Role] = []
     if roles_to_add:
         try:
             await member.add_roles(*roles_to_add, reason=f"Leveling reward (Level {level})")
+            added = list(roles_to_add)
         except (discord.Forbidden, discord.HTTPException):
             pass
 
@@ -517,9 +709,26 @@ async def apply_role_rewards_for_member(
         except (discord.Forbidden, discord.HTTPException):
             pass
 
+    return added
+
+
+async def _credit_pebbles_reward(user_id: int, amount: int) -> bool:
+    """Safely credit Pebbles to a user's wallet if pebbles_db is available."""
+    if amount <= 0:
+        return False
+    try:
+        from pebbles_db import pebbles_db
+    except ImportError:
+        return False
+    try:
+        await pebbles_db.atomic_credit_wallet(int(user_id), int(amount))
+        return True
+    except (OSError, RuntimeError, ValueError):
+        return False
+
 
 # ---------------------------------------------------------------------------
-# Components V2 Views (Rank Card, Leaderboard, Dashboard)
+# Components V2 Views (Rank Card, Leaderboard, Level-Up, Dashboard)
 # ---------------------------------------------------------------------------
 
 class RankCardView(ui.LayoutView):
@@ -535,6 +744,7 @@ class RankCardView(ui.LayoutView):
         rank: int,
         messages: int,
         lang: str,
+        accent_color: Optional[discord.Color] = None,
     ):
         super().__init__(timeout=None)
         title = get_string("leveling.rank.title", lang, user=member.display_name)
@@ -565,7 +775,27 @@ class RankCardView(ui.LayoutView):
         else:
             children.append(ui.TextDisplay(content=body))
 
-        self.add_item(ui.Container(*children, accent_colour=discord.Color.blurple()))
+        self.add_item(ui.Container(*children, accent_colour=accent_color or discord.Color.blurple()))
+
+
+class LevelUpView(ui.LayoutView):
+    """Components V2 container for level-up announcements."""
+
+    def __init__(
+        self,
+        title: str,
+        message: str,
+        accent_color: Optional[discord.Color] = None,
+    ):
+        super().__init__(timeout=None)
+        self.add_item(
+            ui.Container(
+                ui.TextDisplay(content=f"## {EMOJI_SUCCESS} {title}"),
+                ui.Separator(visible=True),
+                ui.TextDisplay(content=message),
+                accent_colour=accent_color or discord.Color.blurple(),
+            )
+        )
 
 
 class LeaderboardView(ui.LayoutView):
@@ -578,6 +808,7 @@ class LeaderboardView(ui.LayoutView):
         store: LevelingStore,
         lang: str,
         page: int = 0,
+        accent_color: Optional[discord.Color] = None,
     ):
         super().__init__(timeout=180)
         self.guild = guild
@@ -586,6 +817,7 @@ class LeaderboardView(ui.LayoutView):
         self.lang = lang
         self.page = max(0, page)
         self.total_pages = 1
+        self.accent_color = accent_color or discord.Color.blurple()
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.viewer.id:
@@ -666,7 +898,7 @@ class LeaderboardView(ui.LayoutView):
                 ui.TextDisplay(content=body_text),
                 ui.Separator(visible=True),
                 ui.TextDisplay(content=f"-# {footer_text}"),
-                accent_colour=discord.Color.blurple(),
+                accent_colour=self.accent_color,
             )
         )
 
@@ -697,8 +929,12 @@ class LeaderboardView(ui.LayoutView):
             self.add_item(ui.ActionRow(prev_btn, next_btn))
 
 
+# ---------------------------------------------------------------------------
+# Dashboard Modals
+# ---------------------------------------------------------------------------
+
 class LevelingXPModal(ui.Modal):
-    """Modal for editing XP min/max and cooldown from the dashboard."""
+    """Modal for editing XP min/max, cooldown, min message length, and global multiplier."""
 
     def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
         super().__init__(title=get_string("leveling.modal.xp_title", lang))
@@ -723,16 +959,32 @@ class LevelingXPModal(ui.Modal):
             required=True,
             max_length=4,
         )
+        self.min_len_input = ui.TextInput(
+            label=get_string("leveling.modal.min_length_label", lang),
+            default=str(config["min_message_length"]),
+            required=True,
+            max_length=3,
+        )
+        self.global_mult_input = ui.TextInput(
+            label=get_string("leveling.modal.global_multiplier_label", lang),
+            default=str(config["global_multiplier"]),
+            required=True,
+            max_length=5,
+        )
         self.add_item(self.xp_min_input)
         self.add_item(self.xp_max_input)
         self.add_item(self.cooldown_input)
+        self.add_item(self.min_len_input)
+        self.add_item(self.global_mult_input)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         try:
             xp_min = int(self.xp_min_input.value.strip())
             xp_max = int(self.xp_max_input.value.strip())
             cooldown = int(self.cooldown_input.value.strip())
-            if xp_min < 1 or xp_max < 1 or cooldown < 0:
+            min_len = int(self.min_len_input.value.strip())
+            g_mult = float(self.global_mult_input.value.strip())
+            if xp_min < 1 or xp_max < 1 or cooldown < 0 or min_len < 0 or g_mult < 0.25 or g_mult > 5.0:
                 raise ValueError("out of range")
         except ValueError:
             await interaction.response.send_message(
@@ -748,21 +1000,316 @@ class LevelingXPModal(ui.Modal):
         cfg["xp_min"] = min(xp_min, xp_max)
         cfg["xp_max"] = max(xp_min, xp_max)
         cfg["cooldown_seconds"] = min(3600, cooldown)
+        cfg["min_message_length"] = min(100, min_len)
+        cfg["global_multiplier"] = round(g_mult, 2)
         await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
 
         await self.parent_view.build()
         await interaction.response.edit_message(view=self.parent_view)
 
 
-class LevelingDashboardView(ui.LayoutView):
-    """Components V2 sub-dashboard for /dashboard and /leveling settings."""
+class LevelingMultipliersModal(ui.Modal):
+    """Modal for editing channel or role XP multipliers (`id:multiplier`, one per line)."""
 
-    def __init__(self, bot: commands.Bot, server_settings, guild: discord.Guild, user: discord.abc.User):
+    def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], kind: str, lang: str):
+        title_key = (
+            "leveling.modal.channel_multipliers_title"
+            if kind == "channel"
+            else "leveling.modal.multipliers_title"
+        )
+        super().__init__(title=get_string(title_key, lang))
+        self.parent_view = parent_view
+        self.kind = kind
+        self.lang = lang
+        field = "channel_multipliers" if kind == "channel" else "role_multipliers"
+        existing = "\n".join(f"{k}:{v}" for k, v in (config.get(field) or {}).items())
+
+        label_key = (
+            "leveling.modal.channel_multipliers_label"
+            if kind == "channel"
+            else "leveling.modal.multipliers_label"
+        )
+        self.entries_input = ui.TextInput(
+            label=get_string(label_key, lang),
+            placeholder=get_string("leveling.modal.multipliers_placeholder", lang),
+            default=existing,
+            required=False,
+            style=discord.TextStyle.paragraph,
+            max_length=1000,
+        )
+        self.add_item(self.entries_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        raw_map: Dict[str, str] = {}
+        raw_text = (self.entries_input.value or "").strip()
+        try:
+            if raw_text:
+                for line in raw_text.splitlines():
+                    line = line.strip()
+                    if not line:
+                        continue
+                    if ":" not in line:
+                        raise ValueError("missing colon")
+                    k, v = line.split(":", 1)
+                    raw_map[k.strip()] = v.strip()
+            validated = validate_multipliers_map(raw_map, kind=self.kind)
+        except ValueError:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.modal.invalid_multipliers", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
+        field = "channel_multipliers" if self.kind == "channel" else "role_multipliers"
+        cfg[field] = validated
+        await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
+
+        await self.parent_view.build()
+        await interaction.response.edit_message(view=self.parent_view)
+
+
+class LevelingAnnounceChannelModal(ui.Modal):
+    """Modal for setting the custom announcement channel ID."""
+
+    def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("leveling.modal.announce_channel_title", lang))
+        self.parent_view = parent_view
+        self.lang = lang
+        self.channel_input = ui.TextInput(
+            label=get_string("leveling.modal.announce_channel_label", lang),
+            placeholder=get_string("leveling.modal.announce_channel_placeholder", lang),
+            default=str(config["announce_channel_id"]) if config.get("announce_channel_id") else "",
+            required=False,
+            max_length=32,
+        )
+        self.add_item(self.channel_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        raw = (self.channel_input.value or "").strip()
+        if raw.startswith("<#") and raw.endswith(">"):
+            raw = raw[2:-1].strip()
+        if raw and not raw.isdigit():
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.modal.invalid_number", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
+        cfg["announce_channel_id"] = int(raw) if raw else None
+        await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
+
+        await self.parent_view.build()
+        await interaction.response.edit_message(view=self.parent_view)
+
+
+class LevelingAnnounceTemplateModal(ui.Modal):
+    """Modal for editing custom level-up message template and auto-delete timer."""
+
+    def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("leveling.modal.template_title", lang))
+        self.parent_view = parent_view
+        self.lang = lang
+        self.template_input = ui.TextInput(
+            label=get_string("leveling.modal.template_label", lang),
+            placeholder=get_string("leveling.modal.template_placeholder", lang),
+            default=config.get("level_up_message", ""),
+            required=False,
+            style=discord.TextStyle.paragraph,
+            max_length=500,
+        )
+        self.delete_after_input = ui.TextInput(
+            label=get_string("leveling.modal.delete_after_label", lang),
+            default=str(config.get("announce_delete_after_seconds", 0)),
+            required=True,
+            max_length=3,
+        )
+        self.add_item(self.template_input)
+        self.add_item(self.delete_after_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        try:
+            delete_after = int(self.delete_after_input.value.strip())
+            if delete_after < 0 or delete_after > 300:
+                raise ValueError("out of range")
+        except ValueError:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.modal.invalid_number", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
+        cfg["level_up_message"] = (self.template_input.value or "").strip()[:500]
+        cfg["announce_delete_after_seconds"] = delete_after
+        await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
+
+        await self.parent_view.build()
+        await interaction.response.edit_message(view=self.parent_view)
+
+
+class LevelingAccentColorModal(ui.Modal):
+    """Modal for editing the card accent hex color."""
+
+    def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("leveling.modal.accent_color_title", lang))
+        self.parent_view = parent_view
+        self.lang = lang
+        self.color_input = ui.TextInput(
+            label=get_string("leveling.modal.accent_color_label", lang),
+            placeholder="#5865F2",
+            default=config.get("card_accent_color", DEFAULT_ACCENT_COLOR),
+            required=True,
+            max_length=7,
+        )
+        self.add_item(self.color_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        try:
+            normalized = validate_hex_color(self.color_input.value)
+        except ValueError:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.modal.invalid_hex_color", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
+        cfg["card_accent_color"] = normalized
+        await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
+
+        await self.parent_view.build()
+        await interaction.response.edit_message(view=self.parent_view)
+
+
+class LevelingPebblesRewardModal(ui.Modal):
+    """Modal for editing the Pebbles reward per level-up."""
+
+    def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("leveling.modal.pebbles_reward_title", lang))
+        self.parent_view = parent_view
+        self.lang = lang
+        self.amount_input = ui.TextInput(
+            label=get_string("leveling.modal.pebbles_reward_label", lang),
+            default=str(config.get("pebbles_reward_per_level", 0)),
+            required=True,
+            max_length=5,
+        )
+        self.add_item(self.amount_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        try:
+            amount = int(self.amount_input.value.strip())
+            if amount < 0 or amount > 10000:
+                raise ValueError("out of range")
+        except ValueError:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.modal.invalid_number", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
+        cfg["pebbles_reward_per_level"] = amount
+        await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
+
+        await self.parent_view.build()
+        await interaction.response.edit_message(view=self.parent_view)
+
+
+class LevelingIdListModal(ui.Modal):
+    """Modal for editing ignored channel IDs or ignored role IDs."""
+
+    def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], kind: str, lang: str):
+        title_key = "leveling.modal.channel_title" if kind == "channel" else "leveling.modal.ignored_roles_title"
+        super().__init__(title=get_string(title_key, lang))
+        self.parent_view = parent_view
+        self.kind = kind
+        self.lang = lang
+        field = "ignored_channel_ids" if kind == "channel" else "ignored_role_ids"
+        existing = " ".join(str(x) for x in (config.get(field) or []))
+
+        label_key = "leveling.modal.channel_label" if kind == "channel" else "leveling.modal.ignored_roles_label"
+        ph_key = "leveling.modal.channel_placeholder" if kind == "channel" else "leveling.modal.roles_placeholder"
+        self.ids_input = ui.TextInput(
+            label=get_string(label_key, lang),
+            placeholder=get_string(ph_key, lang),
+            default=existing,
+            required=False,
+            style=discord.TextStyle.paragraph,
+            max_length=1000,
+        )
+        self.add_item(self.ids_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        raw = (self.ids_input.value or "").replace(",", " ").split()
+        parsed: List[int] = []
+        prefix = "<#" if self.kind == "channel" else "<@&"
+        for token in raw:
+            t = token.strip()
+            if t.startswith(prefix) and t.endswith(">"):
+                t = t[len(prefix):-1].strip()
+            if not t.isdigit():
+                await interaction.response.send_message(
+                    view=template.error(
+                        get_string("leveling.error.invalid_title", self.lang),
+                        get_string("leveling.modal.invalid_number", self.lang),
+                    ),
+                    ephemeral=True,
+                )
+                return
+            val = int(t)
+            if val not in parsed:
+                parsed.append(val)
+
+        cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
+        field = "ignored_channel_ids" if self.kind == "channel" else "ignored_role_ids"
+        cfg[field] = parsed[:50]
+        await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
+
+        await self.parent_view.build()
+        await interaction.response.edit_message(view=self.parent_view)
+
+
+# ---------------------------------------------------------------------------
+# Multi-Tab Components V2 Dashboard
+# ---------------------------------------------------------------------------
+
+class LevelingDashboardView(ui.LayoutView):
+    """Rich multi-tab Components V2 sub-dashboard for /dashboard and /leveling settings."""
+
+    TABS: Tuple[str, ...] = ("overview", "xp", "announcements", "rewards")
+
+    def __init__(
+        self,
+        bot: commands.Bot,
+        server_settings,
+        guild: discord.Guild,
+        user: discord.abc.User,
+        active_tab: str = "overview",
+    ):
         super().__init__(timeout=None)
         self.bot = bot
         self.server_settings = server_settings
         self.guild = guild
         self.user = user
+        self.active_tab = active_tab if active_tab in self.TABS else "overview"
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         lang = await resolve_locale(interaction)
@@ -795,6 +1342,36 @@ class LevelingDashboardView(ui.LayoutView):
         }
         return get_string(mapping.get(mode, "leveling.settings.announce_mode_current"), lang)
 
+    def _bool_label(self, val: bool, lang: str) -> str:
+        return get_string(
+            "leveling.settings.enabled_yes" if val else "leveling.settings.enabled_no",
+            lang,
+        )
+
+    def _build_tab_bar(self, lang: str) -> ui.ActionRow:
+        tab_labels = {
+            "overview": get_string("leveling.dashboard.tab_overview", lang),
+            "xp": get_string("leveling.dashboard.tab_xp", lang),
+            "announcements": get_string("leveling.dashboard.tab_announcements", lang),
+            "rewards": get_string("leveling.dashboard.tab_rewards", lang),
+        }
+        buttons: List[ui.Button] = []
+        for tab_id in self.TABS:
+            btn = ui.Button(
+                label=tab_labels[tab_id],
+                style=discord.ButtonStyle.primary if self.active_tab == tab_id else discord.ButtonStyle.secondary,
+                disabled=self.active_tab == tab_id,
+            )
+
+            async def _switch(interaction: discord.Interaction, target_tab: str = tab_id):
+                self.active_tab = target_tab
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            btn.callback = _switch
+            buttons.append(btn)
+        return ui.ActionRow(*buttons)
+
     async def build(self) -> None:
         self.clear_items()
         settings = await self.server_settings.get_settings(self.guild.id)
@@ -802,120 +1379,335 @@ class LevelingDashboardView(ui.LayoutView):
         cfg = normalize_leveling_config(settings.get("leveling"))
         enabled = cfg["enabled"]
 
-        status_str = get_string(
-            "leveling.settings.enabled_yes" if enabled else "leveling.settings.enabled_no",
-            lang,
-        )
-        announce_label = self._announce_mode_label(cfg["announce_mode"], lang)
-        if cfg["announce_mode"] == "channel" and cfg["announce_channel_id"]:
-            announce_label = f"{announce_label} (<#{cfg['announce_channel_id']}>)"
+        accent = parse_hex_color(cfg["card_accent_color"]) if enabled else discord.Color.red()
 
-        stack_label = get_string(
-            "leveling.dashboard.stack_yes" if cfg["stack_rewards"] else "leveling.dashboard.stack_no",
-            lang,
-        )
-        rewards_count = len(cfg["role_rewards"])
-
-        summary = get_string(
-            "leveling.dashboard.summary",
-            lang,
-            status=status_str,
-            xp_min=cfg["xp_min"],
-            xp_max=cfg["xp_max"],
-            cooldown=cfg["cooldown_seconds"],
-            announce=announce_label,
-            rewards_count=rewards_count,
-            stack_mode=stack_label,
-        )
+        if self.active_tab == "overview":
+            announce_label = self._announce_mode_label(cfg["announce_mode"], lang)
+            if cfg["announce_mode"] == "channel" and cfg["announce_channel_id"]:
+                announce_label = f"{announce_label} (<#{cfg['announce_channel_id']}>)"
+            stack_label = get_string(
+                "leveling.dashboard.stack_yes" if cfg["stack_rewards"] else "leveling.dashboard.stack_no",
+                lang,
+            )
+            body = get_string(
+                "leveling.dashboard.overview_body",
+                lang,
+                status=self._bool_label(enabled, lang),
+                xp_min=cfg["xp_min"],
+                xp_max=cfg["xp_max"],
+                cooldown=cfg["cooldown_seconds"],
+                global_mult=f"{cfg['global_multiplier']:.2f}x",
+                announce=announce_label,
+                rewards_count=len(cfg["role_rewards"]),
+                stack_mode=stack_label,
+                pebbles=cfg["pebbles_reward_per_level"],
+                reset_on_leave=self._bool_label(cfg["reset_on_leave"], lang),
+            )
+            section_title = get_string("leveling.settings.title", lang)
+        elif self.active_tab == "xp":
+            ch_mult_str = (
+                ", ".join(f"<#{k}>: `{v:.2f}x`" for k, v in cfg["channel_multipliers"].items())
+                if cfg["channel_multipliers"]
+                else get_string("leveling.settings.roles_none", lang)
+            )
+            role_mult_str = (
+                ", ".join(f"<@&{k}>: `{v:.2f}x`" for k, v in cfg["role_multipliers"].items())
+                if cfg["role_multipliers"]
+                else get_string("leveling.settings.roles_none", lang)
+            )
+            body = get_string(
+                "leveling.dashboard.xp_body",
+                lang,
+                xp_min=cfg["xp_min"],
+                xp_max=cfg["xp_max"],
+                cooldown=cfg["cooldown_seconds"],
+                min_length=cfg["min_message_length"],
+                ignore_commands=self._bool_label(cfg["ignore_commands"], lang),
+                global_mult=f"{cfg['global_multiplier']:.2f}x",
+                channel_mults=ch_mult_str,
+                role_mults=role_mult_str,
+            )
+            section_title = get_string("leveling.settings.xp_title", lang)
+        elif self.active_tab == "announcements":
+            announce_label = self._announce_mode_label(cfg["announce_mode"], lang)
+            channel_str = f"<#{cfg['announce_channel_id']}>" if cfg["announce_channel_id"] else get_string("leveling.settings.roles_none", lang)
+            tpl_str = cfg["level_up_message"] or get_string("leveling.dashboard.template_default", lang)
+            delete_str = (
+                f"{cfg['announce_delete_after_seconds']}s"
+                if cfg["announce_delete_after_seconds"] > 0
+                else get_string("leveling.settings.announce_mode_disabled", lang)
+            )
+            body = get_string(
+                "leveling.dashboard.announcements_body",
+                lang,
+                mode=announce_label,
+                channel=channel_str,
+                delete_after=delete_str,
+                accent_color=cfg["card_accent_color"],
+                dm_on_reward=self._bool_label(cfg["dm_on_reward"], lang),
+                template=tpl_str,
+            )
+            section_title = get_string("leveling.settings.announce_title", lang)
+        else:  # rewards
+            stack_label = get_string(
+                "leveling.dashboard.stack_yes" if cfg["stack_rewards"] else "leveling.dashboard.stack_no",
+                lang,
+            )
+            ign_ch = (
+                ", ".join(f"<#{cid}>" for cid in cfg["ignored_channel_ids"])
+                if cfg["ignored_channel_ids"]
+                else get_string("leveling.settings.roles_none", lang)
+            )
+            ign_roles = (
+                ", ".join(f"<@&{rid}>" for rid in cfg["ignored_role_ids"])
+                if cfg["ignored_role_ids"]
+                else get_string("leveling.settings.roles_none", lang)
+            )
+            body = get_string(
+                "leveling.dashboard.rewards_body",
+                lang,
+                rewards_count=len(cfg["role_rewards"]),
+                stack_mode=stack_label,
+                pebbles=cfg["pebbles_reward_per_level"],
+                ignored_channels=ign_ch,
+                ignored_roles=ign_roles,
+                reset_on_leave=self._bool_label(cfg["reset_on_leave"], lang),
+            )
+            section_title = get_string("leveling.settings.level_roles_title", lang)
 
         self.add_item(
             ui.Container(
-                ui.TextDisplay(content=f"# {get_string('leveling.settings.title', lang)}"),
+                ui.TextDisplay(content=f"# {section_title}"),
                 ui.Separator(visible=True),
-                ui.TextDisplay(content=summary),
-                accent_colour=discord.Color.green() if enabled else discord.Color.red(),
+                ui.TextDisplay(content=body),
+                accent_colour=accent,
             )
         )
 
-        toggle_btn = ui.Button(
-            label=get_string(
-                "leveling.settings.toggle_disable" if enabled else "leveling.settings.toggle_enable",
-                lang,
-            ),
-            style=discord.ButtonStyle.danger if enabled else discord.ButtonStyle.success,
-        )
+        # Navigation tab bar
+        self.add_item(self._build_tab_bar(lang))
 
-        async def _toggle(interaction: discord.Interaction):
-            cur = await get_leveling_config(self.server_settings, self.guild.id)
-            cur["enabled"] = not cur["enabled"]
-            await save_leveling_config(self.server_settings, self.guild.id, cur)
-            await self.build()
-            await interaction.response.edit_message(view=self)
+        # Per-tab action buttons
+        if self.active_tab == "overview":
+            toggle_btn = ui.Button(
+                label=get_string(
+                    "leveling.settings.toggle_disable" if enabled else "leveling.settings.toggle_enable",
+                    lang,
+                ),
+                style=discord.ButtonStyle.danger if enabled else discord.ButtonStyle.success,
+            )
 
-        toggle_btn.callback = _toggle
+            async def _toggle(interaction: discord.Interaction):
+                cur = await get_leveling_config(self.server_settings, self.guild.id)
+                cur["enabled"] = not cur["enabled"]
+                await save_leveling_config(self.server_settings, self.guild.id, cur)
+                await self.build()
+                await interaction.response.edit_message(view=self)
 
-        xp_btn = ui.Button(
-            label=get_string("leveling.settings.xp_edit_btn", lang),
-            style=discord.ButtonStyle.primary,
-        )
+            toggle_btn.callback = _toggle
 
-        async def _edit_xp(interaction: discord.Interaction):
-            cur = await get_leveling_config(self.server_settings, self.guild.id)
-            await interaction.response.send_modal(LevelingXPModal(self, cur, lang))
+            back_btn = ui.Button(
+                label=get_string("leveling.settings.nav_prev", lang),
+                style=discord.ButtonStyle.secondary,
+            )
 
-        xp_btn.callback = _edit_xp
-
-        announce_btn = ui.Button(
-            label=get_string(
-                "leveling.settings.announce_cycle_btn",
-                lang,
-                mode=self._announce_mode_label(cfg["announce_mode"], lang),
-            ),
-            style=discord.ButtonStyle.secondary,
-        )
-
-        async def _cycle_announce(interaction: discord.Interaction):
-            cur = await get_leveling_config(self.server_settings, self.guild.id)
-            idx = ANNOUNCE_MODES.index(cur["announce_mode"]) if cur["announce_mode"] in ANNOUNCE_MODES else 0
-            cur["announce_mode"] = ANNOUNCE_MODES[(idx + 1) % len(ANNOUNCE_MODES)]
-            await save_leveling_config(self.server_settings, self.guild.id, cur)
-            await self.build()
-            await interaction.response.edit_message(view=self)
-
-        announce_btn.callback = _cycle_announce
-
-        stack_btn = ui.Button(
-            label=get_string("leveling.dashboard.toggle_stack_btn", lang),
-            style=discord.ButtonStyle.secondary,
-        )
-
-        async def _toggle_stack(interaction: discord.Interaction):
-            cur = await get_leveling_config(self.server_settings, self.guild.id)
-            cur["stack_rewards"] = not cur["stack_rewards"]
-            await save_leveling_config(self.server_settings, self.guild.id, cur)
-            await self.build()
-            await interaction.response.edit_message(view=self)
-
-        stack_btn.callback = _toggle_stack
-
-        back_btn = ui.Button(
-            label=get_string("leveling.settings.nav_prev", lang),
-            style=discord.ButtonStyle.secondary,
-        )
-
-        async def _back(interaction: discord.Interaction):
-            try:
-                from dashboard import updateDashboard
-            except ImportError:
+            async def _back(interaction: discord.Interaction):
+                try:
+                    from dashboard import updateDashboard
+                except ImportError:
+                    await interaction.response.defer()
+                    return
                 await interaction.response.defer()
-                return
-            await interaction.response.defer()
-            await updateDashboard(interaction.message, self.server_settings, self.bot)
+                await updateDashboard(interaction.message, self.server_settings, self.bot)
 
-        back_btn.callback = _back
+            back_btn.callback = _back
+            self.add_item(ui.ActionRow(toggle_btn, back_btn))
 
-        self.add_item(ui.ActionRow(toggle_btn, xp_btn, announce_btn))
-        self.add_item(ui.ActionRow(stack_btn, back_btn))
+        elif self.active_tab == "xp":
+            xp_btn = ui.Button(
+                label=get_string("leveling.settings.xp_edit_btn", lang),
+                style=discord.ButtonStyle.primary,
+            )
+
+            async def _edit_xp(interaction: discord.Interaction):
+                cur = await get_leveling_config(self.server_settings, self.guild.id)
+                await interaction.response.send_modal(LevelingXPModal(self, cur, lang))
+
+            xp_btn.callback = _edit_xp
+
+            ign_cmd_btn = ui.Button(
+                label=get_string("leveling.dashboard.toggle_ignore_commands_btn", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def _toggle_ign_cmd(interaction: discord.Interaction):
+                cur = await get_leveling_config(self.server_settings, self.guild.id)
+                cur["ignore_commands"] = not cur["ignore_commands"]
+                await save_leveling_config(self.server_settings, self.guild.id, cur)
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            ign_cmd_btn.callback = _toggle_ign_cmd
+
+            ch_mult_btn = ui.Button(
+                label=get_string("leveling.dashboard.edit_channel_mult_btn", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def _edit_ch_mult(interaction: discord.Interaction):
+                cur = await get_leveling_config(self.server_settings, self.guild.id)
+                await interaction.response.send_modal(LevelingMultipliersModal(self, cur, "channel", lang))
+
+            ch_mult_btn.callback = _edit_ch_mult
+
+            role_mult_btn = ui.Button(
+                label=get_string("leveling.dashboard.edit_role_mult_btn", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def _edit_role_mult(interaction: discord.Interaction):
+                cur = await get_leveling_config(self.server_settings, self.guild.id)
+                await interaction.response.send_modal(LevelingMultipliersModal(self, cur, "role", lang))
+
+            role_mult_btn.callback = _edit_role_mult
+
+            self.add_item(ui.ActionRow(xp_btn, ign_cmd_btn))
+            self.add_item(ui.ActionRow(ch_mult_btn, role_mult_btn))
+
+        elif self.active_tab == "announcements":
+            announce_btn = ui.Button(
+                label=get_string(
+                    "leveling.settings.announce_cycle_btn",
+                    lang,
+                    mode=self._announce_mode_label(cfg["announce_mode"], lang),
+                ),
+                style=discord.ButtonStyle.primary,
+            )
+
+            async def _cycle_announce(interaction: discord.Interaction):
+                cur = await get_leveling_config(self.server_settings, self.guild.id)
+                idx = ANNOUNCE_MODES.index(cur["announce_mode"]) if cur["announce_mode"] in ANNOUNCE_MODES else 0
+                cur["announce_mode"] = ANNOUNCE_MODES[(idx + 1) % len(ANNOUNCE_MODES)]
+                await save_leveling_config(self.server_settings, self.guild.id, cur)
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            announce_btn.callback = _cycle_announce
+
+            ch_btn = ui.Button(
+                label=get_string("leveling.settings.announce_channel_btn", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def _set_ch(interaction: discord.Interaction):
+                cur = await get_leveling_config(self.server_settings, self.guild.id)
+                await interaction.response.send_modal(LevelingAnnounceChannelModal(self, cur, lang))
+
+            ch_btn.callback = _set_ch
+
+            tpl_btn = ui.Button(
+                label=get_string("leveling.dashboard.edit_template_btn", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def _edit_tpl(interaction: discord.Interaction):
+                cur = await get_leveling_config(self.server_settings, self.guild.id)
+                await interaction.response.send_modal(LevelingAnnounceTemplateModal(self, cur, lang))
+
+            tpl_btn.callback = _edit_tpl
+
+            color_btn = ui.Button(
+                label=get_string("leveling.dashboard.edit_color_btn", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def _edit_color(interaction: discord.Interaction):
+                cur = await get_leveling_config(self.server_settings, self.guild.id)
+                await interaction.response.send_modal(LevelingAccentColorModal(self, cur, lang))
+
+            color_btn.callback = _edit_color
+
+            dm_btn = ui.Button(
+                label=get_string("leveling.dashboard.toggle_dm_reward_btn", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def _toggle_dm(interaction: discord.Interaction):
+                cur = await get_leveling_config(self.server_settings, self.guild.id)
+                cur["dm_on_reward"] = not cur["dm_on_reward"]
+                await save_leveling_config(self.server_settings, self.guild.id, cur)
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            dm_btn.callback = _toggle_dm
+
+            self.add_item(ui.ActionRow(announce_btn, ch_btn))
+            self.add_item(ui.ActionRow(tpl_btn, color_btn, dm_btn))
+
+        else:  # rewards
+            stack_btn = ui.Button(
+                label=get_string("leveling.dashboard.toggle_stack_btn", lang),
+                style=discord.ButtonStyle.primary,
+            )
+
+            async def _toggle_stack(interaction: discord.Interaction):
+                cur = await get_leveling_config(self.server_settings, self.guild.id)
+                cur["stack_rewards"] = not cur["stack_rewards"]
+                await save_leveling_config(self.server_settings, self.guild.id, cur)
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            stack_btn.callback = _toggle_stack
+
+            pebbles_btn = ui.Button(
+                label=get_string("leveling.dashboard.edit_pebbles_btn", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def _edit_pebbles(interaction: discord.Interaction):
+                cur = await get_leveling_config(self.server_settings, self.guild.id)
+                await interaction.response.send_modal(LevelingPebblesRewardModal(self, cur, lang))
+
+            pebbles_btn.callback = _edit_pebbles
+
+            ign_ch_btn = ui.Button(
+                label=get_string("leveling.settings.channel_edit_btn", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def _edit_ign_ch(interaction: discord.Interaction):
+                cur = await get_leveling_config(self.server_settings, self.guild.id)
+                await interaction.response.send_modal(LevelingIdListModal(self, cur, "channel", lang))
+
+            ign_ch_btn.callback = _edit_ign_ch
+
+            ign_role_btn = ui.Button(
+                label=get_string("leveling.settings.roles_edit_ignored", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def _edit_ign_role(interaction: discord.Interaction):
+                cur = await get_leveling_config(self.server_settings, self.guild.id)
+                await interaction.response.send_modal(LevelingIdListModal(self, cur, "role", lang))
+
+            ign_role_btn.callback = _edit_ign_role
+
+            leave_btn = ui.Button(
+                label=get_string("leveling.dashboard.toggle_reset_leave_btn", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def _toggle_leave(interaction: discord.Interaction):
+                cur = await get_leveling_config(self.server_settings, self.guild.id)
+                cur["reset_on_leave"] = not cur["reset_on_leave"]
+                await save_leveling_config(self.server_settings, self.guild.id, cur)
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            leave_btn.callback = _toggle_leave
+
+            self.add_item(ui.ActionRow(stack_btn, pebbles_btn, leave_btn))
+            self.add_item(ui.ActionRow(ign_ch_btn, ign_role_btn))
 
 
 class LevelingDashButton(ui.Button):
@@ -980,6 +1772,15 @@ def register_leveling_settings() -> None:
     def _from_ai_role_rewards(val: Any, current: Any, ctx: dict):
         return validate_role_rewards_map(val)
 
+    def _from_ai_channel_multipliers(val: Any, current: Any, ctx: dict):
+        return validate_multipliers_map(val, kind="channel")
+
+    def _from_ai_role_multipliers(val: Any, current: Any, ctx: dict):
+        return validate_multipliers_map(val, kind="role")
+
+    def _from_ai_hex_color(val: Any, current: Any, ctx: dict):
+        return validate_hex_color(val)
+
     register_setting(
         key="leveling.enabled",
         description="Enable or disable the server XP & leveling system.",
@@ -1027,6 +1828,62 @@ def register_leveling_settings() -> None:
         source="leveling",
     )
     register_setting(
+        key="leveling.min_message_length",
+        description="Minimum trimmed message character length required to earn XP (0-100).",
+        value_type="int",
+        default=3,
+        min_value=0,
+        max_value=100,
+        getter=_make_getter("min_message_length"),
+        setter=_make_setter("min_message_length"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.ignore_commands",
+        description="Skip XP for messages starting with common bot command prefixes (/, !, ?, .).",
+        value_type="bool",
+        default=True,
+        getter=_make_getter("ignore_commands"),
+        setter=_make_setter("ignore_commands"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.global_multiplier",
+        description="Server-wide XP multiplier applied to all eligible messages (0.25-5.0).",
+        value_type="float",
+        default=1.0,
+        min_value=0.25,
+        max_value=5.0,
+        getter=_make_getter("global_multiplier"),
+        setter=_make_setter("global_multiplier"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.channel_multipliers",
+        description="JSON object mapping channel IDs to XP multipliers (0.25-5.0).",
+        value_type="json",
+        default={},
+        from_ai=_from_ai_channel_multipliers,
+        getter=_make_getter("channel_multipliers"),
+        setter=_make_setter("channel_multipliers"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.role_multipliers",
+        description="JSON object mapping role IDs to XP multipliers (0.25-5.0; highest matching role applies).",
+        value_type="json",
+        default={},
+        from_ai=_from_ai_role_multipliers,
+        getter=_make_getter("role_multipliers"),
+        setter=_make_setter("role_multipliers"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
         key="leveling.announce_mode",
         description="Where level-up announcements are sent: current, channel, dm, or off.",
         value_type="enum",
@@ -1046,6 +1903,72 @@ def register_leveling_settings() -> None:
         nullable=True,
         getter=_make_getter("announce_channel_id"),
         setter=_make_setter("announce_channel_id"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.level_up_message",
+        description="Custom level-up message template (placeholders: {user}, {level}, {xp}, {total_xp}, {rewards}).",
+        value_type="str",
+        default="",
+        max_length=500,
+        getter=_make_getter("level_up_message"),
+        setter=_make_setter("level_up_message"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.announce_delete_after_seconds",
+        description="Auto-delete level-up announcements after N seconds (0 disables auto-delete, max 300).",
+        value_type="int",
+        default=0,
+        min_value=0,
+        max_value=300,
+        getter=_make_getter("announce_delete_after_seconds"),
+        setter=_make_setter("announce_delete_after_seconds"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.card_accent_color",
+        description="Hex accent color (#RRGGBB) used on /rank, /leaderboard, and level-up cards.",
+        value_type="str",
+        default=DEFAULT_ACCENT_COLOR,
+        from_ai=_from_ai_hex_color,
+        getter=_make_getter("card_accent_color"),
+        setter=_make_setter("card_accent_color"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.dm_on_reward",
+        description="Send a DM to members when they unlock a role or Pebbles reward on level-up.",
+        value_type="bool",
+        default=False,
+        getter=_make_getter("dm_on_reward"),
+        setter=_make_setter("dm_on_reward"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.pebbles_reward_per_level",
+        description="Pebbles credited to a member's wallet for each level gained (0-10000, 0 disables).",
+        value_type="int",
+        default=0,
+        min_value=0,
+        max_value=10000,
+        getter=_make_getter("pebbles_reward_per_level"),
+        setter=_make_setter("pebbles_reward_per_level"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.reset_on_leave",
+        description="If true, clear a member's XP and level when they leave the server.",
+        value_type="bool",
+        default=False,
+        getter=_make_getter("reset_on_leave"),
+        setter=_make_setter("reset_on_leave"),
         category="leveling",
         source="leveling",
     )
@@ -1138,6 +2061,14 @@ class LevelingCog(commands.Cog):
         if not isinstance(message.author, discord.Member):
             return False
 
+        raw_content = getattr(message, "content", None)
+        content = raw_content.strip() if isinstance(raw_content, str) else ""
+        if config.get("ignore_commands", True) and is_command_message(content):
+            return False
+        min_len = int(config.get("min_message_length", 3))
+        if min_len > 0 and len(content) < min_len:
+            return False
+
         ignored_channels = set(config.get("ignored_channel_ids", []))
         if message.channel.id in ignored_channels:
             return False
@@ -1157,18 +2088,41 @@ class LevelingCog(commands.Cog):
         new_level: int,
         config: Dict[str, Any],
         lang: str,
+        *,
+        xp_gained: int = 0,
+        total_xp: int = 0,
+        rewards_text: str = "",
     ) -> None:
         mode = config.get("announce_mode", "current")
         if mode == "off":
             return
 
         title = get_string("leveling.level_up.title", lang)
-        body = get_string("leveling.level_up.message", lang, user=message.author.mention, level=new_level)
-        view = template.success(title=title, message=body)
+        custom_tpl = (config.get("level_up_message") or "").strip()
+        if custom_tpl:
+            body = render_level_up_message(
+                custom_tpl,
+                user=message.author.mention,
+                level=new_level,
+                xp=xp_gained,
+                total_xp=total_xp,
+                rewards=rewards_text,
+            )
+        else:
+            body = get_string("leveling.level_up.message", lang, user=message.author.mention, level=new_level)
+            if rewards_text:
+                body = f"{body}\n{rewards_text}"
+
+        accent = parse_hex_color(config.get("card_accent_color"))
+        view = LevelUpView(title=title, message=body, accent_color=accent)
+        delete_after = int(config.get("announce_delete_after_seconds", 0) or 0)
+        send_kwargs: Dict[str, Any] = {"view": view}
+        if delete_after > 0:
+            send_kwargs["delete_after"] = delete_after
 
         if mode == "current":
             try:
-                await message.channel.send(view=view)
+                await message.channel.send(**send_kwargs)
             except (discord.Forbidden, discord.HTTPException):
                 pass
         elif mode == "channel":
@@ -1176,7 +2130,7 @@ class LevelingCog(commands.Cog):
             target = message.guild.get_channel(int(ch_id)) if ch_id else None
             if target is not None:
                 try:
-                    await target.send(view=view)
+                    await target.send(**send_kwargs)
                 except (discord.Forbidden, discord.HTTPException):
                     pass
         elif mode == "dm":
@@ -1205,14 +2159,81 @@ class LevelingCog(commands.Cog):
         before = await self.store.get_user_stats(message.guild.id, message.author.id)
         old_level, _, _ = level_from_xp(before["xp"])
 
-        gain = random.randint(config["xp_min"], config["xp_max"])
+        base_gain = random.randint(config["xp_min"], config["xp_max"])
+        mult = compute_effective_multiplier(
+            config,
+            message.channel.id,
+            [r.id for r in message.author.roles],
+            parent_channel_id=getattr(message.channel, "parent_id", None),
+        )
+        gain = apply_xp_multiplier(base_gain, mult)
         after = await self.store.add_xp(message.guild.id, message.author.id, gain, increment_messages=True)
         new_level, _, _ = level_from_xp(after["xp"])
 
         if new_level > old_level:
-            await apply_role_rewards_for_member(message.author, new_level, config)
             lang = settings.get("language", "en")
-            await self._send_level_up_announcement(message, new_level, config, lang)
+            added_roles = await apply_role_rewards_for_member(message.author, new_level, config)
+            levels_gained = new_level - old_level
+            pebbles_per_level = int(config.get("pebbles_reward_per_level", 0) or 0)
+            pebbles_awarded = 0
+            if pebbles_per_level > 0:
+                total_pebbles = levels_gained * pebbles_per_level
+                if await _credit_pebbles_reward(message.author.id, total_pebbles):
+                    pebbles_awarded = total_pebbles
+
+            reward_parts: List[str] = []
+            if added_roles:
+                reward_parts.append(
+                    get_string(
+                        "leveling.level_up.reward_roles",
+                        lang,
+                        roles=", ".join(r.mention for r in added_roles),
+                    )
+                )
+            if pebbles_awarded > 0:
+                reward_parts.append(
+                    get_string(
+                        "leveling.level_up.reward_pebbles",
+                        lang,
+                        amount=f"{pebbles_awarded:,}",
+                    )
+                )
+            rewards_text = " | ".join(reward_parts)
+
+            if config.get("dm_on_reward", False) and reward_parts:
+                dm_view = LevelUpView(
+                    title=get_string("leveling.level_up.reward_dm_title", lang),
+                    message=get_string(
+                        "leveling.level_up.reward_dm_body",
+                        lang,
+                        guild=message.guild.name,
+                        level=new_level,
+                        rewards=rewards_text,
+                    ),
+                    accent_color=parse_hex_color(config.get("card_accent_color")),
+                )
+                try:
+                    await message.author.send(view=dm_view)
+                except (discord.Forbidden, discord.HTTPException):
+                    pass
+
+            await self._send_level_up_announcement(
+                message,
+                new_level,
+                config,
+                lang,
+                xp_gained=gain,
+                total_xp=after["xp"],
+                rewards_text=rewards_text,
+            )
+
+    @commands.Cog.listener()
+    async def on_member_remove(self, member: discord.Member) -> None:
+        if member.bot or not hasattr(self.bot, "server_settings"):
+            return
+        config = await get_leveling_config(self.bot.server_settings, member.guild.id)
+        if config.get("reset_on_leave", False):
+            await self.store.reset_user(member.guild.id, member.id)
 
     # ------------------------------------------------------------------
     # Public Slash Commands: /rank, /leaderboard
@@ -1261,6 +2282,7 @@ class LevelingCog(commands.Cog):
             rank=rank,
             messages=stats["messages"],
             lang=lang,
+            accent_color=parse_hex_color(config.get("card_accent_color")),
         )
         await interaction.response.send_message(view=view)
 
@@ -1279,7 +2301,13 @@ class LevelingCog(commands.Cog):
             )
             return
 
-        view = LeaderboardView(interaction.guild, interaction.user, self.store, lang)
+        view = LeaderboardView(
+            interaction.guild,
+            interaction.user,
+            self.store,
+            lang,
+            accent_color=parse_hex_color(config.get("card_accent_color")),
+        )
         await view.build()
         await interaction.response.send_message(view=view)
 
