@@ -2611,7 +2611,8 @@
       "created": "Created role panel `{panel_id}` (**{title}**).",
       "role_added": "Added {role} to role panel `{panel_id}`.",
       "role_removed": "Removed {role} from role panel `{panel_id}`.",
-      "deleted": "Deleted role panel `{panel_id}`."
+      "deleted": "Deleted role panel `{panel_id}`.",
+      "edited": "Updated role panel `{panel_id}`."
     },
     "errors": {
       "title": "Role Panel Error",
@@ -2630,7 +2631,15 @@
       "not_yours_title": "Not Your Menu",
       "not_yours_desc": "Only the administrator who opened this menu can interact with it.",
       "missing_perms_title": "Missing Permissions",
-      "missing_perms_desc": "You need both **Manage Server** and **Manage Roles** permissions."
+      "missing_perms_desc": "You need both **Manage Server** and **Manage Roles** permissions.",
+      "required_role": "You need the {role} role to use this role panel.",
+      "blocked_role": "Members with the {role} role cannot use this role panel.",
+      "unique_locked": "This panel is in **unique** mode — you can switch to another role, but cannot unselect your current role.",
+      "invalid_color": "Accent color must be a valid 6-digit hex color like `#5865F2`."
+    },
+    "edit": {
+      "title": "Role Panel Updated",
+      "desc": "Role panel `{panel_id}` has been updated. Use `/rolepanel post` to refresh the posted message."
     }
   },
   "autorole": {
@@ -2650,12 +2659,31 @@
       "btn_enable": "Enable Auto-Role",
       "btn_disable": "Disable Auto-Role",
       "btn_toggle_bots": "Toggle Ignore Bots",
-      "btn_back": "Back"
+      "btn_back": "Back",
+      "tab_autorole": "Auto-Role",
+      "tab_dm_timing": "DM & Timing",
+      "tab_panels": "Panels",
+      "require_verified_line": "**Respect Verification:** `{value}`",
+      "summary_dm_timing": "**Grant Delay:** `{delay}s`\n**DM on Grant:** `{dm_on_grant}`\n**DM Message:** `{dm_message}`",
+      "default_dm": "Default",
+      "btn_toggle_verified": "Toggle Verification Check",
+      "btn_toggle_dm": "Toggle DM on Grant",
+      "btn_edit_dm_timing": "Edit Delay & DM",
+      "modal_title": "Edit Auto-Role Delay & DM",
+      "modal_delay_label": "Grant Delay in Seconds (0-3600)",
+      "modal_dm_label": "DM Message ({user}, {server}, {roles})"
     },
     "logs": {
       "roles_updated": "Updated join auto-roles: {roles}",
       "toggled_on": "Enabled join auto-role.",
       "toggled_off": "Disabled join auto-role."
+    },
+    "dm": {
+      "title": "Welcome to {server}",
+      "default_body": "You have been automatically granted the following role(s) in **{server}**: {roles}"
+    },
+    "errors": {
+      "invalid_delay": "Delay must be a whole number between `0` and `3600` seconds."
     }
   },
   "starboard": {

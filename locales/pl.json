@@ -2611,7 +2611,8 @@
       "created": "Utworzono panel ról `{panel_id}` (**{title}**).",
       "role_added": "Dodano {role} do panelu ról `{panel_id}`.",
       "role_removed": "Usunięto {role} z panelu ról `{panel_id}`.",
-      "deleted": "Usunięto panel ról `{panel_id}`."
+      "deleted": "Usunięto panel ról `{panel_id}`.",
+      "edited": "Zaktualizowano panel ról `{panel_id}`."
     },
     "errors": {
       "title": "Błąd panelu ról",
@@ -2630,7 +2631,15 @@
       "not_yours_title": "Nie twoje menu",
       "not_yours_desc": "Tylko administrator, który otworzył to menu, może z niego korzystać.",
       "missing_perms_title": "Brak uprawnień",
-      "missing_perms_desc": "Potrzebujesz uprawnień **Zarządzanie serwerem** oraz **Zarządzanie rolami**."
+      "missing_perms_desc": "Potrzebujesz uprawnień **Zarządzanie serwerem** oraz **Zarządzanie rolami**.",
+      "required_role": "Potrzebujesz roli {role}, aby korzystać z tego panelu.",
+      "blocked_role": "Członkowie z rolą {role} nie mogą korzystać z tego panelu.",
+      "unique_locked": "Ten panel działa w trybie **unique** — możesz przełączyć na inną rolę, ale nie możesz odznaczyć obecnej.",
+      "invalid_color": "Kolor akcentu musi być poprawnym 6-znakowym kodem hex, np. `#5865F2`."
+    },
+    "edit": {
+      "title": "Panel ról zaktualizowany",
+      "desc": "Panel ról `{panel_id}` został zaktualizowany. Użyj `/rolepanel post`, aby odświeżyć wysłaną wiadomość."
     }
   },
   "autorole": {
@@ -2650,12 +2659,31 @@
       "btn_enable": "Włącz Auto-Role",
       "btn_disable": "Wyłącz Auto-Role",
       "btn_toggle_bots": "Przełącz ignorowanie botów",
-      "btn_back": "Wstecz"
+      "btn_back": "Wstecz",
+      "tab_autorole": "Auto-Rola",
+      "tab_dm_timing": "DM i opóźnienie",
+      "tab_panels": "Panele",
+      "require_verified_line": "**Uwzględnij weryfikację:** `{value}`",
+      "summary_dm_timing": "**Opóźnienie nadania:** `{delay}s`\n**DM po nadaniu:** `{dm_on_grant}`\n**Wiadomość DM:** `{dm_message}`",
+      "default_dm": "Domyślna",
+      "btn_toggle_verified": "Przełącz weryfikację",
+      "btn_toggle_dm": "Przełącz DM",
+      "btn_edit_dm_timing": "Edytuj opóźnienie i DM",
+      "modal_title": "Edytuj opóźnienie i DM Auto-Roli",
+      "modal_delay_label": "Opóźnienie w sekundach (0-3600)",
+      "modal_dm_label": "Wiadomość DM ({user}, {server}, {roles})"
     },
     "logs": {
       "roles_updated": "Zaktualizowano auto-role przy dołączeniu: {roles}",
       "toggled_on": "Włączono auto-role przy dołączeniu.",
       "toggled_off": "Wyłączono auto-role przy dołączeniu."
+    },
+    "dm": {
+      "title": "Witamy na {server}",
+      "default_body": "Automatycznie przyznano Ci następujące role na **{server}**: {roles}"
+    },
+    "errors": {
+      "invalid_delay": "Opóźnienie musi być liczbą całkowitą od `0` do `3600` sekund."
     }
   },
   "starboard": {
