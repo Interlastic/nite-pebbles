@@ -511,17 +511,17 @@
       },
       "commands": {
         "header": "Moderation Commands",
-        "ban_desc": "Allow moderators to use /moderation ban.",
-        "unban_desc": "Allow moderators to use /moderation unban.",
-        "kick_desc": "Allow moderators to use /moderation kick.",
-        "softban_desc": "Allow moderators to use /moderation softban.",
-        "timeout_desc": "Allow moderators to use /moderation timeout.",
-        "untimeout_desc": "Allow moderators to use /moderation untimeout."
+        "ban_desc": "Enable `/moderation ban` — permanently ban a member from the server.",
+        "unban_desc": "Enable `/moderation unban` — lift an existing ban so a user can rejoin.",
+        "kick_desc": "Enable `/moderation kick` — remove a member from the server without banning.",
+        "softban_desc": "Enable `/moderation softban` — ban and immediately unban to delete recent messages.",
+        "timeout_desc": "Enable `/moderation timeout` — temporarily mute a member from chatting or speaking.",
+        "untimeout_desc": "Enable `/moderation untimeout` — remove an active timeout early."
       },
       "messages": {
         "header": "Messages & Logging",
         "dm_title": "Custom Moderation DM Message",
-        "dm_desc": "Appended to DMs sent to users when they are banned, kicked, or timed out.",
+        "dm_desc": "Custom text added to moderation DMs (ban, kick, timeout). Placeholders: `{action}`, `{server}`, `{reason}`.",
         "logs_title": "Moderation Logs",
         "logs_desc": "Configure the log channel and which server events are recorded."
       }

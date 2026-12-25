@@ -511,17 +511,17 @@
       },
       "commands": {
         "header": "Komendy moderacji",
-        "ban_desc": "Pozwala moderatorom używać /moderation ban.",
-        "unban_desc": "Pozwala moderatorom używać /moderation unban.",
-        "kick_desc": "Pozwala moderatorom używać /moderation kick.",
-        "softban_desc": "Pozwala moderatorom używać /moderation softban.",
-        "timeout_desc": "Pozwala moderatorom używać /moderation timeout.",
-        "untimeout_desc": "Pozwala moderatorom używać /moderation untimeout."
+        "ban_desc": "Włącza `/moderation ban` — trwale banuje użytkownika z serwera.",
+        "unban_desc": "Włącza `/moderation unban` — zdejmuje bana, umożliwiając powrót.",
+        "kick_desc": "Włącza `/moderation kick` — wyrzuca użytkownika z serwera bez bana.",
+        "softban_desc": "Włącza `/moderation softban` — banuje i od razu odbanowuje, aby usunąć ostatnie wiadomości.",
+        "timeout_desc": "Włącza `/moderation timeout` — tymczasowo wycisza użytkownika.",
+        "untimeout_desc": "Włącza `/moderation untimeout` — wcześniej zdejmuje aktywne wyciszenie."
       },
       "messages": {
         "header": "Wiadomości i logowanie",
         "dm_title": "Niestandardowa wiadomość DM moderacji",
-        "dm_desc": "Dodawana do wiadomości DM wysyłanych przy banie, wyrzuceniu lub wyciszeniu.",
+        "dm_desc": "Własny tekst w wiadomościach DM moderacji (ban, kick, timeout). Zmienne: `{action}`, `{server}`, `{reason}`.",
         "logs_title": "Logi moderacji",
         "logs_desc": "Skonfiguruj kanał logów i wybierz rejestrowane zdarzenia serwera."
       }
