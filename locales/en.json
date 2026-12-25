@@ -2546,18 +2546,23 @@
     },
     "delivery": {
       "title": "Reminder",
-      "desc": "You asked to be reminded {created}:\n> {message}"
+      "desc": "You asked to be reminded {created}:\n> {message}",
+      "repeating_note": "Recurring schedule: {repeat}"
     },
     "list": {
       "title": "Your Active Reminders",
       "empty": "You have no active reminders.",
       "entry": "**{index}.** {timestamp} ({full_time}) — {message}",
       "footer": "{count}/{limit} active reminders",
-      "cancel_btn": "Cancel #{index}"
+      "cancel_btn": "Cancel #{index}",
+      "footer_paginated": "{count}/{limit} active reminders | Page {page}/{pages}",
+      "prev_btn": "Previous",
+      "next_btn": "Next",
+      "clear_all_btn": "Clear All"
     },
     "errors": {
       "title": "Invalid Reminder",
-      "invalid_duration": "Could not understand that duration. Try formats like `10m`, `2h30m`, `1d`, or `45s`.",
+      "invalid_duration": "Could not understand that time. Try examples like `10m`, `2h30m`, `tomorrow 6pm`, `friday 15:00`, or a Discord timestamp.",
       "too_short": "Reminders must be at least 30 seconds in the future.",
       "too_long": "Reminders cannot be more than 365 days in the future.",
       "empty_message": "Please provide a reminder message.",
@@ -2566,7 +2571,30 @@
       "not_yours_title": "Not Your Menu",
       "not_yours_desc": "Only the user who opened this reminders list can interact with it.",
       "already_gone_title": "Already Removed",
-      "already_gone_desc": "That reminder was already delivered or cancelled."
+      "already_gone_desc": "That reminder was already delivered or cancelled.",
+      "in_past": "That time is in the past. Try a future time like `in 20 minutes`, `tomorrow 9am`, or `2h30m`.",
+      "disabled_title": "Reminders Disabled",
+      "disabled_desc": "The reminders system is currently disabled on this server."
+    },
+    "delivery_mode": {
+      "dm": "DM",
+      "channel": "Channel"
+    },
+    "repeat": {
+      "none": "One-time",
+      "hourly": "Hourly",
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly"
+    },
+    "snooze": {
+      "btn_10m": "Snooze 10m",
+      "btn_1h": "Snooze 1h",
+      "btn_1d": "Snooze 1d",
+      "success_title": "Reminder Snoozed",
+      "success_desc": "I will remind you again {relative} ({full_time}):\n> {message}",
+      "expired_title": "Snooze Unavailable",
+      "expired_desc": "This reminder is too old to snooze. Please create a new one with `/remind`."
     }
   },
   "role_panels": {
@@ -2776,6 +2804,60 @@
       "ineligible_title": "Cannot Enter Giveaway",
       "missing_role_desc": "You need the {role} role to enter this giveaway.",
       "min_level_desc": "You need at least server level `{level}` to enter (your level: `{current}`)."
+    }
+  },
+  "utilities": {
+    "dashboard": {
+      "launcher_label": "Utilities",
+      "title": "Utilities Settings",
+      "tab_afk_settings": "AFK Settings",
+      "tab_afk_messages": "AFK Messages",
+      "tab_reminders": "Reminders",
+      "tab_ignore_lists": "Ignore Lists",
+      "btn_back": "Back",
+      "state_on": "Enabled",
+      "state_off": "Disabled",
+      "default_value": "(default)",
+      "none_value": "None",
+      "not_yours_title": "Not Your Menu",
+      "not_yours_desc": "Only the user who opened this dashboard can interact with it.",
+      "missing_perms_title": "Missing Permissions",
+      "missing_perms_desc": "You need the **Manage Server** permission to configure Utilities.",
+      "afk_settings_summary": "**Status:** {enabled}\n**Show Duration:** {show_duration}\n**Auto-Clear on Message:** {auto_clear} (Grace: `{grace}s`)\n**Nickname Prefix:** {nick_enabled}\n**Allow Custom Reason:** {allow_reason} (Max `{max_reason}` chars)\n**Mention Cooldown:** `{cooldown}s`\n**Auto-Delete Timers:** Mention `{mention_del}s` | Welcome-Back `{return_del}s`",
+      "afk_messages_summary": "**Nickname Prefix:** `{prefix}`\n**Custom Set Message:** {set_msg}\n**Custom Return Message:** {return_msg}\n**Custom Mention Message:** {mention_msg}\n-# Placeholders: `{{user}}`, `{{reason}}`, `{{duration}}`, `{{since}}`",
+      "reminders_summary": "**Status:** {enabled}\n**Default Delivery:** {delivery}\n**Channel Fallback:** {fallback}\n**Ping User in Channel:** {ping}\n**Limits:** Max `{max_per_user}`/user | Min `{min_seconds}s` | Max `{max_days}` days",
+      "ignore_lists_summary": "**Ignored Channels:** {channels}\n**Ignored Roles:** {roles}",
+      "btn_toggle_afk": "AFK System",
+      "btn_toggle_duration": "Show Duration",
+      "btn_toggle_autoclear": "Auto-Clear",
+      "btn_toggle_nick": "Nick Prefix",
+      "btn_toggle_reason": "Custom Reason",
+      "btn_edit_timers": "Edit Timers & Lengths",
+      "btn_edit_messages": "Edit Prefix & Messages",
+      "btn_reset_messages": "Reset Messages",
+      "btn_toggle_reminders": "Reminders",
+      "btn_toggle_delivery": "Toggle DM / Channel",
+      "btn_toggle_fallback": "Channel Fallback",
+      "btn_toggle_ping": "Ping User",
+      "btn_edit_limits": "Edit Limits",
+      "btn_clear_ignores": "Clear Ignore Lists",
+      "select_ignored_channels": "Select ignored channels for AFK...",
+      "select_ignored_roles": "Select ignored roles for AFK...",
+      "modal_afk_timers_title": "AFK Timers & Lengths",
+      "modal_afk_messages_title": "AFK Prefix & Custom Messages",
+      "modal_rem_limits_title": "Reminders Limits",
+      "field_grace_seconds": "Auto-clear grace seconds (0-300)",
+      "field_mention_cooldown": "Mention cooldown seconds (5-300)",
+      "field_mention_delete_after": "Mention delete-after seconds (0-300)",
+      "field_return_delete_after": "Welcome-back delete-after seconds (0-300)",
+      "field_max_reason_length": "Max reason length (20-256)",
+      "field_nickname_prefix": "Nickname prefix (max 16 chars)",
+      "field_custom_set_msg": "Custom AFK set message (blank = default)",
+      "field_custom_return_msg": "Custom return message (blank = default)",
+      "field_custom_mention_msg": "Custom mention message (blank = default)",
+      "field_max_per_user": "Max active reminders per user (1-100)",
+      "field_min_seconds": "Min reminder seconds (10-3600)",
+      "field_max_days": "Max reminder days (1-730)"
     }
   }
 }

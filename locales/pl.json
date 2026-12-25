@@ -2546,18 +2546,23 @@
     },
     "delivery": {
       "title": "Przypomnienie",
-      "desc": "Poprosiłeś o przypomnienie {created}:\n> {message}"
+      "desc": "Poprosiłeś o przypomnienie {created}:\n> {message}",
+      "repeating_note": "Harmonogram: {repeat}"
     },
     "list": {
       "title": "Twoje aktywne przypomnienia",
       "empty": "Nie masz żadnych aktywnych przypomnień.",
       "entry": "**{index}.** {timestamp} ({full_time}) — {message}",
       "footer": "{count}/{limit} aktywnych przypomnień",
-      "cancel_btn": "Anuluj #{index}"
+      "cancel_btn": "Anuluj #{index}",
+      "footer_paginated": "{count}/{limit} aktywnych przypomnien | Strona {page}/{pages}",
+      "prev_btn": "Poprzednia",
+      "next_btn": "Nastepna",
+      "clear_all_btn": "Wyczysc wszystko"
     },
     "errors": {
       "title": "Nieprawidłowe przypomnienie",
-      "invalid_duration": "Nie udało się rozpoznać tego czasu. Użyj formatów takich jak `10m`, `2h30m`, `1d` lub `45s`.",
+      "invalid_duration": "Nie rozpoznano czasu. Sprobuj np. `10m`, `2h30m`, `jutro 18:00`, `piatek 15:00` lub znacznik czasu Discord.",
       "too_short": "Przypomnienia muszą być ustawione co najmniej 30 sekund naprzód.",
       "too_long": "Przypomnienia nie mogą być ustawione na więcej niż 365 dni naprzód.",
       "empty_message": "Podaj treść przypomnienia.",
@@ -2566,7 +2571,30 @@
       "not_yours_title": "Nie twoje menu",
       "not_yours_desc": "Tylko użytkownik, który otworzył tę listę przypomnień, może z niej korzystać.",
       "already_gone_title": "Już usunięte",
-      "already_gone_desc": "To przypomnienie zostało już dostarczone lub anulowane."
+      "already_gone_desc": "To przypomnienie zostało już dostarczone lub anulowane.",
+      "in_past": "Ten czas jest w przeszlosci. Podaj przyszly termin, np. `za 20 minut`, `jutro 9:00` lub `2h30m`.",
+      "disabled_title": "Przypomnienia wylaczone",
+      "disabled_desc": "System przypomnien jest obecnie wylaczony na tym serwerze."
+    },
+    "delivery_mode": {
+      "dm": "DM",
+      "channel": "Kanal"
+    },
+    "repeat": {
+      "none": "Jednorazowe",
+      "hourly": "Co godzine",
+      "daily": "Codziennie",
+      "weekly": "Co tydzien",
+      "monthly": "Co miesiac"
+    },
+    "snooze": {
+      "btn_10m": "Drzemka 10m",
+      "btn_1h": "Drzemka 1h",
+      "btn_1d": "Drzemka 1d",
+      "success_title": "Przypomnienie odlozone",
+      "success_desc": "Przypomne Ci ponownie {relative} ({full_time}):\n> {message}",
+      "expired_title": "Drzemka niedostepna",
+      "expired_desc": "To przypomnienie jest zbyt stare na drzemke. Utworz nowe przez `/remind`."
     }
   },
   "role_panels": {
@@ -2776,6 +2804,60 @@
       "ineligible_title": "Nie możesz dołączyć",
       "missing_role_desc": "Potrzebujesz roli {role}, aby wziąć udział w tym konkursie.",
       "min_level_desc": "Potrzebujesz co najmniej poziomu `{level}` na serwerze (twój poziom: `{current}`)."
+    }
+  },
+  "utilities": {
+    "dashboard": {
+      "launcher_label": "Narzedzia",
+      "title": "Ustawienia Narzedzi",
+      "tab_afk_settings": "Ustawienia AFK",
+      "tab_afk_messages": "Wiadomosci AFK",
+      "tab_reminders": "Przypomnienia",
+      "tab_ignore_lists": "Listy ignorowanych",
+      "btn_back": "Wstecz",
+      "state_on": "Wlaczone",
+      "state_off": "Wylaczone",
+      "default_value": "(domyslne)",
+      "none_value": "Brak",
+      "not_yours_title": "Nie Twoje menu",
+      "not_yours_desc": "Tylko uzytkownik, ktory otworzyl ten panel, moze z niego korzystac.",
+      "missing_perms_title": "Brak uprawnien",
+      "missing_perms_desc": "Potrzebujesz uprawnienia **Zarzadzanie serwerem**, aby konfigurowac Narzedzia.",
+      "afk_settings_summary": "**Status:** {enabled}\n**Pokazuj czas:** {show_duration}\n**Auto-usuwanie przy wiadomosci:** {auto_clear} (Okres ochronny: `{grace}s`)\n**Prefiks nicku:** {nick_enabled}\n**Wlasny powod:** {allow_reason} (Maks. `{max_reason}` znakow)\n**Cooldown wzmianek:** `{cooldown}s`\n**Auto-usuwanie:** Wzmianka `{mention_del}s` | Powrot `{return_del}s`",
+      "afk_messages_summary": "**Prefiks nicku:** `{prefix}`\n**Wiadomosc ustawienia AFK:** {set_msg}\n**Wiadomosc powrotu:** {return_msg}\n**Wiadomosc wzmianki:** {mention_msg}\n-# Znaczniki: `{{user}}`, `{{reason}}`, `{{duration}}`, `{{since}}`",
+      "reminders_summary": "**Status:** {enabled}\n**Domyslne dostarczanie:** {delivery}\n**Zapasowy kanal:** {fallback}\n**Pinguj na kanale:** {ping}\n**Limity:** Maks. `{max_per_user}`/os. | Min. `{min_seconds}s` | Maks. `{max_days}` dni",
+      "ignore_lists_summary": "**Ignorowane kanaly:** {channels}\n**Ignorowane role:** {roles}",
+      "btn_toggle_afk": "System AFK",
+      "btn_toggle_duration": "Pokazuj czas",
+      "btn_toggle_autoclear": "Auto-usuwanie",
+      "btn_toggle_nick": "Prefiks nicku",
+      "btn_toggle_reason": "Wlasny powod",
+      "btn_edit_timers": "Edytuj czasy i limity",
+      "btn_edit_messages": "Edytuj prefiks i teksty",
+      "btn_reset_messages": "Resetuj teksty",
+      "btn_toggle_reminders": "Przypomnienia",
+      "btn_toggle_delivery": "Przelacz DM / Kanal",
+      "btn_toggle_fallback": "Zapasowy kanal",
+      "btn_toggle_ping": "Pinguj uzytkownika",
+      "btn_edit_limits": "Edytuj limity",
+      "btn_clear_ignores": "Wyczysc ignorowane",
+      "select_ignored_channels": "Wybierz ignorowane kanaly AFK...",
+      "select_ignored_roles": "Wybierz ignorowane role AFK...",
+      "modal_afk_timers_title": "Czasy i limity AFK",
+      "modal_afk_messages_title": "Prefiks i wiadomosci AFK",
+      "modal_rem_limits_title": "Limity przypomnien",
+      "field_grace_seconds": "Okres ochronny auto-usuwania (0-300s)",
+      "field_mention_cooldown": "Cooldown wzmianek (5-300s)",
+      "field_mention_delete_after": "Usuwanie wzmianki po (0-300s)",
+      "field_return_delete_after": "Usuwanie powrotu po (0-300s)",
+      "field_max_reason_length": "Maks. dlugosc powodu (20-256)",
+      "field_nickname_prefix": "Prefiks nicku (maks. 16 znakow)",
+      "field_custom_set_msg": "Wlasna wiadomosc AFK (puste = domyslna)",
+      "field_custom_return_msg": "Wlasna wiadomosc powrotu (puste = domyslna)",
+      "field_custom_mention_msg": "Wlasna wiadomosc wzmianki (puste = domyslna)",
+      "field_max_per_user": "Maks. przypomnien na osobe (1-100)",
+      "field_min_seconds": "Min. sekund (10-3600)",
+      "field_max_days": "Maks. dni (1-730)"
     }
   }
 }
