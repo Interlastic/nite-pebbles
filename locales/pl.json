@@ -440,9 +440,16 @@
         "raw_event": "Surowe zdarzenie: **{name}**\nDane: ```json\n{data}\n```",
         "stage_create": "Instancja Stage utworzona: **{topic}** w {channel}",
         "stage_update": "Temat Stage zmieniony: **{before}** -> **{after}**",
-        "stage_delete": "Instancja Stage usunięta w {channel}"
+        "stage_delete": "Instancja Stage usunięta w {channel}",
+        "event_user_add": "{user} interesuje się wydarzeniem: **{event}**",
+        "event_user_remove": "{user} nie interesuje się już wydarzeniem: **{event}**",
+        "role_label": "Rola: {role}"
       },
-      "": "Dzienniki Moderacji"
+      "": "Dzienniki Moderacji",
+      "no_reason": "Brak powodu",
+      "reason_line": "Powód: **{reason}**",
+      "no_permission_manage_guild": "Nie masz wymaganych uprawnień do wykonania tej akcji (Zarządzanie serwerem).",
+      "menu_not_for_you": "To menu nie jest dla Ciebie."
     }
   },
   "server_stats": {

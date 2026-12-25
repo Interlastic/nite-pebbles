@@ -440,9 +440,16 @@
         "raw_event": "Rohereignis: **{name}**\nDaten: ```json\n{data}\n```",
         "stage_create": "Stage-Instanz erstellt: **{topic}** in {channel}",
         "stage_update": "Stage-Thema geändert: **{before}** -> **{after}**",
-        "stage_delete": "Stage-Instanz gelöscht in {channel}"
+        "stage_delete": "Stage-Instanz gelöscht in {channel}",
+        "event_user_add": "{user} interessiert sich für das Event: **{event}**",
+        "event_user_remove": "{user} interessiert sich nicht mehr für das Event: **{event}**",
+        "role_label": "Rolle: {role}"
       },
-      "": "Moderations-Protokollierung"
+      "": "Moderations-Protokollierung",
+      "no_reason": "Kein Grund",
+      "reason_line": "Grund: **{reason}**",
+      "no_permission_manage_guild": "Du hast nicht die erforderlichen Berechtigungen für diese Aktion (Server verwalten).",
+      "menu_not_for_you": "Dieses Menü ist nicht für dich."
     }
   },
   "server_stats": {

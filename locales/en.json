@@ -440,9 +440,16 @@
         "raw_event": "Raw Event: **{name}**\nData: ```json\n{data}\n```",
         "stage_create": "Stage instance created: **{topic}** in {channel}",
         "stage_update": "Stage topic changed: **{before}** -> **{after}**",
-        "stage_delete": "Stage instance deleted in {channel}"
+        "stage_delete": "Stage instance deleted in {channel}",
+        "event_user_add": "{user} is interested in event: **{event}**",
+        "event_user_remove": "{user} is no longer interested in event: **{event}**",
+        "role_label": "Role: {role}"
       },
-      "": "Moderation Logging"
+      "": "Moderation Logging",
+      "no_reason": "No Reason",
+      "reason_line": "Reason: **{reason}**",
+      "no_permission_manage_guild": "You do not have the required permissions to perform this action (Manage Server).",
+      "menu_not_for_you": "This menu is not for you."
     }
   },
   "server_stats": {
