@@ -2546,18 +2546,23 @@
     },
     "delivery": {
       "title": "Erinnerung",
-      "desc": "Du wolltest {created} erinnert werden:\n> {message}"
+      "desc": "Du wolltest {created} erinnert werden:\n> {message}",
+      "repeating_note": "Wiederholung: {repeat}"
     },
     "list": {
       "title": "Deine aktiven Erinnerungen",
       "empty": "Du hast keine aktiven Erinnerungen.",
       "entry": "**{index}.** {timestamp} ({full_time}) — {message}",
       "footer": "{count}/{limit} aktive Erinnerungen",
-      "cancel_btn": "Abbrechen #{index}"
+      "cancel_btn": "Abbrechen #{index}",
+      "footer_paginated": "{count}/{limit} aktive Erinnerungen | Seite {page}/{pages}",
+      "prev_btn": "Zurueck",
+      "next_btn": "Weiter",
+      "clear_all_btn": "Alle loeschen"
     },
     "errors": {
       "title": "Ungültige Erinnerung",
-      "invalid_duration": "Diese Zeitangabe konnte nicht verstanden werden. Nutze Formate wie `10m`, `2h30m`, `1d` oder `45s`.",
+      "invalid_duration": "Zeitangabe nicht erkannt. Beispiele: `10m`, `2h30m`, `morgen 18:00`, `freitag 15:00` oder ein Discord-Zeitstempel.",
       "too_short": "Erinnerungen müssen mindestens 30 Sekunden in der Zukunft liegen.",
       "too_long": "Erinnerungen dürfen höchstens 365 Tage in der Zukunft liegen.",
       "empty_message": "Bitte gib eine Erinnerungsnachricht an.",
@@ -2566,7 +2571,30 @@
       "not_yours_title": "Nicht dein Menü",
       "not_yours_desc": "Nur der Benutzer, der diese Erinnerungsliste geöffnet hat, kann sie bedienen.",
       "already_gone_title": "Bereits entfernt",
-      "already_gone_desc": "Diese Erinnerung wurde bereits zugestellt oder abgebrochen."
+      "already_gone_desc": "Diese Erinnerung wurde bereits zugestellt oder abgebrochen.",
+      "in_past": "Dieser Zeitpunkt liegt in der Vergangenheit. Nutze z. B. `in 20 Minuten`, `morgen 9:00` oder `2h30m`.",
+      "disabled_title": "Erinnerungen deaktiviert",
+      "disabled_desc": "Das Erinnerungssystem ist auf diesem Server derzeit deaktiviert."
+    },
+    "delivery_mode": {
+      "dm": "DM",
+      "channel": "Kanal"
+    },
+    "repeat": {
+      "none": "Einmalig",
+      "hourly": "Stuendlich",
+      "daily": "Taeglich",
+      "weekly": "Woechentlich",
+      "monthly": "Monatlich"
+    },
+    "snooze": {
+      "btn_10m": "10m schlummern",
+      "btn_1h": "1h schlummern",
+      "btn_1d": "1d schlummern",
+      "success_title": "Erinnerung verschoben",
+      "success_desc": "Ich erinnere dich erneut {relative} ({full_time}):\n> {message}",
+      "expired_title": "Schlummern nicht verfuegbar",
+      "expired_desc": "Diese Erinnerung ist zu alt zum Schlummern. Bitte erstelle eine neue mit `/remind`."
     }
   },
   "role_panels": {
@@ -2776,6 +2804,60 @@
       "ineligible_title": "Teilnahme nicht möglich",
       "missing_role_desc": "Du benötigst die Rolle {role}, um teilzunehmen.",
       "min_level_desc": "Du benötigst mindestens Server-Level `{level}` (dein Level: `{current}`)."
+    }
+  },
+  "utilities": {
+    "dashboard": {
+      "launcher_label": "Utilities",
+      "title": "Utilities-Einstellungen",
+      "tab_afk_settings": "AFK-Optionen",
+      "tab_afk_messages": "AFK-Texte",
+      "tab_reminders": "Erinnerungen",
+      "tab_ignore_lists": "Ignorierlisten",
+      "btn_back": "Zurueck",
+      "state_on": "Aktiv",
+      "state_off": "Aus",
+      "default_value": "(Standard)",
+      "none_value": "Keine",
+      "not_yours_title": "Nicht dein Menue",
+      "not_yours_desc": "Nur die Person, die dieses Dashboard geoeffnet hat, kann es bedienen.",
+      "missing_perms_title": "Fehlende Berechtigungen",
+      "missing_perms_desc": "Du benoetigst die Berechtigung **Server verwalten**, um Utilities zu konfigurieren.",
+      "afk_settings_summary": "**Status:** {enabled}\n**Dauer anzeigen:** {show_duration}\n**Auto-Clear bei Nachricht:** {auto_clear} (Kulanz: `{grace}s`)\n**Nickname-Praefix:** {nick_enabled}\n**Eigener Grund:** {allow_reason} (Max. `{max_reason}` Zeichen)\n**Erwaehnungs-Cooldown:** `{cooldown}s`\n**Auto-Loeschen:** Hinweis `{mention_del}s` | Willkommen `{return_del}s`",
+      "afk_messages_summary": "**Nickname-Praefix:** `{prefix}`\n**Eigene AFK-Nachricht:** {set_msg}\n**Eigene Rueckkehr-Nachricht:** {return_msg}\n**Eigene Erwaehnungs-Nachricht:** {mention_msg}\n-# Platzhalter: `{{user}}`, `{{reason}}`, `{{duration}}`, `{{since}}`",
+      "reminders_summary": "**Status:** {enabled}\n**Standard-Zustellung:** {delivery}\n**Kanal-Fallback:** {fallback}\n**Nutzer im Kanal pingen:** {ping}\n**Limits:** Max. `{max_per_user}`/Nutzer | Min. `{min_seconds}s` | Max. `{max_days}` Tage",
+      "ignore_lists_summary": "**Ignorierte Kanaele:** {channels}\n**Ignorierte Rollen:** {roles}",
+      "btn_toggle_afk": "AFK-System",
+      "btn_toggle_duration": "Dauer anzeigen",
+      "btn_toggle_autoclear": "Auto-Clear",
+      "btn_toggle_nick": "Nick-Praefix",
+      "btn_toggle_reason": "Eigener Grund",
+      "btn_edit_timers": "Timer & Laengen",
+      "btn_edit_messages": "Praefix & Texte",
+      "btn_reset_messages": "Texte zuruecksetzen",
+      "btn_toggle_reminders": "Erinnerungen",
+      "btn_toggle_delivery": "DM / Kanal wechseln",
+      "btn_toggle_fallback": "Kanal-Fallback",
+      "btn_toggle_ping": "Nutzer pingen",
+      "btn_edit_limits": "Limits bearbeiten",
+      "btn_clear_ignores": "Ignorierlisten leeren",
+      "select_ignored_channels": "Ignorierte Kanaele fuer AFK waehlen...",
+      "select_ignored_roles": "Ignorierte Rollen fuer AFK waehlen...",
+      "modal_afk_timers_title": "AFK-Timer & Laengen",
+      "modal_afk_messages_title": "AFK-Praefix & Eigene Texte",
+      "modal_rem_limits_title": "Erinnerungs-Limits",
+      "field_grace_seconds": "Auto-Clear-Kulanz in Sekunden (0-300)",
+      "field_mention_cooldown": "Erwaehnungs-Cooldown in Sekunden (5-300)",
+      "field_mention_delete_after": "Hinweis loeschen nach Sekunden (0-300)",
+      "field_return_delete_after": "Willkommen loeschen nach Sekunden (0-300)",
+      "field_max_reason_length": "Maximale Grund-Laenge (20-256)",
+      "field_nickname_prefix": "Nickname-Praefix (max. 16 Zeichen)",
+      "field_custom_set_msg": "Eigene AFK-Nachricht (leer = Standard)",
+      "field_custom_return_msg": "Eigene Rueckkehr-Nachricht (leer = Standard)",
+      "field_custom_mention_msg": "Eigene Erwaehnungs-Nachricht (leer = Standard)",
+      "field_max_per_user": "Max. aktive Erinnerungen pro Nutzer (1-100)",
+      "field_min_seconds": "Min. Sekunden (10-3600)",
+      "field_max_days": "Max. Tage (1-730)"
     }
   }
 }
