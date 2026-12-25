@@ -2085,7 +2085,7 @@ class LevelingDashboardView(ui.LayoutView):
 
         if self.from_dashboard:
             back_btn = ui.Button(
-                label=get_string("leveling.settings.nav_prev", lang)[:80],
+                label=get_string("leveling.dashboard.btn_back", lang)[:80],
                 style=discord.ButtonStyle.secondary,
             )
 
@@ -2096,7 +2096,16 @@ class LevelingDashboardView(ui.LayoutView):
                     await interaction.response.defer()
                     return
                 await interaction.response.defer()
-                await updateDashboard(interaction.message, self.server_settings, self.bot)
+                try:
+                    await updateDashboard(
+                        interaction.message,
+                        self.server_settings,
+                        self.bot,
+                        interaction=interaction,
+                        user=self.user,
+                    )
+                except TypeError:
+                    await updateDashboard(interaction.message, self.server_settings, self.bot)
 
             back_btn.callback = _back
             items.append(ui.ActionRow(back_btn))
