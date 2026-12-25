@@ -18,197 +18,44 @@ except ImportError:
         return button_cls
 
 class DMMessageEditModal(ui.Modal):
-    def __init__(self, cog, guild_id, lang):
-        super().__init__(title=get_string("moderation.dm_modal.title", lang))
-        self.cog = cog
+    def __init__(self, server_settings, guild_id, lang, current_value: str = "", parent_view=None):
+        super().__init__(title=get_string("moderation.dm_modal.title", lang)[:45])
+        self.server_settings = getattr(getattr(server_settings, "bot", None), "server_settings", server_settings)
         self.guild_id = guild_id
         self.lang = lang
+        self.parent_view = parent_view
         self.msg_input = ui.TextInput(
-            label=get_string("moderation.dm_modal.label", lang),
-            placeholder=get_string("moderation.dm_modal.placeholder", lang),
+            label=get_string("moderation.dm_modal.label", lang)[:45],
+            placeholder=get_string("moderation.dm_modal.placeholder", lang)[:100],
+            default=current_value[:500] if current_value else None,
             style=discord.TextStyle.paragraph,
             min_length=0,
             max_length=500,
-            required=False
+            required=False,
         )
         self.add_item(self.msg_input)
 
     async def on_submit(self, interaction: discord.Interaction):
         if not interaction.user.guild_permissions.manage_guild:
-            return await interaction.response.send_message(get_string("errors.missing_permission", self.lang, permission="Manage Server"), ephemeral=True)
+            return await interaction.response.send_message(
+                get_string("errors.missing_permission", self.lang, permission="Manage Server"),
+                ephemeral=True,
+            )
 
-        settings = await self.cog.bot.server_settings.get_settings(self.guild_id)
-        settings["moderation_dm_message"] = self.msg_input.value
-        await self.cog.bot.server_settings.update_settings(self.guild_id, settings)
-        await interaction.response.send_message(get_string("moderation.dm_modal.success", self.lang), ephemeral=True)
-
-class ModerationSettingsView(ui.LayoutView):
-    def __init__(self, cog, guild, user, page=0):
-        super().__init__(timeout=None)
-        self.cog = cog
-        self.guild = guild
-        self.user = user
-        self.page = page
-        self.files = []
-        self.features = [
-            {
-                "id": "logging",
-                "title_key": "moderation.features.logging.title",
-                "desc_key": "moderation.features.logging.description",
-                "btn_key": "moderation.features.logging.button",
-                "emoji_key": "logging_clipboard"
-            },
-            {
-                "id": "dm_message",
-                "title_key": "moderation.features.dm_message.title",
-                "desc_key": "moderation.features.dm_message.description",
-                "btn_key": "moderation.features.dm_message.button",
-                "emoji_key": "verification"
-            }
-        ]
-        self.items_per_page = 5
-        self.total_pages = (len(self.features) + self.items_per_page - 1) // self.items_per_page if self.features else 1
-
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        lang = await resolve_locale(interaction)
-        if interaction.user.id != self.user.id:
-            await interaction.response.send_message(get_string("errors.not_button_owner", lang), ephemeral=True)
-            return False
-        return True
-
-    async def build(self):
-        try:
-            self.clear_items()
-            self.files = []
-            lang = await resolve_locale(self.user)
-            
-            is_community = "COMMUNITY" in self.guild.features
-            is_boosted = self.guild.premium_tier > 0
-            
-            if is_community:
-                if is_boosted:
-                    title_emoji = self.cog.emojis.get("community_boosted", "")
-                    title_key = "moderation.menu.title_community_boosted"
-                else:
-                    title_emoji = self.cog.emojis.get("community", "")
-                    title_key = "moderation.menu.title_community"
+        settings = await self.server_settings.get_settings(self.guild_id)
+        settings["moderation_dm_message"] = self.msg_input.value.strip()
+        await self.server_settings.update_settings(self.guild_id, settings)
+        if self.parent_view is not None:
+            await self.parent_view.build()
+            if not interaction.response.is_done():
+                await interaction.response.edit_message(view=self.parent_view)
             else:
-                title_emoji = self.cog.emojis.get("discord_logo", "")
-                title_key = "moderation.menu.title_standard"
-                
-            verif_emoji = self.cog.emojis.get("verification", "")
-            
-            guild_name = self.guild.name
-            if len(guild_name) > 30:
-                guild_name = guild_name[:27] + "..."
-                
-            header_text = get_string(title_key, lang, emoji=title_emoji, name=guild_name, verif=verif_emoji)
-            
-            container_children = [
-                ui.TextDisplay(content=f"# {header_text}")
-            ]
-            
-            start = self.page * self.items_per_page
-            end = start + self.items_per_page
-            page_features = self.features[start:end]
-            
-            for feat in page_features:
-                btn = ui.Button(label=get_string(feat["btn_key"], lang), style=discord.ButtonStyle.blurple)
-                
-                async def btn_callback(interaction, fid=feat["id"]):
-                    try:
-                        lang_inner = await resolve_locale(interaction)
-                        if not interaction.user.guild_permissions.manage_guild:
-                            return await interaction.response.send_message(
-                                get_string("errors.missing_permission", lang_inner, permission="Manage Server"),
-                                ephemeral=True
-                            )
-                        
-                        if fid == "logging":
-                            from moderation_logs.ui import LoggingConfigView
-                            view = LoggingConfigView(self.cog, self.guild, self.user)
-                            await view.build()
-                            return await interaction.response.send_message(view=view, ephemeral=True)
-                        elif fid == "dm_message":
-                            modal = DMMessageEditModal(self.cog, self.guild.id, lang_inner)
-                            return await interaction.response.send_modal(modal)
-
-                        await interaction.response.send_message(
-                            get_string("moderation.features.config_coming_soon", lang_inner, feature=fid), 
-                            ephemeral=True
-                        )
-                    except Exception as e:
-                        lang_inner = await resolve_locale(interaction)
-                        await interaction.response.send_message(
-                            get_string("moderation.errors.generic", lang_inner, error=str(e)),
-                            ephemeral=True
-                        )
-
-                btn.callback = btn_callback
-                
-                container_children.append(ui.Section(
-                    ui.TextDisplay(content=get_string(feat["title_key"], lang)),
-                    accessory=btn
-                ))
-                
-                img_val = self.cog.emojis.get(feat["emoji_key"], "")
-                if img_val.endswith(".png"):
-                    base_path = Path(__file__).parent.parent
-                    img_path = base_path / "moderation-icons" / img_val
-                    if img_path.exists():
-                        filename = f"thumb_{feat['id']}.png"
-                        self.files.append(discord.File(str(img_path), filename=filename))
-                        accessory = ui.Thumbnail(f"attachment://{filename}")
-                    else:
-                        accessory = ui.Button(label="?", style=discord.ButtonStyle.gray, disabled=True)
-                elif img_val.startswith("<"):
-                    accessory = ui.Button(emoji=img_val, style=discord.ButtonStyle.gray, disabled=True)
-                else:
-                    accessory = ui.Thumbnail(img_val) if img_val.startswith("http") else ui.Button(label="?", style=discord.ButtonStyle.gray, disabled=True)
-                    
-                container_children.append(ui.Section(
-                    ui.TextDisplay(content=get_string(feat["desc_key"], lang)),
-                    accessory=accessory
-                ))
-
-            container_children.append(ui.Separator(visible=True))
-            
-            prev_btn = ui.Button(label=get_string("moderation.menu.previous", lang), style=discord.ButtonStyle.gray, disabled=(self.page <= 0))
-            next_btn = ui.Button(label=get_string("moderation.menu.next", lang), style=discord.ButtonStyle.gray, disabled=(self.page >= self.total_pages - 1))
-            
-            async def prev_callback(interaction):
-                try:
-                    self.page -= 1
-                    await self.build()
-                    await interaction.response.edit_message(view=self, attachments=self.files)
-                except Exception as e:
-                    lang_inner = await resolve_locale(interaction)
-                    await interaction.response.send_message(
-                        get_string("moderation.errors.generic", lang_inner, error=str(e)),
-                        ephemeral=True
-                    )
-                
-            async def next_callback(interaction):
-                try:
-                    self.page += 1
-                    await self.build()
-                    await interaction.response.edit_message(view=self, attachments=self.files)
-                except Exception as e:
-                    lang_inner = await resolve_locale(interaction)
-                    await interaction.response.send_message(
-                        get_string("moderation.errors.generic", lang_inner, error=str(e)),
-                        ephemeral=True
-                    )
-                
-            prev_btn.callback = prev_callback
-            next_btn.callback = next_callback
-            
-            container_children.append(ui.ActionRow(prev_btn, next_btn))
-            
-            container = ui.Container(*container_children, accent_colour=discord.Colour.blue())
-            self.add_item(container)
-        except Exception as e:
-            traceback.print_exc()
+                await interaction.edit_original_response(view=self.parent_view)
+            return
+        await interaction.response.send_message(
+            get_string("moderation.dm_modal.success", self.lang),
+            ephemeral=True,
+        )
 
 def ModerationSuccessView(cog, emoji, action_text_key, user, clean_reason, initiator, attempt=1, button_label=None, button_emoji=None, lang="en"):
     action_text = get_string(f"moderation.actions.{action_text_key}", lang)
@@ -407,38 +254,37 @@ class Moderation(commands.Cog):
     @moderation_group.command(name="settings", description="Open the moderation settings menu")
     @app_commands.default_permissions(administrator=True)
     async def moderation_settings(self, interaction: discord.Interaction):
-        try:
-            settings = await self.bot.server_settings.get_settings(interaction.guild.id)
-            lang = settings.get("language", "en")
-            
-            is_enabled = True
-            perms_obj = settings.get("permissions", {})
-            if "moderation.settings_permissions" in perms_obj:
-                is_enabled = perms_obj["moderation.settings_permissions"].get("enabled", True)
-            elif "moderation.settings_enabled" in settings:
-                is_enabled = settings["moderation.settings_enabled"]
-                
-            if not is_enabled:
-                return await interaction.response.send_message(
-                    get_string("errors.command_disabled", lang), 
-                    ephemeral=True
-                )
+        settings = await self.bot.server_settings.get_settings(interaction.guild.id)
+        lang = settings.get("language", "en")
 
-            if not interaction.user.guild_permissions.manage_guild:
-                return await interaction.response.send_message(
-                    get_string("errors.missing_permission", lang, permission="Manage Server"),
-                    ephemeral=True
-                )
+        is_enabled = True
+        perms_obj = settings.get("permissions", {})
+        if "moderation.settings_permissions" in perms_obj:
+            is_enabled = perms_obj["moderation.settings_permissions"].get("enabled", True)
+        elif "moderation.settings_enabled" in settings:
+            is_enabled = settings["moderation.settings_enabled"]
 
-            view = ModerationSettingsView(self, interaction.guild, interaction.user)
-            await view.build()
-            await interaction.response.send_message(view=view, ephemeral=True, files=view.files)
-        except Exception as e:
-            lang_inner = await resolve_locale(interaction)
-            await interaction.response.send_message(
-                get_string("moderation.errors.generic", lang_inner, error=str(e)),
-                ephemeral=True
+        if not is_enabled:
+            return await interaction.response.send_message(
+                get_string("errors.command_disabled", lang),
+                ephemeral=True,
             )
+
+        if not interaction.user.guild_permissions.manage_guild:
+            return await interaction.response.send_message(
+                get_string("errors.missing_permission", lang, permission="Manage Server"),
+                ephemeral=True,
+            )
+
+        view = ModerationDashboardView(
+            self.bot,
+            self.bot.server_settings,
+            interaction.guild,
+            interaction.user,
+            from_dashboard=False,
+        )
+        await view.build()
+        await interaction.response.send_message(view=view, ephemeral=True)
 
     async def check_hierarchy(self, interaction, user, action_name):
         if not interaction.guild: return False, get_string("moderation.common.guild_only", lang), user
@@ -816,23 +662,34 @@ class Moderation(commands.Cog):
         await self.do_mod_response(interaction, view, edit)
 
 class ModerationDashboardView(ui.LayoutView):
-    """Components V2 dashboard panel for server moderation settings."""
+    """Unified Components V2 dashboard & settings panel for server moderation."""
 
     TOGGLES = (
-        ("ban_enabled", "moderation.dashboard.toggle_ban"),
-        ("softban_enabled", "moderation.dashboard.toggle_softban"),
-        ("unban_enabled", "moderation.dashboard.toggle_unban"),
-        ("kick_enabled", "moderation.dashboard.toggle_kick"),
-        ("timeout_enabled", "moderation.dashboard.toggle_timeout"),
-        ("untimeout_enabled", "moderation.dashboard.toggle_untimeout"),
+        ("ban_enabled", "moderation.dashboard.toggle_ban", "moderation.dashboard.commands.ban_desc"),
+        ("unban_enabled", "moderation.dashboard.toggle_unban", "moderation.dashboard.commands.unban_desc"),
+        ("kick_enabled", "moderation.dashboard.toggle_kick", "moderation.dashboard.commands.kick_desc"),
+        ("softban_enabled", "moderation.dashboard.toggle_softban", "moderation.dashboard.commands.softban_desc"),
+        ("timeout_enabled", "moderation.dashboard.toggle_timeout", "moderation.dashboard.commands.timeout_desc"),
+        ("untimeout_enabled", "moderation.dashboard.toggle_untimeout", "moderation.dashboard.commands.untimeout_desc"),
     )
 
-    def __init__(self, bot: commands.Bot, server_settings, guild: discord.Guild, user):
+    def __init__(
+        self,
+        bot: commands.Bot,
+        server_settings,
+        guild: discord.Guild,
+        user,
+        page: int = 0,
+        from_dashboard: bool = False,
+    ):
         super().__init__(timeout=300)
         self.bot = bot
         self.server_settings = server_settings
         self.guild = guild
         self.user = user
+        self.page = page
+        self.total_pages = 2
+        self.from_dashboard = from_dashboard
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         lang = await resolve_locale(interaction.user)
@@ -857,50 +714,164 @@ class ModerationDashboardView(ui.LayoutView):
         await self.build()
         await interaction.response.edit_message(view=self)
 
-    async def build(self):
-        self.clear_items()
-        settings = await self.server_settings.get_settings(self.guild.id)
-        lang = settings.get("language", "en")
-        on_txt = get_string("moderation.dashboard.state_enabled", lang)
-        off_txt = get_string("moderation.dashboard.state_disabled", lang)
-        dm_raw = (settings.get("moderation_dm_message") or "").strip()
-        dm_display = dm_raw[:80] if dm_raw else get_string("moderation.dashboard.dm_not_set", lang)
-
-        overview = get_string(
-            "moderation.dashboard.overview",
-            lang,
-            ban=on_txt if settings.get("ban_enabled", True) else off_txt,
-            softban=on_txt if settings.get("softban_enabled", True) else off_txt,
-            unban=on_txt if settings.get("unban_enabled", True) else off_txt,
-            kick=on_txt if settings.get("kick_enabled", True) else off_txt,
-            timeout=on_txt if settings.get("timeout_enabled", True) else off_txt,
-            untimeout=on_txt if settings.get("untimeout_enabled", True) else off_txt,
-            dm_message=dm_display,
+    def _build_tab_navigation_row(self, lang: str) -> ui.ActionRow:
+        tab_keys = (
+            "moderation.dashboard.tabs.commands",
+            "moderation.dashboard.tabs.messages_logs",
         )
+        buttons = []
+        for idx, tkey in enumerate(tab_keys):
+            btn = ui.Button(
+                label=get_string(tkey, lang)[:80],
+                style=discord.ButtonStyle.primary if self.page == idx else discord.ButtonStyle.secondary,
+                disabled=(self.page == idx),
+                custom_id=f"mod_dash_tab_{idx}",
+            )
 
-        row1 = ui.ActionRow()
-        row2 = ui.ActionRow()
-        for idx, (key, label_key) in enumerate(self.TOGGLES):
+            async def _switch_tab(interaction: discord.Interaction, target: int = idx):
+                self.page = target
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            btn.callback = _switch_tab
+            buttons.append(btn)
+        return ui.ActionRow(*buttons)
+
+    def _build_tab_commands(self, items: list, settings: dict, lang: str) -> None:
+        items.append(
+            ui.TextDisplay(content=f"## {get_string('moderation.dashboard.commands.header', lang)}")
+        )
+        on_short = get_string("moderation.dashboard.on_short", lang)[:80]
+        off_short = get_string("moderation.dashboard.off_short", lang)[:80]
+
+        for key, label_key, desc_key in self.TOGGLES:
             enabled = bool(settings.get(key, True))
             btn = ui.Button(
-                label=get_string(label_key, lang),
+                label=on_short if enabled else off_short,
                 style=discord.ButtonStyle.success if enabled else discord.ButtonStyle.secondary,
                 custom_id=f"mod_dash_toggle_{key}",
             )
             btn.callback = lambda i, k=key: self._toggle(i, k)
-            (row1 if idx < 3 else row2).add_item(btn)
+            items.append(
+                ui.Section(
+                    ui.TextDisplay(
+                        content=(
+                            f"**{get_string(label_key, lang)}**\n"
+                            f"-# {get_string(desc_key, lang)}"
+                        )
+                    ),
+                    accessory=btn,
+                )
+            )
 
-        container = ui.Container(
-            ui.TextDisplay(content=f"## {get_string('moderation.dashboard.title', lang)}"),
-            ui.Separator(),
-            ui.TextDisplay(content=overview),
-            ui.Separator(),
-            row1,
-            row2,
-            ui.TextDisplay(content=f"-# {get_string('moderation.dashboard.footer', lang)}"),
-            accent_colour=discord.Color.from_str("#2b2d31"),
+    def _build_tab_messages_logs(self, items: list, settings: dict, lang: str) -> None:
+        items.append(
+            ui.TextDisplay(content=f"## {get_string('moderation.dashboard.messages.header', lang)}")
         )
-        self.add_item(container)
+
+        dm_raw = (settings.get("moderation_dm_message") or "").strip()
+        dm_preview = dm_raw[:120] if dm_raw else get_string("moderation.dashboard.dm_not_set", lang)
+        edit_dm_btn = ui.Button(
+            label=get_string("moderation.dashboard.edit_btn", lang)[:80],
+            style=discord.ButtonStyle.primary,
+            custom_id="mod_dash_edit_dm",
+        )
+
+        async def _open_dm_modal(interaction: discord.Interaction):
+            lang_inner = await resolve_locale(interaction.user)
+            latest = await self.server_settings.get_settings(self.guild.id)
+            current_dm = (latest.get("moderation_dm_message") or "").strip()
+            modal = DMMessageEditModal(
+                self.server_settings,
+                self.guild.id,
+                lang_inner,
+                current_value=current_dm,
+                parent_view=self,
+            )
+            await interaction.response.send_modal(modal)
+
+        edit_dm_btn.callback = _open_dm_modal
+        items.append(
+            ui.Section(
+                ui.TextDisplay(
+                    content=(
+                        f"**{get_string('moderation.dashboard.messages.dm_title', lang)}**\n"
+                        f"-# {get_string('moderation.dashboard.messages.dm_desc', lang)}\n"
+                        f"> {dm_preview}"
+                    )
+                ),
+                accessory=edit_dm_btn,
+            )
+        )
+
+        open_logs_btn = ui.Button(
+            label=get_string("moderation.dashboard.open_logs_btn", lang)[:80],
+            style=discord.ButtonStyle.primary,
+            custom_id="mod_dash_open_logs",
+        )
+
+        async def _open_logs(interaction: discord.Interaction):
+            from moderation_logs.ui import LoggingConfigView
+            cog = self.bot.get_cog("Moderation") or self
+            view = LoggingConfigView(cog, self.guild, self.user)
+            await view.build()
+            await interaction.response.send_message(view=view, ephemeral=True)
+
+        open_logs_btn.callback = _open_logs
+        items.append(
+            ui.Section(
+                ui.TextDisplay(
+                    content=(
+                        f"**{get_string('moderation.dashboard.messages.logs_title', lang)}**\n"
+                        f"-# {get_string('moderation.dashboard.messages.logs_desc', lang)}"
+                    )
+                ),
+                accessory=open_logs_btn,
+            )
+        )
+
+    async def build(self):
+        self.clear_items()
+        settings = await self.server_settings.get_settings(self.guild.id)
+        lang = settings.get("language", "en")
+
+        enabled_count = sum(1 for key, _, _ in self.TOGGLES if bool(settings.get(key, True)))
+        dm_raw = (settings.get("moderation_dm_message") or "").strip()
+        dm_status = (
+            get_string("moderation.dashboard.dm_set", lang)
+            if dm_raw
+            else get_string("moderation.dashboard.dm_not_set", lang)
+        )
+        subtitle = get_string(
+            "moderation.dashboard.subtitle",
+            lang,
+            enabled=enabled_count,
+            total=len(self.TOGGLES),
+            dm_status=dm_status,
+        )
+
+        items = [
+            ui.TextDisplay(content=f"# {get_string('moderation.dashboard.title', lang)}\n{subtitle}"),
+            ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small),
+            self._build_tab_navigation_row(lang),
+            ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small),
+        ]
+
+        if self.page == 0:
+            self._build_tab_commands(items, settings, lang)
+        else:
+            self._build_tab_messages_logs(items, settings, lang)
+
+        footer = get_string(
+            "moderation.dashboard.footer",
+            lang,
+            page=self.page + 1,
+            total=self.total_pages,
+        )
+        template.populate_panel(self, items, accent_colour=discord.Colour.blurple(), footer=footer)
+
+
+ModerationSettingsView = ModerationDashboardView
 
 
 class ModerationDashButton(ui.Button):
@@ -925,7 +896,13 @@ class ModerationDashButton(ui.Button):
             )
             return
         await interaction.response.defer(ephemeral=True)
-        view = ModerationDashboardView(self.bot, self.server_settings, interaction.guild, interaction.user)
+        view = ModerationDashboardView(
+            self.bot,
+            self.server_settings,
+            interaction.guild,
+            interaction.user,
+            from_dashboard=True,
+        )
         await view.build()
         await interaction.followup.send(view=view, ephemeral=True)
 
