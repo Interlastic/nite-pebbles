@@ -11,6 +11,12 @@ from discord.utils import utcnow
 from locales import get_string, resolve_locale, get_localized
 from rapidfuzz import fuzz
 
+try:
+    from pebble_utils import register_dashboard_button
+except ImportError:
+    def register_dashboard_button(button_cls):
+        return button_cls
+
 class DMMessageEditModal(ui.Modal):
     def __init__(self, cog, guild_id, lang):
         super().__init__(title=get_string("moderation.dm_modal.title", lang))
@@ -234,7 +240,7 @@ def ModerationSuccessView(cog, emoji, action_text_key, user, clean_reason, initi
 
     async def interaction_check(interaction: discord.Interaction) -> bool:
         if interaction.user.id != initiator.id:
-            await interaction.response.send_message("This menu is not for you.", ephemeral=True)
+            await interaction.response.send_message(get_string("moderation.common.menu_not_for_you", lang), ephemeral=True)
             return False
         return True
     
@@ -293,7 +299,7 @@ def ModerationErrorView(cog, emoji, action_type, user, error_msg, initiator, att
 
     async def interaction_check(interaction: discord.Interaction) -> bool:
         if interaction.user.id != initiator.id:
-            await interaction.response.send_message("This menu is not for you.", ephemeral=True)
+            await interaction.response.send_message(get_string("moderation.common.menu_not_for_you", lang), ephemeral=True)
             return False
         return True
     
@@ -386,9 +392,9 @@ class Moderation(commands.Cog):
             print(f"[Moderation Log] Error loading emojis: {e}")
             return {}
 
-    def sanitize(self, text):
+    def sanitize(self, text, lang="en"):
         if not text:
-            return "No reason provided"
+            return get_string("moderation.common.no_reason", lang)
         text = text.replace("\n", " ").replace("\r", "")
         return re.sub(r"([_*~\\`|])", r"\\\1", text)
 
@@ -435,7 +441,7 @@ class Moderation(commands.Cog):
             )
 
     async def check_hierarchy(self, interaction, user, action_name):
-        if not interaction.guild: return False, "This command can only be used in a server.", user
+        if not interaction.guild: return False, get_string("moderation.common.guild_only", lang), user
         
         # Fallback resolution if PrefixBridge failed to resolve a string
         if isinstance(user, str):
@@ -530,10 +536,10 @@ class Moderation(commands.Cog):
         user = resolved_user
         
         if not interaction.user.guild_permissions.ban_members:
-            return await self.send_mod_error(interaction, "ban", user, "You do not have the required permissions to execute this command (Ban Members).", attempt, reason, delete_messages, edit, lang=lang)
+            return await self.send_mod_error(interaction, "ban", user, get_string("moderation.common.no_perm_ban", lang), attempt, reason, delete_messages, edit, lang=lang)
 
         if not interaction.guild.me.guild_permissions.ban_members:
-            return await self.send_mod_error(interaction, "ban", user, "I do not have the required permissions to execute this.", attempt, reason, delete_messages, edit, lang=lang)
+            return await self.send_mod_error(interaction, "ban", user, get_string("moderation.common.bot_no_perms", lang), attempt, reason, delete_messages, edit, lang=lang)
 
         try:
             ctx_msg = getattr(interaction, "message_ref", None)
@@ -542,7 +548,7 @@ class Moderation(commands.Cog):
             try:
                 audit_reason = self._get_audit_reason(interaction, reason)
                 await interaction.guild.ban(user, reason=audit_reason, delete_message_seconds=int(delete_messages))
-                view = ModerationSuccessView(self, self.emojis.get('ban', ''), "banned", user, self.sanitize(reason), interaction.user, attempt, "Unban", self.emojis.get('unban'), lang=lang)
+                view = ModerationSuccessView(self, self.emojis.get('ban', ''), "banned", user, self.sanitize(reason, lang=lang), interaction.user, attempt, "Unban", self.emojis.get('unban'), lang=lang)
                 await self.do_mod_response(interaction, view, edit)
             except Exception as e:
                 if dm_msg:
@@ -551,7 +557,7 @@ class Moderation(commands.Cog):
                     except:
                         pass
                 raise e
-        except Exception as e:
+        except (discord.Forbidden, discord.HTTPException) as e:
             await self.send_mod_error(interaction, "ban", user, str(e), attempt, reason, delete_messages, edit, lang=lang)
 
     @moderation_group.command(name="softban", description="Ban and instantly unban a user to clear their messages")
@@ -576,10 +582,10 @@ class Moderation(commands.Cog):
         user = resolved_user
         
         if not interaction.user.guild_permissions.ban_members:
-            return await self.send_mod_error(interaction, "softban", user, "You do not have the required permissions to execute this command (Ban Members).", attempt, reason, delete_messages, edit, lang=lang)
+            return await self.send_mod_error(interaction, "softban", user, get_string("moderation.common.no_perm_ban", lang), attempt, reason, delete_messages, edit, lang=lang)
 
         if not interaction.guild.me.guild_permissions.ban_members:
-            return await self.send_mod_error(interaction, "softban", user, "I do not have the required permissions to execute this.", attempt, reason, delete_messages, edit, lang=lang)
+            return await self.send_mod_error(interaction, "softban", user, get_string("moderation.common.bot_no_perms", lang), attempt, reason, delete_messages, edit, lang=lang)
 
         try:
             ctx_msg = getattr(interaction, "message_ref", None)
@@ -592,7 +598,7 @@ class Moderation(commands.Cog):
                 # Unban
                 await interaction.guild.unban(user, reason=f"[SOFTBAN] Completed")
                 
-                view = ModerationSuccessView(self, self.emojis.get('ban', ''), "softbanned", user, self.sanitize(reason), interaction.user, attempt, lang=lang)
+                view = ModerationSuccessView(self, self.emojis.get('ban', ''), "softbanned", user, self.sanitize(reason, lang=lang), interaction.user, attempt, lang=lang)
                 await self.do_mod_response(interaction, view, edit)
                 
                 # Log softban specifically
@@ -608,7 +614,7 @@ class Moderation(commands.Cog):
                     except:
                         pass
                 raise e
-        except Exception as e:
+        except (discord.Forbidden, discord.HTTPException) as e:
             await self.send_mod_error(interaction, "softban", user, str(e), attempt, reason, delete_messages, edit, lang=lang)
 
     @moderation_group.command(name="unban", description="Unban a user from the server")
@@ -628,11 +634,11 @@ class Moderation(commands.Cog):
             choices += [(entry.user, fuzz.WRatio(username, str(entry.user.id))) for entry in bans]
             
             if not choices:
-                return await interaction.response.send_message("No banned users found.", ephemeral=True)
+                return await interaction.response.send_message(get_string("moderation.common.no_banned_users", settings.get("language", "en")), ephemeral=True)
             
             best_match, score = max(choices, key=lambda x: x[1])
             if score < 50:
-                return await interaction.response.send_message("Could not find a banned user with that name.", ephemeral=True)
+                return await interaction.response.send_message(get_string("moderation.common.banned_user_not_found", settings.get("language", "en")), ephemeral=True)
             user = best_match
 
         await self.perform_unban(interaction, user, reason)
@@ -661,13 +667,13 @@ class Moderation(commands.Cog):
         if not edit: await interaction.response.defer(ephemeral=False)
 
         lang = await resolve_locale(interaction)
-        if not interaction.guild: return await self.send_mod_error(interaction, "unban", user, "This command can only be used in a server.", attempt, reason, edit=edit, lang=lang)
+        if not interaction.guild: return await self.send_mod_error(interaction, "unban", user, get_string("moderation.common.guild_only", lang), attempt, reason, edit=edit, lang=lang)
         
         if not interaction.user.guild_permissions.ban_members:
-            return await self.send_mod_error(interaction, "unban", user, "You do not have the required permissions to execute this command (Ban Members).", attempt, reason, edit=edit, lang=lang)
+            return await self.send_mod_error(interaction, "unban", user, get_string("moderation.common.no_perm_ban", lang), attempt, reason, edit=edit, lang=lang)
 
         if not interaction.guild.me.guild_permissions.ban_members:
-            return await self.send_mod_error(interaction, "unban", user, "I do not have the required permissions to execute this.", attempt, reason, edit=edit, lang=lang)
+            return await self.send_mod_error(interaction, "unban", user, get_string("moderation.common.bot_no_perms", lang), attempt, reason, edit=edit, lang=lang)
 
         try:
             ctx_msg = getattr(interaction, "message_ref", None)
@@ -676,7 +682,7 @@ class Moderation(commands.Cog):
             try:
                 audit_reason = self._get_audit_reason(interaction, reason)
                 await interaction.guild.unban(user, reason=audit_reason)
-                view = ModerationSuccessView(self, self.emojis.get('unban', ''), "unbanned", user, self.sanitize(reason), interaction.user, attempt, lang=lang)
+                view = ModerationSuccessView(self, self.emojis.get('unban', ''), "unbanned", user, self.sanitize(reason, lang=lang), interaction.user, attempt, lang=lang)
                 await self.do_mod_response(interaction, view, edit)
             except Exception as e:
                 if dm_msg:
@@ -686,8 +692,8 @@ class Moderation(commands.Cog):
                         pass
                 raise e
         except discord.NotFound:
-            await self.send_mod_error(interaction, "unban", user, "That user is not banned.", attempt, reason, edit=edit, lang=lang)
-        except Exception as e:
+            await self.send_mod_error(interaction, "unban", user, get_string("moderation.common.user_not_banned", lang), attempt, reason, edit=edit, lang=lang)
+        except (discord.Forbidden, discord.HTTPException) as e:
             await self.send_mod_error(interaction, "unban", user, str(e), attempt, reason, edit=edit, lang=lang)
 
     @moderation_group.command(name="kick", description="Kick a user from the server")
@@ -708,10 +714,10 @@ class Moderation(commands.Cog):
         user = resolved_user
         
         if not interaction.user.guild_permissions.kick_members:
-            return await self.send_mod_error(interaction, "kick", user, "You do not have the required permissions to execute this command (Kick Members).", attempt, reason, edit=edit, lang=lang)
+            return await self.send_mod_error(interaction, "kick", user, get_string("moderation.common.no_perm_kick", lang), attempt, reason, edit=edit, lang=lang)
 
         if not interaction.guild.me.guild_permissions.kick_members:
-            return await self.send_mod_error(interaction, "kick", user, "I do not have the required permissions to execute this.", attempt, reason, edit=edit, lang=lang)
+            return await self.send_mod_error(interaction, "kick", user, get_string("moderation.common.bot_no_perms", lang), attempt, reason, edit=edit, lang=lang)
 
         try:
             ctx_msg = getattr(interaction, "message_ref", None)
@@ -720,7 +726,7 @@ class Moderation(commands.Cog):
             try:
                 audit_reason = self._get_audit_reason(interaction, reason)
                 await interaction.guild.kick(user, reason=audit_reason)
-                view = ModerationSuccessView(self, self.emojis.get('kick', ''), "kicked", user, self.sanitize(reason), interaction.user, attempt, lang=lang)
+                view = ModerationSuccessView(self, self.emojis.get('kick', ''), "kicked", user, self.sanitize(reason, lang=lang), interaction.user, attempt, lang=lang)
                 await self.do_mod_response(interaction, view, edit)
             except Exception as e:
                 if dm_msg:
@@ -729,7 +735,7 @@ class Moderation(commands.Cog):
                     except:
                         pass
                 raise e
-        except Exception as e:
+        except (discord.Forbidden, discord.HTTPException) as e:
             await self.send_mod_error(interaction, "kick", user, str(e), attempt, reason, edit=edit, lang=lang)
 
     @moderation_group.command(name="timeout", description="Timeout a user in the server")
@@ -758,18 +764,18 @@ class Moderation(commands.Cog):
         user = resolved_user
         
         if not interaction.user.guild_permissions.moderate_members:
-            return await self.send_mod_error(interaction, "timeout", user, "You do not have the required permissions to execute this command (Moderate Members).", attempt, reason, duration, edit, lang=lang)
+            return await self.send_mod_error(interaction, "timeout", user, get_string("moderation.common.no_perm_timeout", lang), attempt, reason, duration, edit, lang=lang)
 
         if not interaction.guild.me.guild_permissions.moderate_members:
-            return await self.send_mod_error(interaction, "timeout", user, "I do not have the required permissions to execute this.", attempt, reason, duration, edit, lang=lang)
+            return await self.send_mod_error(interaction, "timeout", user, get_string("moderation.common.bot_no_perms", lang), attempt, reason, duration, edit, lang=lang)
 
         try:
             audit_reason = self._get_audit_reason(interaction, reason)
             until = utcnow() + timedelta(seconds=duration)
             await user.timeout(until, reason=audit_reason)
-            view = ModerationSuccessView(self, self.emojis.get('timeout', ''), "timed_out", user, self.sanitize(reason), interaction.user, attempt, "Remove Timeout", self.emojis.get('timeout'), lang=lang)
+            view = ModerationSuccessView(self, self.emojis.get('timeout', ''), "timed_out", user, self.sanitize(reason, lang=lang), interaction.user, attempt, "Remove Timeout", self.emojis.get('timeout'), lang=lang)
             await self.do_mod_response(interaction, view, edit)
-        except Exception as e:
+        except (discord.Forbidden, discord.HTTPException) as e:
             await self.send_mod_error(interaction, "timeout", user, str(e), attempt, reason, duration, edit, lang=lang)
 
     @moderation_group.command(name="untimeout", description="Remove timeout from a user")
@@ -785,29 +791,147 @@ class Moderation(commands.Cog):
         if not edit: await interaction.response.defer(ephemeral=False)
 
         lang = await resolve_locale(interaction)
-        if not interaction.guild: return await self.send_mod_error(interaction, "untimeout", user, "This command can only be used in a server.", attempt, reason, edit=edit, lang=lang)
+        if not interaction.guild: return await self.send_mod_error(interaction, "untimeout", user, get_string("moderation.common.guild_only", lang), attempt, reason, edit=edit, lang=lang)
         
         allowed, error, resolved_user = await self.check_hierarchy(interaction, user, "untimeout")
         if not allowed: return await self.send_mod_error(interaction, "untimeout", user, error, attempt, reason, edit=edit, lang=lang)
         user = resolved_user
 
         if not interaction.user.guild_permissions.moderate_members:
-            return await self.send_mod_error(interaction, "untimeout", user, "You do not have the required permissions to execute this command (Moderate Members).", attempt, reason, edit=edit, lang=lang)
+            return await self.send_mod_error(interaction, "untimeout", user, get_string("moderation.common.no_perm_timeout", lang), attempt, reason, edit=edit, lang=lang)
 
         if not interaction.guild.me.guild_permissions.moderate_members:
-            return await self.send_mod_error(interaction, "untimeout", user, "I do not have the required permissions to execute this.", attempt, reason, edit=edit, lang=lang)
+            return await self.send_mod_error(interaction, "untimeout", user, get_string("moderation.common.bot_no_perms", lang), attempt, reason, edit=edit, lang=lang)
 
         try:
             audit_reason = self._get_audit_reason(interaction, reason)
             await user.timeout(None, reason=audit_reason)
-            view = ModerationSuccessView(self, self.emojis.get('timeout', ''), "un_timed_out", user, self.sanitize(reason), interaction.user, attempt, lang=lang)
+            view = ModerationSuccessView(self, self.emojis.get('timeout', ''), "un_timed_out", user, self.sanitize(reason, lang=lang), interaction.user, attempt, lang=lang)
             await self.do_mod_response(interaction, view, edit)
-        except Exception as e:
+        except (discord.Forbidden, discord.HTTPException) as e:
             await self.send_mod_error(interaction, "untimeout", user, str(e), attempt, reason, edit=edit, lang=lang)
 
     async def send_mod_error(self, interaction, action_type, user, error_msg, attempt, reason, extra_data=None, edit=False, lang="en"):
         view = ModerationErrorView(self, self.emojis.get('error', ''), action_type, user, error_msg, interaction.user, attempt, reason, extra_data, lang=lang)
         await self.do_mod_response(interaction, view, edit)
+
+class ModerationDashboardView(ui.LayoutView):
+    """Components V2 dashboard panel for server moderation settings."""
+
+    TOGGLES = (
+        ("ban_enabled", "moderation.dashboard.toggle_ban"),
+        ("softban_enabled", "moderation.dashboard.toggle_softban"),
+        ("unban_enabled", "moderation.dashboard.toggle_unban"),
+        ("kick_enabled", "moderation.dashboard.toggle_kick"),
+        ("timeout_enabled", "moderation.dashboard.toggle_timeout"),
+        ("untimeout_enabled", "moderation.dashboard.toggle_untimeout"),
+    )
+
+    def __init__(self, bot: commands.Bot, server_settings, guild: discord.Guild, user):
+        super().__init__(timeout=300)
+        self.bot = bot
+        self.server_settings = server_settings
+        self.guild = guild
+        self.user = user
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        lang = await resolve_locale(interaction.user)
+        if interaction.user.id != self.user.id:
+            await interaction.response.send_message(
+                get_string("moderation.dashboard.menu_not_for_you", lang),
+                ephemeral=True,
+            )
+            return False
+        if not interaction.user.guild_permissions.manage_guild:
+            await interaction.response.send_message(
+                get_string("moderation.dashboard.no_permission", lang),
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    async def _toggle(self, interaction: discord.Interaction, key: str):
+        settings = await self.server_settings.get_settings(self.guild.id)
+        settings[key] = not bool(settings.get(key, True))
+        await self.server_settings.update_settings(self.guild.id, settings)
+        await self.build()
+        await interaction.response.edit_message(view=self)
+
+    async def build(self):
+        self.clear_items()
+        settings = await self.server_settings.get_settings(self.guild.id)
+        lang = settings.get("language", "en")
+        on_txt = get_string("moderation.dashboard.state_enabled", lang)
+        off_txt = get_string("moderation.dashboard.state_disabled", lang)
+        dm_raw = (settings.get("moderation_dm_message") or "").strip()
+        dm_display = dm_raw[:80] if dm_raw else get_string("moderation.dashboard.dm_not_set", lang)
+
+        overview = get_string(
+            "moderation.dashboard.overview",
+            lang,
+            ban=on_txt if settings.get("ban_enabled", True) else off_txt,
+            softban=on_txt if settings.get("softban_enabled", True) else off_txt,
+            unban=on_txt if settings.get("unban_enabled", True) else off_txt,
+            kick=on_txt if settings.get("kick_enabled", True) else off_txt,
+            timeout=on_txt if settings.get("timeout_enabled", True) else off_txt,
+            untimeout=on_txt if settings.get("untimeout_enabled", True) else off_txt,
+            dm_message=dm_display,
+        )
+
+        row1 = ui.ActionRow()
+        row2 = ui.ActionRow()
+        for idx, (key, label_key) in enumerate(self.TOGGLES):
+            enabled = bool(settings.get(key, True))
+            btn = ui.Button(
+                label=get_string(label_key, lang),
+                style=discord.ButtonStyle.success if enabled else discord.ButtonStyle.secondary,
+                custom_id=f"mod_dash_toggle_{key}",
+            )
+            btn.callback = lambda i, k=key: self._toggle(i, k)
+            (row1 if idx < 3 else row2).add_item(btn)
+
+        container = ui.Container(
+            ui.TextDisplay(content=f"## {get_string('moderation.dashboard.title', lang)}"),
+            ui.Separator(),
+            ui.TextDisplay(content=overview),
+            ui.Separator(),
+            row1,
+            row2,
+            ui.TextDisplay(content=f"-# {get_string('moderation.dashboard.footer', lang)}"),
+            accent_colour=discord.Color.from_str("#2b2d31"),
+        )
+        self.add_item(container)
+
+
+class ModerationDashButton(ui.Button):
+    """Dashboard entry button for server moderation settings."""
+
+    def __init__(self, bot_instance: commands.Bot, server_settings, lang: str = "en"):
+        super().__init__(
+            label=get_string("moderation.dashboard.button_label", lang),
+            style=discord.ButtonStyle.secondary,
+            custom_id="moderation_dash_main",
+        )
+        self.bot = bot_instance
+        self.server_settings = server_settings
+        self.lang = lang
+
+    async def callback(self, interaction: discord.Interaction):
+        lang = await resolve_locale(interaction.user)
+        if not interaction.user.guild_permissions.manage_guild:
+            await interaction.response.send_message(
+                get_string("moderation.dashboard.no_permission", lang),
+                ephemeral=True,
+            )
+            return
+        await interaction.response.defer(ephemeral=True)
+        view = ModerationDashboardView(self.bot, self.server_settings, interaction.guild, interaction.user)
+        await view.build()
+        await interaction.followup.send(view=view, ephemeral=True)
+
+
+register_dashboard_button(ModerationDashButton)
+
 
 async def setup(bot):
     await bot.add_cog(Moderation(bot))
@@ -828,6 +952,22 @@ def _register_moderation_settings():
         category="moderation",
         source="moderation",
     )
+    for key, desc in (
+        ("ban_enabled", "Enable or disable the /moderation ban command."),
+        ("softban_enabled", "Enable or disable the /moderation softban command."),
+        ("unban_enabled", "Enable or disable the /moderation unban command."),
+        ("kick_enabled", "Enable or disable the /moderation kick command."),
+        ("timeout_enabled", "Enable or disable the /moderation timeout command."),
+        ("untimeout_enabled", "Enable or disable the /moderation untimeout command."),
+    ):
+        register_setting(
+            key=key,
+            description=desc,
+            value_type="bool",
+            default=True,
+            category="moderation",
+            source="moderation",
+        )
 
 
 _register_moderation_settings()

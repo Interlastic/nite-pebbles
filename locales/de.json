@@ -450,6 +450,35 @@
       "reason_line": "Grund: **{reason}**",
       "no_permission_manage_guild": "Du hast nicht die erforderlichen Berechtigungen für diese Aktion (Server verwalten).",
       "menu_not_for_you": "Dieses Menü ist nicht für dich."
+    },
+    "dashboard": {
+      "button_label": "Moderation",
+      "title": "Moderationseinstellungen",
+      "overview": "**Ban:** {ban} | **Softban:** {softban} | **Unban:** {unban}\n**Kick:** {kick} | **Timeout:** {timeout} | **Untimeout:** {untimeout}\n**DM-Nachricht:** {dm_message}",
+      "footer": "Nutze /moderation settings, um die benutzerdefinierte DM-Nachricht zu bearbeiten.",
+      "menu_not_for_you": "Dieses Menü ist nicht für dich.",
+      "no_permission": "Du benötigst die Berechtigung **Server verwalten**, um Moderationseinstellungen zu verwalten.",
+      "toggle_ban": "Ban",
+      "toggle_softban": "Softban",
+      "toggle_unban": "Unban",
+      "toggle_kick": "Kick",
+      "toggle_timeout": "Timeout",
+      "toggle_untimeout": "Untimeout",
+      "state_enabled": "Aktiviert",
+      "state_disabled": "Deaktiviert",
+      "dm_not_set": "Nicht festgelegt"
+    },
+    "common": {
+      "menu_not_for_you": "Dieses Menü ist nicht für dich.",
+      "no_reason": "Kein Grund angegeben",
+      "guild_only": "Dieser Befehl kann nur auf einem Server verwendet werden.",
+      "bot_no_perms": "Ich habe nicht die erforderlichen Berechtigungen dafür.",
+      "no_banned_users": "Keine gebannten Benutzer gefunden.",
+      "banned_user_not_found": "Es konnte kein gebannter Benutzer mit diesem Namen gefunden werden.",
+      "user_not_banned": "Dieser Benutzer ist nicht gebannt.",
+      "no_perm_ban": "Du hast nicht die erforderlichen Berechtigungen für diesen Befehl (Mitglieder bannen).",
+      "no_perm_kick": "Du hast nicht die erforderlichen Berechtigungen für diesen Befehl (Mitglieder kicken).",
+      "no_perm_timeout": "Du hast nicht die erforderlichen Berechtigungen für diesen Befehl (Mitglieder moderieren)."
     }
   },
   "server_stats": {

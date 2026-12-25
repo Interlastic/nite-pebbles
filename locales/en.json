@@ -450,6 +450,35 @@
       "reason_line": "Reason: **{reason}**",
       "no_permission_manage_guild": "You do not have the required permissions to perform this action (Manage Server).",
       "menu_not_for_you": "This menu is not for you."
+    },
+    "dashboard": {
+      "button_label": "Moderation",
+      "title": "Moderation Settings",
+      "overview": "**Ban:** {ban} | **Softban:** {softban} | **Unban:** {unban}\n**Kick:** {kick} | **Timeout:** {timeout} | **Untimeout:** {untimeout}\n**DM Message:** {dm_message}",
+      "footer": "Use /moderation settings to edit the custom DM message.",
+      "menu_not_for_you": "This menu is not for you.",
+      "no_permission": "You need the **Manage Server** permission to manage moderation settings.",
+      "toggle_ban": "Ban",
+      "toggle_softban": "Softban",
+      "toggle_unban": "Unban",
+      "toggle_kick": "Kick",
+      "toggle_timeout": "Timeout",
+      "toggle_untimeout": "Untimeout",
+      "state_enabled": "Enabled",
+      "state_disabled": "Disabled",
+      "dm_not_set": "Not set"
+    },
+    "common": {
+      "menu_not_for_you": "This menu is not for you.",
+      "no_reason": "No reason provided",
+      "guild_only": "This command can only be used in a server.",
+      "bot_no_perms": "I do not have the required permissions to execute this.",
+      "no_banned_users": "No banned users found.",
+      "banned_user_not_found": "Could not find a banned user with that name.",
+      "user_not_banned": "That user is not banned.",
+      "no_perm_ban": "You do not have the required permissions to execute this command (Ban Members).",
+      "no_perm_kick": "You do not have the required permissions to execute this command (Kick Members).",
+      "no_perm_timeout": "You do not have the required permissions to execute this command (Moderate Members)."
     }
   },
   "server_stats": {

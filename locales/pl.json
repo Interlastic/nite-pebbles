@@ -450,6 +450,35 @@
       "reason_line": "Powód: **{reason}**",
       "no_permission_manage_guild": "Nie masz wymaganych uprawnień do wykonania tej akcji (Zarządzanie serwerem).",
       "menu_not_for_you": "To menu nie jest dla Ciebie."
+    },
+    "dashboard": {
+      "button_label": "Moderacja",
+      "title": "Ustawienia moderacji",
+      "overview": "**Ban:** {ban} | **Softban:** {softban} | **Unban:** {unban}\n**Kick:** {kick} | **Timeout:** {timeout} | **Untimeout:** {untimeout}\n**Wiadomość DM:** {dm_message}",
+      "footer": "Użyj /moderation settings, aby edytować niestandardową wiadomość DM.",
+      "menu_not_for_you": "To menu nie jest dla Ciebie.",
+      "no_permission": "Potrzebujesz uprawnienia **Zarządzanie serwerem**, aby zarządzać ustawieniami moderacji.",
+      "toggle_ban": "Ban",
+      "toggle_softban": "Softban",
+      "toggle_unban": "Unban",
+      "toggle_kick": "Kick",
+      "toggle_timeout": "Timeout",
+      "toggle_untimeout": "Untimeout",
+      "state_enabled": "Włączone",
+      "state_disabled": "Wyłączone",
+      "dm_not_set": "Nie ustawiono"
+    },
+    "common": {
+      "menu_not_for_you": "To menu nie jest dla Ciebie.",
+      "no_reason": "Nie podano powodu",
+      "guild_only": "To polecenie może być używane tylko na serwerze.",
+      "bot_no_perms": "Nie mam wymaganych uprawnień do wykonania tej akcji.",
+      "no_banned_users": "Nie znaleziono zbanowanych użytkowników.",
+      "banned_user_not_found": "Nie można znaleźć zbanowanego użytkownika o tej nazwie.",
+      "user_not_banned": "Ten użytkownik nie jest zbanowany.",
+      "no_perm_ban": "Nie masz wymaganych uprawnień do wykonania tego polecenia (Banowanie członków).",
+      "no_perm_kick": "Nie masz wymaganych uprawnień do wykonania tego polecenia (Wyrzucanie członków).",
+      "no_perm_timeout": "Nie masz wymaganych uprawnień do wykonania tego polecenia (Moderowanie członków)."
     }
   },
   "server_stats": {
