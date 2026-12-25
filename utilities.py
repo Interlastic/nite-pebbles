@@ -939,6 +939,47 @@ class _RemindersLimitsModal(ui.Modal):
         await interaction.response.edit_message(view=self.dash_view)
 
 
+class _AfkSingleFieldModal(ui.Modal):
+    """Focused modal for editing a single AFK text setting (prefix or custom message)."""
+
+    def __init__(
+        self,
+        dash_view: "UtilitiesDashboardView",
+        afk_cfg: Dict[str, Any],
+        field: str,
+        title: str,
+        label: str,
+        max_length: int,
+        lang: str,
+    ):
+        super().__init__(title=title[:45])
+        self.dash_view = dash_view
+        self.field = field
+        self.max_length = max_length
+        self.lang = lang
+        self.value_input = ui.TextInput(
+            label=label[:45],
+            default=str(afk_cfg.get(field) or ""),
+            max_length=max_length,
+            required=False,
+            style=discord.TextStyle.paragraph if max_length > 64 else discord.TextStyle.short,
+        )
+        self.add_item(self.value_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        settings = await self.dash_view.server_settings.get_settings(self.dash_view.guild.id)
+        afk_cfg = normalize_afk_config(settings.get("afk"))
+        raw = str(self.value_input.value or "")
+        if self.field == "nickname_prefix":
+            afk_cfg[self.field] = raw[: self.max_length]
+        else:
+            afk_cfg[self.field] = raw.strip()[: self.max_length]
+        settings["afk"] = afk_cfg
+        await self.dash_view.server_settings.update_settings(self.dash_view.guild.id, settings)
+        await self.dash_view.build()
+        await interaction.response.edit_message(view=self.dash_view)
+
+
 class UtilitiesDashboardView(ui.LayoutView):
     """Tabbed Components V2 configuration dashboard for AFK & Reminders."""
 
@@ -951,6 +992,7 @@ class UtilitiesDashboardView(ui.LayoutView):
         guild: discord.Guild,
         user: discord.abc.User,
         active_tab: str = "afk_settings",
+        from_dashboard: bool = False,
     ):
         super().__init__(timeout=300)
         self.bot = bot_instance
@@ -958,6 +1000,7 @@ class UtilitiesDashboardView(ui.LayoutView):
         self.guild = guild
         self.user = user
         self.active_tab = active_tab if active_tab in self.TABS else "afk_settings"
+        self.from_dashboard = from_dashboard
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.user.id:
@@ -969,6 +1012,9 @@ class UtilitiesDashboardView(ui.LayoutView):
             await interaction.response.send_message(view=view, ephemeral=True)
             return False
         return True
+
+    def _on_off_label(self, val: bool, lang: str) -> str:
+        return get_string("utilities.dashboard.on_short" if val else "utilities.dashboard.off_short", lang)[:80]
 
     async def _toggle_afk_bool(self, interaction: discord.Interaction, field: str) -> None:
         settings = await self.server_settings.get_settings(self.guild.id)
@@ -988,235 +1034,37 @@ class UtilitiesDashboardView(ui.LayoutView):
         await self.build()
         await interaction.response.edit_message(view=self)
 
-    async def build(self) -> None:
-        self.clear_items()
-        lang = await resolve_locale(_LocaleContext(self.user.id, self.guild.id))
-        settings = await self.server_settings.get_settings(self.guild.id)
-        afk_cfg = normalize_afk_config(settings.get("afk") if isinstance(settings, dict) else None)
-        rem_cfg = normalize_reminders_config(settings.get("reminders") if isinstance(settings, dict) else None)
-
-        on_lbl = get_string("utilities.dashboard.state_on", lang)
-        off_lbl = get_string("utilities.dashboard.state_off", lang)
-        state = lambda b: on_lbl if b else off_lbl
-
-        title = get_string("utilities.dashboard.title", lang)
-        tab_title = get_string(f"utilities.dashboard.tab_{self.active_tab}", lang)
-
-        if self.active_tab == "afk_settings":
-            body = get_string(
-                "utilities.dashboard.afk_settings_summary",
-                lang,
-                enabled=state(afk_cfg["enabled"]),
-                show_duration=state(afk_cfg["show_duration"]),
-                auto_clear=state(afk_cfg["auto_clear"]),
-                grace=afk_cfg["auto_clear_grace_seconds"],
-                cooldown=afk_cfg["mention_cooldown_seconds"],
-                mention_del=afk_cfg["mention_delete_after_seconds"],
-                return_del=afk_cfg["welcome_back_delete_after_seconds"],
-                nick_enabled=state(afk_cfg["nickname_prefix_enabled"]),
-                allow_reason=state(afk_cfg["allow_custom_reason"]),
-                max_reason=afk_cfg["max_reason_length"],
-            )
-        elif self.active_tab == "afk_messages":
-            default_lbl = get_string("utilities.dashboard.default_value", lang)
-            body = get_string(
-                "utilities.dashboard.afk_messages_summary",
-                lang,
-                prefix=afk_cfg["nickname_prefix"] or default_lbl,
-                set_msg=afk_cfg["custom_set_message"] or default_lbl,
-                return_msg=afk_cfg["custom_return_message"] or default_lbl,
-                mention_msg=afk_cfg["custom_mention_message"] or default_lbl,
-            )
-        elif self.active_tab == "reminders":
-            body = get_string(
-                "utilities.dashboard.reminders_summary",
-                lang,
-                enabled=state(rem_cfg["enabled"]),
-                delivery=get_string(f"reminders.delivery_mode.{rem_cfg['default_delivery']}", lang),
-                fallback=state(rem_cfg["allow_channel_fallback"]),
-                ping=state(rem_cfg["ping_user"]),
-                max_per_user=rem_cfg["max_per_user"],
-                min_seconds=rem_cfg["min_seconds"],
-                max_days=rem_cfg["max_days"],
-            )
-        else:
-            none_lbl = get_string("utilities.dashboard.none_value", lang)
-            ch_list = ", ".join(f"<#{cid}>" for cid in afk_cfg["ignored_channel_ids"]) or none_lbl
-            role_list = ", ".join(f"<@&{rid}>" for rid in afk_cfg["ignored_role_ids"]) or none_lbl
-            body = get_string(
-                "utilities.dashboard.ignore_lists_summary",
-                lang,
-                channels=ch_list,
-                roles=role_list,
-            )
-
-        self.add_item(
-            ui.Container(
-                ui.TextDisplay(content=f"## {title} — {tab_title}"),
-                ui.Separator(visible=True),
-                ui.TextDisplay(content=body),
-                accent_colour=discord.Color.blurple(),
-            )
+    def _make_toggle_section(
+        self, title: str, desc: str, enabled: bool, lang: str, callback
+    ) -> ui.Section:
+        btn = ui.Button(
+            label=self._on_off_label(enabled, lang),
+            style=discord.ButtonStyle.success if enabled else discord.ButtonStyle.secondary,
+        )
+        btn.callback = callback
+        return ui.Section(
+            ui.TextDisplay(content=f"**{title}**\n-# {desc}"),
+            accessory=btn,
         )
 
-        # Tab action rows
-        if self.active_tab == "afk_settings":
-            row1_defs = [
-                ("enabled", "btn_toggle_afk"),
-                ("show_duration", "btn_toggle_duration"),
-                ("auto_clear", "btn_toggle_autoclear"),
-                ("nickname_prefix_enabled", "btn_toggle_nick"),
-                ("allow_custom_reason", "btn_toggle_reason"),
-            ]
-            row1_btns: List[ui.Button] = []
-            for field, lbl_key in row1_defs:
-                b = ui.Button(
-                    label=get_string(f"utilities.dashboard.{lbl_key}", lang),
-                    style=discord.ButtonStyle.success if afk_cfg[field] else discord.ButtonStyle.secondary,
-                )
-                b.callback = lambda inter, f=field: self._toggle_afk_bool(inter, f)
-                row1_btns.append(b)
-            self.add_item(ui.ActionRow(*row1_btns))
+    def _make_edit_section(self, title: str, desc: str, lang: str, callback) -> ui.Section:
+        btn = ui.Button(
+            label=get_string("utilities.dashboard.edit_btn", lang)[:80],
+            style=discord.ButtonStyle.secondary,
+        )
+        btn.callback = callback
+        return ui.Section(
+            ui.TextDisplay(content=f"**{title}**\n-# {desc}"),
+            accessory=btn,
+        )
 
-            timers_btn = ui.Button(
-                label=get_string("utilities.dashboard.btn_edit_timers", lang),
-                style=discord.ButtonStyle.primary,
-            )
-            timers_btn.callback = lambda inter: inter.response.send_modal(_AfkTimersModal(self, afk_cfg, lang))
-            self.add_item(ui.ActionRow(timers_btn))
-
-        elif self.active_tab == "afk_messages":
-            edit_btn = ui.Button(
-                label=get_string("utilities.dashboard.btn_edit_messages", lang),
-                style=discord.ButtonStyle.primary,
-            )
-            edit_btn.callback = lambda inter: inter.response.send_modal(_AfkMessagesModal(self, afk_cfg, lang))
-
-            reset_btn = ui.Button(
-                label=get_string("utilities.dashboard.btn_reset_messages", lang),
-                style=discord.ButtonStyle.danger,
-            )
-
-            async def _reset_msgs_cb(interaction: discord.Interaction):
-                cur = await self.server_settings.get_settings(self.guild.id)
-                cur_afk = normalize_afk_config(cur.get("afk"))
-                cur_afk["nickname_prefix"] = DEFAULT_AFK_CONFIG["nickname_prefix"]
-                cur_afk["custom_set_message"] = ""
-                cur_afk["custom_return_message"] = ""
-                cur_afk["custom_mention_message"] = ""
-                cur["afk"] = cur_afk
-                await self.server_settings.update_settings(self.guild.id, cur)
-                await self.build()
-                await interaction.response.edit_message(view=self)
-
-            reset_btn.callback = _reset_msgs_cb
-            self.add_item(ui.ActionRow(edit_btn, reset_btn))
-
-        elif self.active_tab == "reminders":
-            en_btn = ui.Button(
-                label=get_string("utilities.dashboard.btn_toggle_reminders", lang),
-                style=discord.ButtonStyle.success if rem_cfg["enabled"] else discord.ButtonStyle.secondary,
-            )
-            en_btn.callback = lambda inter: self._toggle_rem_bool(inter, "enabled")
-
-            deliv_btn = ui.Button(
-                label=get_string("utilities.dashboard.btn_toggle_delivery", lang),
-                style=discord.ButtonStyle.secondary,
-            )
-
-            async def _toggle_deliv_cb(interaction: discord.Interaction):
-                cur = await self.server_settings.get_settings(self.guild.id)
-                cur_rem = normalize_reminders_config(cur.get("reminders"))
-                cur_rem["default_delivery"] = "channel" if cur_rem["default_delivery"] == "dm" else "dm"
-                cur["reminders"] = cur_rem
-                await self.server_settings.update_settings(self.guild.id, cur)
-                await self.build()
-                await interaction.response.edit_message(view=self)
-
-            deliv_btn.callback = _toggle_deliv_cb
-
-            fb_btn = ui.Button(
-                label=get_string("utilities.dashboard.btn_toggle_fallback", lang),
-                style=discord.ButtonStyle.success if rem_cfg["allow_channel_fallback"] else discord.ButtonStyle.secondary,
-            )
-            fb_btn.callback = lambda inter: self._toggle_rem_bool(inter, "allow_channel_fallback")
-
-            ping_btn = ui.Button(
-                label=get_string("utilities.dashboard.btn_toggle_ping", lang),
-                style=discord.ButtonStyle.success if rem_cfg["ping_user"] else discord.ButtonStyle.secondary,
-            )
-            ping_btn.callback = lambda inter: self._toggle_rem_bool(inter, "ping_user")
-
-            limits_btn = ui.Button(
-                label=get_string("utilities.dashboard.btn_edit_limits", lang),
-                style=discord.ButtonStyle.primary,
-            )
-            limits_btn.callback = lambda inter: inter.response.send_modal(_RemindersLimitsModal(self, rem_cfg, lang))
-            self.add_item(ui.ActionRow(en_btn, deliv_btn, fb_btn, ping_btn, limits_btn))
-
-        else:
-            if hasattr(ui, "ChannelSelect"):
-                ch_select = ui.ChannelSelect(
-                    placeholder=get_string("utilities.dashboard.select_ignored_channels", lang),
-                    min_values=0,
-                    max_values=10,
-                )
-
-                async def _ch_cb(interaction: discord.Interaction):
-                    cur = await self.server_settings.get_settings(self.guild.id)
-                    cur_afk = normalize_afk_config(cur.get("afk"))
-                    cur_afk["ignored_channel_ids"] = [c.id for c in ch_select.values]
-                    cur["afk"] = cur_afk
-                    await self.server_settings.update_settings(self.guild.id, cur)
-                    await self.build()
-                    await interaction.response.edit_message(view=self)
-
-                ch_select.callback = _ch_cb
-                self.add_item(ui.ActionRow(ch_select))
-
-            role_select = ui.RoleSelect(
-                placeholder=get_string("utilities.dashboard.select_ignored_roles", lang),
-                min_values=0,
-                max_values=10,
-            )
-
-            async def _role_cb(interaction: discord.Interaction):
-                cur = await self.server_settings.get_settings(self.guild.id)
-                cur_afk = normalize_afk_config(cur.get("afk"))
-                cur_afk["ignored_role_ids"] = [r.id for r in role_select.values]
-                cur["afk"] = cur_afk
-                await self.server_settings.update_settings(self.guild.id, cur)
-                await self.build()
-                await interaction.response.edit_message(view=self)
-
-            role_select.callback = _role_cb
-            self.add_item(ui.ActionRow(role_select))
-
-            clear_ign_btn = ui.Button(
-                label=get_string("utilities.dashboard.btn_clear_ignores", lang),
-                style=discord.ButtonStyle.danger,
-            )
-
-            async def _clear_ign_cb(interaction: discord.Interaction):
-                cur = await self.server_settings.get_settings(self.guild.id)
-                cur_afk = normalize_afk_config(cur.get("afk"))
-                cur_afk["ignored_channel_ids"] = []
-                cur_afk["ignored_role_ids"] = []
-                cur["afk"] = cur_afk
-                await self.server_settings.update_settings(self.guild.id, cur)
-                await self.build()
-                await interaction.response.edit_message(view=self)
-
-            clear_ign_btn.callback = _clear_ign_cb
-            self.add_item(ui.ActionRow(clear_ign_btn))
-
-        # Bottom Navigation Row: 4 Tabs + Back button
-        nav_row: List[ui.Button] = []
+    def _build_tab_bar(self, lang: str) -> ui.ActionRow:
+        buttons: List[ui.Button] = []
         for tab in self.TABS:
             t_btn = ui.Button(
-                label=get_string(f"utilities.dashboard.tab_{tab}", lang),
+                label=get_string(f"utilities.dashboard.tab_{tab}", lang)[:80],
                 style=discord.ButtonStyle.primary if tab == self.active_tab else discord.ButtonStyle.secondary,
-                disabled=tab == self.active_tab,
+                disabled=(tab == self.active_tab),
             )
 
             async def _tab_cb(interaction: discord.Interaction, target_tab: str = tab):
@@ -1225,22 +1073,379 @@ class UtilitiesDashboardView(ui.LayoutView):
                 await interaction.response.edit_message(view=self)
 
             t_btn.callback = _tab_cb
-            nav_row.append(t_btn)
+            buttons.append(t_btn)
+        return ui.ActionRow(*buttons)
 
-        back_btn = ui.Button(
-            label=get_string("utilities.dashboard.btn_back", lang),
-            style=discord.ButtonStyle.secondary,
+    def _build_tab_afk_settings(self, items: List[Any], afk_cfg: Dict[str, Any], lang: str) -> None:
+        items.append(
+            self._make_toggle_section(
+                get_string("utilities.dashboard.show_duration_label", lang),
+                get_string("utilities.dashboard.show_duration_desc", lang),
+                afk_cfg["show_duration"],
+                lang,
+                lambda inter: self._toggle_afk_bool(inter, "show_duration"),
+            )
+        )
+        items.append(
+            self._make_toggle_section(
+                get_string("utilities.dashboard.auto_clear_label", lang),
+                get_string("utilities.dashboard.auto_clear_desc", lang, grace=afk_cfg["auto_clear_grace_seconds"]),
+                afk_cfg["auto_clear"],
+                lang,
+                lambda inter: self._toggle_afk_bool(inter, "auto_clear"),
+            )
+        )
+        items.append(
+            self._make_toggle_section(
+                get_string("utilities.dashboard.allow_reason_label", lang),
+                get_string("utilities.dashboard.allow_reason_desc", lang, max_reason=afk_cfg["max_reason_length"]),
+                afk_cfg["allow_custom_reason"],
+                lang,
+                lambda inter: self._toggle_afk_bool(inter, "allow_custom_reason"),
+            )
+        )
+        items.append(
+            self._make_toggle_section(
+                get_string("utilities.dashboard.nick_prefix_label", lang),
+                get_string(
+                    "utilities.dashboard.nick_prefix_desc",
+                    lang,
+                    prefix=afk_cfg["nickname_prefix"] or get_string("utilities.dashboard.default_value", lang),
+                ),
+                afk_cfg["nickname_prefix_enabled"],
+                lang,
+                lambda inter: self._toggle_afk_bool(inter, "nickname_prefix_enabled"),
+            )
         )
 
-        async def _back_cb(interaction: discord.Interaction):
-            from dashboard import updateDashboard
+        timers_desc = get_string(
+            "utilities.dashboard.timers_limits_desc",
+            lang,
+            grace=afk_cfg["auto_clear_grace_seconds"],
+            cooldown=afk_cfg["mention_cooldown_seconds"],
+            mention_del=afk_cfg["mention_delete_after_seconds"],
+            return_del=afk_cfg["welcome_back_delete_after_seconds"],
+            max_reason=afk_cfg["max_reason_length"],
+        )
+        items.append(
+            self._make_edit_section(
+                get_string("utilities.dashboard.timers_limits_label", lang),
+                timers_desc,
+                lang,
+                lambda inter: inter.response.send_modal(_AfkTimersModal(self, afk_cfg, lang)),
+            )
+        )
 
-            await interaction.response.defer()
-            await updateDashboard(interaction.message, self.server_settings, self.bot)
+    def _build_tab_afk_messages(self, items: List[Any], afk_cfg: Dict[str, Any], lang: str) -> None:
+        default_lbl = get_string("utilities.dashboard.default_value", lang)
 
-        back_btn.callback = _back_cb
-        nav_row.append(back_btn)
-        self.add_item(ui.ActionRow(*nav_row))
+        def _preview(val: str) -> str:
+            return (val or default_lbl)[:80]
+
+        items.append(
+            self._make_edit_section(
+                get_string("utilities.dashboard.nick_prefix_text_label", lang),
+                _preview(afk_cfg["nickname_prefix"]),
+                lang,
+                lambda inter: inter.response.send_modal(
+                    _AfkSingleFieldModal(
+                        self,
+                        afk_cfg,
+                        "nickname_prefix",
+                        get_string("utilities.dashboard.nick_prefix_text_label", lang),
+                        get_string("utilities.dashboard.field_nickname_prefix", lang),
+                        16,
+                        lang,
+                    )
+                ),
+            )
+        )
+        items.append(
+            self._make_edit_section(
+                get_string("utilities.dashboard.custom_set_msg_label", lang),
+                _preview(afk_cfg["custom_set_message"]),
+                lang,
+                lambda inter: inter.response.send_modal(
+                    _AfkSingleFieldModal(
+                        self,
+                        afk_cfg,
+                        "custom_set_message",
+                        get_string("utilities.dashboard.custom_set_msg_label", lang),
+                        get_string("utilities.dashboard.field_custom_set_msg", lang),
+                        400,
+                        lang,
+                    )
+                ),
+            )
+        )
+        items.append(
+            self._make_edit_section(
+                get_string("utilities.dashboard.custom_return_msg_label", lang),
+                _preview(afk_cfg["custom_return_message"]),
+                lang,
+                lambda inter: inter.response.send_modal(
+                    _AfkSingleFieldModal(
+                        self,
+                        afk_cfg,
+                        "custom_return_message",
+                        get_string("utilities.dashboard.custom_return_msg_label", lang),
+                        get_string("utilities.dashboard.field_custom_return_msg", lang),
+                        400,
+                        lang,
+                    )
+                ),
+            )
+        )
+        items.append(
+            self._make_edit_section(
+                get_string("utilities.dashboard.custom_mention_msg_label", lang),
+                _preview(afk_cfg["custom_mention_message"]),
+                lang,
+                lambda inter: inter.response.send_modal(
+                    _AfkSingleFieldModal(
+                        self,
+                        afk_cfg,
+                        "custom_mention_message",
+                        get_string("utilities.dashboard.custom_mention_msg_label", lang),
+                        get_string("utilities.dashboard.field_custom_mention_msg", lang),
+                        400,
+                        lang,
+                    )
+                ),
+            )
+        )
+
+        reset_btn = ui.Button(
+            label=get_string("utilities.dashboard.btn_reset_messages", lang)[:80],
+            style=discord.ButtonStyle.danger,
+        )
+
+        async def _reset_msgs_cb(interaction: discord.Interaction):
+            cur = await self.server_settings.get_settings(self.guild.id)
+            cur_afk = normalize_afk_config(cur.get("afk"))
+            cur_afk["nickname_prefix"] = DEFAULT_AFK_CONFIG["nickname_prefix"]
+            cur_afk["custom_set_message"] = ""
+            cur_afk["custom_return_message"] = ""
+            cur_afk["custom_mention_message"] = ""
+            cur["afk"] = cur_afk
+            await self.server_settings.update_settings(self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self)
+
+        reset_btn.callback = _reset_msgs_cb
+        items.append(ui.ActionRow(reset_btn))
+
+    def _build_tab_reminders(self, items: List[Any], rem_cfg: Dict[str, Any], lang: str) -> None:
+        items.append(
+            self._make_toggle_section(
+                get_string("utilities.dashboard.reminders_enabled_label", lang),
+                get_string("utilities.dashboard.reminders_enabled_desc", lang),
+                rem_cfg["enabled"],
+                lang,
+                lambda inter: self._toggle_rem_bool(inter, "enabled"),
+            )
+        )
+        items.append(
+            self._make_toggle_section(
+                get_string("utilities.dashboard.channel_fallback_label", lang),
+                get_string("utilities.dashboard.channel_fallback_desc", lang),
+                rem_cfg["allow_channel_fallback"],
+                lang,
+                lambda inter: self._toggle_rem_bool(inter, "allow_channel_fallback"),
+            )
+        )
+        items.append(
+            self._make_toggle_section(
+                get_string("utilities.dashboard.ping_user_label", lang),
+                get_string("utilities.dashboard.ping_user_desc", lang),
+                rem_cfg["ping_user"],
+                lang,
+                lambda inter: self._toggle_rem_bool(inter, "ping_user"),
+            )
+        )
+        limits_desc = get_string(
+            "utilities.dashboard.reminders_limits_desc",
+            lang,
+            max_per_user=rem_cfg["max_per_user"],
+            min_seconds=rem_cfg["min_seconds"],
+            max_days=rem_cfg["max_days"],
+        )
+        items.append(
+            self._make_edit_section(
+                get_string("utilities.dashboard.reminders_limits_label", lang),
+                limits_desc,
+                lang,
+                lambda inter: inter.response.send_modal(_RemindersLimitsModal(self, rem_cfg, lang)),
+            )
+        )
+
+        # Default Delivery native select
+        items.append(
+            ui.TextDisplay(content=f"**{get_string('utilities.dashboard.default_delivery_label', lang)}**")
+        )
+        deliv_select = ui.Select(
+            placeholder=get_string("utilities.dashboard.default_delivery_placeholder", lang)[:100],
+            min_values=1,
+            max_values=1,
+        )
+        for mode in ("dm", "channel"):
+            deliv_select.add_option(
+                label=get_string(f"reminders.delivery_mode.{mode}", lang)[:100],
+                value=mode,
+                default=(rem_cfg["default_delivery"] == mode),
+            )
+
+        async def _deliv_cb(interaction: discord.Interaction):
+            cur = await self.server_settings.get_settings(self.guild.id)
+            cur_rem = normalize_reminders_config(cur.get("reminders"))
+            cur_rem["default_delivery"] = deliv_select.values[0]
+            cur["reminders"] = cur_rem
+            await self.server_settings.update_settings(self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self)
+
+        deliv_select.callback = _deliv_cb
+        items.append(ui.ActionRow(deliv_select))
+
+    def _build_tab_ignore_lists(self, items: List[Any], afk_cfg: Dict[str, Any], lang: str) -> None:
+        items.append(
+            ui.TextDisplay(content=f"**{get_string('utilities.dashboard.ignored_channels_label', lang)}**")
+        )
+        if hasattr(ui, "ChannelSelect"):
+            ch_select = ui.ChannelSelect(
+                placeholder=get_string("utilities.dashboard.select_ignored_channels", lang)[:100],
+                min_values=0,
+                max_values=10,
+            )
+            if afk_cfg["ignored_channel_ids"]:
+                ch_select.default_values = [
+                    discord.Object(id=int(cid)) for cid in afk_cfg["ignored_channel_ids"][:10]
+                ]
+
+            async def _ch_cb(interaction: discord.Interaction):
+                cur = await self.server_settings.get_settings(self.guild.id)
+                cur_afk = normalize_afk_config(cur.get("afk"))
+                cur_afk["ignored_channel_ids"] = [int(c.id) for c in ch_select.values]
+                cur["afk"] = cur_afk
+                await self.server_settings.update_settings(self.guild.id, cur)
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            ch_select.callback = _ch_cb
+            items.append(ui.ActionRow(ch_select))
+
+        items.append(
+            ui.TextDisplay(content=f"**{get_string('utilities.dashboard.ignored_roles_label', lang)}**")
+        )
+        role_select = ui.RoleSelect(
+            placeholder=get_string("utilities.dashboard.select_ignored_roles", lang)[:100],
+            min_values=0,
+            max_values=10,
+        )
+        if afk_cfg["ignored_role_ids"]:
+            role_select.default_values = [
+                discord.Object(id=int(rid)) for rid in afk_cfg["ignored_role_ids"][:10]
+            ]
+
+        async def _role_cb(interaction: discord.Interaction):
+            cur = await self.server_settings.get_settings(self.guild.id)
+            cur_afk = normalize_afk_config(cur.get("afk"))
+            cur_afk["ignored_role_ids"] = [int(r.id) for r in role_select.values]
+            cur["afk"] = cur_afk
+            await self.server_settings.update_settings(self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self)
+
+        role_select.callback = _role_cb
+        items.append(ui.ActionRow(role_select))
+
+        clear_ign_btn = ui.Button(
+            label=get_string("utilities.dashboard.btn_clear_ignores", lang)[:80],
+            style=discord.ButtonStyle.danger,
+        )
+
+        async def _clear_ign_cb(interaction: discord.Interaction):
+            cur = await self.server_settings.get_settings(self.guild.id)
+            cur_afk = normalize_afk_config(cur.get("afk"))
+            cur_afk["ignored_channel_ids"] = []
+            cur_afk["ignored_role_ids"] = []
+            cur["afk"] = cur_afk
+            await self.server_settings.update_settings(self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self)
+
+        clear_ign_btn.callback = _clear_ign_cb
+        items.append(ui.ActionRow(clear_ign_btn))
+
+    async def build(self) -> None:
+        self.clear_items()
+        lang = await resolve_locale(_LocaleContext(self.user.id, self.guild.id))
+        settings = await self.server_settings.get_settings(self.guild.id)
+        afk_cfg = normalize_afk_config(settings.get("afk") if isinstance(settings, dict) else None)
+        rem_cfg = normalize_reminders_config(settings.get("reminders") if isinstance(settings, dict) else None)
+
+        afk_enabled = bool(afk_cfg["enabled"])
+        master_btn = ui.Button(
+            label=self._on_off_label(afk_enabled, lang),
+            style=discord.ButtonStyle.success if afk_enabled else discord.ButtonStyle.secondary,
+        )
+        master_btn.callback = lambda inter: self._toggle_afk_bool(inter, "enabled")
+
+        on_lbl = get_string("utilities.dashboard.state_on", lang)
+        off_lbl = get_string("utilities.dashboard.state_off", lang)
+        subtitle = get_string(
+            "utilities.dashboard.subtitle",
+            lang,
+            afk_status=on_lbl if afk_enabled else off_lbl,
+            rem_status=on_lbl if rem_cfg["enabled"] else off_lbl,
+        )
+        header_section = ui.Section(
+            ui.TextDisplay(content=f"# {get_string('utilities.dashboard.title', lang)}\n{subtitle}"),
+            accessory=master_btn,
+        )
+
+        items: List[Any] = [
+            header_section,
+            ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small),
+            self._build_tab_bar(lang),
+            ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small),
+        ]
+
+        if self.active_tab == "afk_settings":
+            self._build_tab_afk_settings(items, afk_cfg, lang)
+        elif self.active_tab == "afk_messages":
+            self._build_tab_afk_messages(items, afk_cfg, lang)
+        elif self.active_tab == "reminders":
+            self._build_tab_reminders(items, rem_cfg, lang)
+        else:
+            self._build_tab_ignore_lists(items, afk_cfg, lang)
+
+        if self.from_dashboard:
+            back_btn = ui.Button(
+                label=get_string("utilities.dashboard.btn_back", lang)[:80],
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def _back_cb(interaction: discord.Interaction):
+                try:
+                    from dashboard import updateDashboard
+                except ImportError:
+                    await interaction.response.defer()
+                    return
+                await interaction.response.defer()
+                await updateDashboard(interaction.message, self.server_settings, self.bot)
+
+            back_btn.callback = _back_cb
+            items.append(ui.ActionRow(back_btn))
+
+        accent = discord.Color.blurple() if afk_enabled or rem_cfg["enabled"] else discord.Color.red()
+        tab_idx = self.TABS.index(self.active_tab) + 1
+        footer = get_string("utilities.dashboard.footer", lang, page=tab_idx, total=len(self.TABS))
+        if hasattr(template, "populate_panel"):
+            template.populate_panel(self, items, accent_colour=accent, footer=footer)
+        else:
+            items.append(ui.TextDisplay(content=f"-# {footer}"))
+            self.add_item(ui.Container(*items, accent_colour=accent))
 
 
 class UtilitiesDashButton(ui.Button):
@@ -1267,7 +1472,13 @@ class UtilitiesDashButton(ui.Button):
             return
 
         await interaction.response.defer(ephemeral=True)
-        view = UtilitiesDashboardView(self.bot, self.server_settings, interaction.guild, interaction.user)
+        view = UtilitiesDashboardView(
+            self.bot,
+            self.server_settings,
+            interaction.guild,
+            interaction.user,
+            from_dashboard=True,
+        )
         await view.build()
         await interaction.followup.send(view=view, ephemeral=True)
 
