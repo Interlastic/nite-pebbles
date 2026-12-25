@@ -351,6 +351,34 @@ def _install_discord_stubs() -> None:
 _install_discord_stubs()
 
 import discord  # noqa: E402
+
+if not hasattr(discord, "File"):
+    class _FallbackFile:
+        def __init__(self, fp, filename="file.png"):
+            self.fp = fp
+            self.filename = filename
+    discord.File = _FallbackFile
+
+if not hasattr(discord, "MediaGalleryItem"):
+    class _FallbackMediaGalleryItem:
+        def __init__(self, media=""):
+            self.media = media
+    discord.MediaGalleryItem = _FallbackMediaGalleryItem
+
+if not hasattr(discord.ui, "MediaGallery"):
+    class _FallbackMediaGallery:
+        def __init__(self, *items):
+            self.items = list(items)
+            self.children = list(items)
+    discord.ui.MediaGallery = _FallbackMediaGallery
+
+if not hasattr(discord.ui, "Label"):
+    class _FallbackLabel:
+        def __init__(self, text="", component=None):
+            self.text = text
+            self.component = component
+    discord.ui.Label = _FallbackLabel
+
 import role_panels  # noqa: E402
 
 
@@ -755,7 +783,11 @@ class TestRolePanelsDashboardBuilder(unittest.IsolatedAsyncioTestCase):
             self.channel.send.assert_awaited_once()
             send_kwargs = self.channel.send.call_args.kwargs
             self.assertIn("allowed_mentions", send_kwargs)
-            self.assertEqual(send_kwargs["allowed_mentions"].kwargs.get("roles"), False)
+            am = send_kwargs["allowed_mentions"]
+            if hasattr(am, "kwargs"):
+                self.assertEqual(am.kwargs.get("roles"), False)
+            else:
+                self.assertEqual(am, discord.AllowedMentions.none())
             self.assertIn("file", send_kwargs)
             self.assertEqual(send_kwargs["file"].filename, "color_panel.png")
 
@@ -767,7 +799,11 @@ class TestRolePanelsDashboardBuilder(unittest.IsolatedAsyncioTestCase):
             self.sent_msg.edit.assert_awaited_once()
             edit_kwargs = self.sent_msg.edit.call_args.kwargs
             self.assertIn("allowed_mentions", edit_kwargs)
-            self.assertEqual(edit_kwargs["allowed_mentions"].kwargs.get("roles"), False)
+            eam = edit_kwargs["allowed_mentions"]
+            if hasattr(eam, "kwargs"):
+                self.assertEqual(eam.kwargs.get("roles"), False)
+            else:
+                self.assertEqual(eam, discord.AllowedMentions.none())
             self.assertIn("attachments", edit_kwargs)
             self.assertEqual(edit_kwargs["attachments"][0].filename, "color_panel.png")
 
