@@ -29,8 +29,7 @@ from ui_templates import template
 EMOJI_SUCCESS = "<:ch:1481722599590334565>"
 EMOJI_ERROR = "<:cr:1481722596327297177>"
 EMOJI_WARN = "<:wn:1520360511039082537>"
-EMOJI_STATS = "<:cb:1494012289601503324>"
-EMOJI_CONFIG = "<:cobo:1493663694289371360>"
+EMOJI_GIFT = "<a:gift:1586105140686102661>"
 
 JOIN_BUTTON_PREFIX = "nite_giveaway:join:"
 REROLL_BUTTON_PREFIX = "nite_giveaway:reroll:"
@@ -752,7 +751,7 @@ class GiveawayCardView(ui.LayoutView):
         winners = giveaway.get("winners") or []
 
         title_key = "giveaways.card.ended_title" if ended else "giveaways.card.active_title"
-        icon = EMOJI_SUCCESS if ended else EMOJI_STATS
+        icon = EMOJI_SUCCESS if ended else EMOJI_GIFT
         title = f"## {icon} {get_string(title_key, lang, prize=giveaway['prize'])}"
 
         req_parts: List[str] = []
@@ -1863,7 +1862,7 @@ class GiveawayBuilderView(ui.LayoutView):
             ui.Section(
                 ui.TextDisplay(
                     content=(
-                        f"# {EMOJI_CONFIG} {get_string('giveaways.builder.title', lang)}\n"
+                        f"# {EMOJI_GIFT} {get_string('giveaways.builder.title', lang)}\n"
                         f"-# {get_string('giveaways.builder.summary', lang, prize=prize_disp, duration=dur_disp, winners=winners_disp, channel=ch_disp)}"
                     )
                 ),
@@ -2138,7 +2137,7 @@ class GiveawaysCog(commands.Cog):
                             jump_url=jump_url,
                             jump_label=get_string("giveaways.builder.btn_jump", lang),
                             accent_colour=discord.Color.blurple(),
-                            icon=EMOJI_STATS,
+                            icon=EMOJI_GIFT,
                         )
                     )
                 except (discord.Forbidden, discord.HTTPException):

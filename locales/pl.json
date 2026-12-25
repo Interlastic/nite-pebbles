@@ -660,11 +660,11 @@
   },
   "leveling": {
     "rank": {
-      "title": "<:cb:1494012289601503324> Ranga {user}",
+      "title": "Ranga {user}",
       "body": "**Poziom:** {level}\n**Ranga:** #{rank}\n**Łączne XP:** {total_xp}\n**Postęp:** {current} / {needed} XP\n{progress}\n**Wiadomości:** {messages}"
     },
     "leaderboard": {
-      "title": "<:cb:1494012289601503324> Tablica wyników",
+      "title": "Tablica wyników",
       "empty": "Brak danych XP — zacznij pisząć na czacie!",
       "prev": "Poprzednia",
       "next": "Następna",
@@ -703,7 +703,7 @@
       "invalid_title": "Nieprawidłowe dane"
     },
     "settings": {
-      "title": "<:cb:1494012289601503324> Ustawienia poziomów",
+      "title": "Ustawienia poziomów",
       "enabled_yes": "<:ch:1481722599590334565> Włączony",
       "enabled_no": "<:cr:1481722596327297177> Wyłączony",
       "toggle_enable": "Włącz system poziomów",
@@ -718,22 +718,22 @@
       "page_level_roles": "Role poziomów",
       "page_announcements": "Ogłoszenia",
       "page_formula": "Formuła",
-      "xp_title": "<:cobo:1493663694289371360> Konfiguracja XP",
+      "xp_title": "Konfiguracja XP",
       "xp_desc": "**Min. XP na wiadomość:** {xp_min}\n**Maks. XP na wiadomość:** {xp_max}\n**Czas oczekiwania:** {cooldown} sekund\n**Minimalna długość wiadomości:** {min_length} znaków",
       "xp_edit_btn": "Edytuj ustawienia XP",
-      "channels_title": "<:cb:1494012289601503324> Filtry kanałów",
+      "channels_title": "Filtry kanałów",
       "channels_desc": "**Tryb:** {mode}\n\n**Kanały:**\n{channels}",
       "channel_mode_blacklist": "Czarna lista (XP wszędzie poza wymienionymi)",
       "channel_mode_whitelist": "Biała lista (XP tylko w wymienionych kanałach)",
       "channel_mode_toggle": "Tryb: {mode}",
       "channel_edit_btn": "Edytuj listę kanałów",
       "channel_list_empty": "*Brak — obowiązują wszystkie kanały*",
-      "roles_title": "<:hub:1495443239237324922> Ustawienia ról",
+      "roles_title": "Ustawienia ról",
       "roles_desc": "**Ignorowane role** (brak XP):\n{ignored}\n\n**Mnożniki XP:**\n{multipliers}",
       "roles_edit_ignored": "Edytuj ignorowane role",
       "roles_edit_mult": "Edytuj mnożniki",
       "roles_none": "*Brak*",
-      "level_roles_title": "<:hub:1495443239237324922> Nagrody ról za poziomy",
+      "level_roles_title": "Nagrody ról za poziomy",
       "level_roles_desc": "Role przyznawane automatycznie po osiągnięciu poziomu:\n{roles}",
       "level_roles_edit": "Edytuj role poziomów",
       "level_roles_empty": "*Nic nie skonfigurowano*",
@@ -745,7 +745,7 @@
       "announce_mode_dm": "Wiadomość prywatna",
       "announce_cycle_btn": "Tryb: {mode} (kliknij, aby zmienić)",
       "announce_channel_btn": "Ustaw kanał",
-      "formula_title": "<:cobo:1493663694289371360> Formuła krzywej poziomów",
+      "formula_title": "Formuła krzywej poziomów",
       "formula_desc": "**Aktualna formuła:** `{formula}`\n\nUżyj `level` jako zmiennej. Wynik to XP potrzebne do przejścia na następny poziom.\n\n**Wymagane XP na poziom:**\n{curve}",
       "formula_edit_btn": "Edytuj formułę",
       "formula_reset_btn": "Przywróć domyślne"
