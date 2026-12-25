@@ -1086,10 +1086,17 @@ class UtilitiesDashboardView(ui.LayoutView):
                 lambda inter: self._toggle_afk_bool(inter, "show_duration"),
             )
         )
+        def _fmt_sec(val: int) -> str:
+            return f"{val}s" if int(val) > 0 else get_string("utilities.dashboard.off_value", lang)
+
         items.append(
             self._make_toggle_section(
                 get_string("utilities.dashboard.auto_clear_label", lang),
-                get_string("utilities.dashboard.auto_clear_desc", lang, grace=afk_cfg["auto_clear_grace_seconds"]),
+                get_string(
+                    "utilities.dashboard.auto_clear_desc",
+                    lang,
+                    grace=_fmt_sec(afk_cfg["auto_clear_grace_seconds"]),
+                ),
                 afk_cfg["auto_clear"],
                 lang,
                 lambda inter: self._toggle_afk_bool(inter, "auto_clear"),
@@ -1121,10 +1128,10 @@ class UtilitiesDashboardView(ui.LayoutView):
         timers_desc = get_string(
             "utilities.dashboard.timers_limits_desc",
             lang,
-            grace=afk_cfg["auto_clear_grace_seconds"],
-            cooldown=afk_cfg["mention_cooldown_seconds"],
-            mention_del=afk_cfg["mention_delete_after_seconds"],
-            return_del=afk_cfg["welcome_back_delete_after_seconds"],
+            grace=_fmt_sec(afk_cfg["auto_clear_grace_seconds"]),
+            cooldown=_fmt_sec(afk_cfg["mention_cooldown_seconds"]),
+            mention_del=_fmt_sec(afk_cfg["mention_delete_after_seconds"]),
+            return_del=_fmt_sec(afk_cfg["welcome_back_delete_after_seconds"]),
             max_reason=afk_cfg["max_reason_length"],
         )
         items.append(
@@ -1281,7 +1288,12 @@ class UtilitiesDashboardView(ui.LayoutView):
 
         # Default Delivery native select
         items.append(
-            ui.TextDisplay(content=f"**{get_string('utilities.dashboard.default_delivery_label', lang)}**")
+            ui.TextDisplay(
+                content=(
+                    f"**{get_string('utilities.dashboard.default_delivery_label', lang)}**\n"
+                    f"-# {get_string('utilities.dashboard.default_delivery_desc', lang)}"
+                )
+            )
         )
         deliv_select = ui.Select(
             placeholder=get_string("utilities.dashboard.default_delivery_placeholder", lang)[:100],
@@ -1309,7 +1321,12 @@ class UtilitiesDashboardView(ui.LayoutView):
 
     def _build_tab_ignore_lists(self, items: List[Any], afk_cfg: Dict[str, Any], lang: str) -> None:
         items.append(
-            ui.TextDisplay(content=f"**{get_string('utilities.dashboard.ignored_channels_label', lang)}**")
+            ui.TextDisplay(
+                content=(
+                    f"**{get_string('utilities.dashboard.ignored_channels_label', lang)}**\n"
+                    f"-# {get_string('utilities.dashboard.ignored_channels_desc', lang)}"
+                )
+            )
         )
         if hasattr(ui, "ChannelSelect"):
             ch_select = ui.ChannelSelect(
@@ -1335,7 +1352,12 @@ class UtilitiesDashboardView(ui.LayoutView):
             items.append(ui.ActionRow(ch_select))
 
         items.append(
-            ui.TextDisplay(content=f"**{get_string('utilities.dashboard.ignored_roles_label', lang)}**")
+            ui.TextDisplay(
+                content=(
+                    f"**{get_string('utilities.dashboard.ignored_roles_label', lang)}**\n"
+                    f"-# {get_string('utilities.dashboard.ignored_roles_desc', lang)}"
+                )
+            )
         )
         role_select = ui.RoleSelect(
             placeholder=get_string("utilities.dashboard.select_ignored_roles", lang)[:100],

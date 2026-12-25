@@ -50,7 +50,6 @@ DEFAULT_STARBOARD_CONFIG: Dict[str, Any] = {
     "card_accent_color": "#F1C40F",
     "jump_button_label": "",
     "custom_header_template": "",
-    "pebbles_reward_author": 0,
 }
 
 
@@ -138,13 +137,6 @@ def normalize_starboard_config(raw: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     header_tpl = raw.get("custom_header_template")
     if isinstance(header_tpl, str):
         cfg["custom_header_template"] = header_tpl.strip()[:200]
-
-    try:
-        cfg["pebbles_reward_author"] = max(
-            0, min(10000, int(raw.get("pebbles_reward_author", cfg["pebbles_reward_author"])))
-        )
-    except (TypeError, ValueError):
-        pass
 
     return cfg
 
@@ -730,41 +722,6 @@ class StarboardConfigModal(ui.Modal):
         await interaction.response.edit_message(view=self.dashboard_view)
 
 
-class StarboardPebblesModal(ui.Modal):
-    """Modal for editing author pebbles reward."""
-
-    def __init__(self, dashboard_view: "StarboardDashboardView", cfg: Dict[str, Any], lang: str):
-        super().__init__(title=get_string("starboard.dashboard.modal_pebbles_title", lang)[:45])
-        self.dashboard_view = dashboard_view
-        self.lang = lang
-
-        self.pebbles_input = ui.TextInput(
-            label=get_string("starboard.dashboard.modal_pebbles_label", lang)[:45],
-            default=str(cfg["pebbles_reward_author"]),
-            max_length=6,
-            required=True,
-        )
-        self.add_item(self.pebbles_input)
-
-    async def on_submit(self, interaction: discord.Interaction) -> None:
-        raw_pebbles = (self.pebbles_input.value or "0").strip()
-        if not raw_pebbles.isdigit() or not (0 <= int(raw_pebbles) <= 10000):
-            await interaction.response.send_message(
-                view=template.error(
-                    get_string("starboard.errors.invalid_pebbles_title", self.lang),
-                    get_string("starboard.errors.invalid_pebbles_desc", self.lang),
-                ),
-                ephemeral=True,
-            )
-            return
-
-        cfg = await get_starboard_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id)
-        cfg["pebbles_reward_author"] = int(raw_pebbles)
-        await save_starboard_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id, cfg)
-        await self.dashboard_view.build()
-        await interaction.response.edit_message(view=self.dashboard_view)
-
-
 class StarboardFiltersModal(ui.Modal):
     """Modal for editing starboard min account age filter."""
 
@@ -1133,23 +1090,6 @@ class StarboardDashboardView(ui.LayoutView):
             )
         )
 
-        # 5. Author Pebbles Reward
-        async def _pebbles_cb(interaction: discord.Interaction):
-            cur = await get_starboard_config(self.server_settings, self.guild.id)
-            await interaction.response.send_modal(StarboardPebblesModal(self, cur, lang))
-
-        items.append(
-            ui.Section(
-                ui.TextDisplay(
-                    content=(
-                        f"**{get_string('starboard.dashboard.pebbles_label', lang)}**\n"
-                        f"-# {get_string('starboard.dashboard.pebbles_desc', lang, amount=cfg['pebbles_reward_author'])}"
-                    )
-                ),
-                accessory=self._edit_button(lang, _pebbles_cb),
-            )
-        )
-
     def _build_tab_filters(self, items: List[Any], cfg: Dict[str, Any], lang: str) -> None:
         # 1. Allow Bots
         async def _bots_cb(interaction: discord.Interaction):
@@ -1216,12 +1156,17 @@ class StarboardDashboardView(ui.LayoutView):
             cur = await get_starboard_config(self.server_settings, self.guild.id)
             await interaction.response.send_modal(StarboardFiltersModal(self, cur, lang))
 
+        min_age_val = (
+            get_string("starboard.dashboard.days_value", lang, days=cfg["min_account_age_days"])
+            if cfg["min_account_age_days"] > 0
+            else get_string("starboard.dashboard.off_value", lang)
+        )
         items.append(
             ui.Section(
                 ui.TextDisplay(
                     content=(
                         f"**{get_string('starboard.dashboard.min_age_label', lang)}**\n"
-                        f"-# {get_string('starboard.dashboard.min_age_desc', lang, days=cfg['min_account_age_days'])}"
+                        f"-# {get_string('starboard.dashboard.min_age_desc', lang, value=min_age_val)}"
                     )
                 ),
                 accessory=self._edit_button(lang, _age_cb),
@@ -1593,31 +1538,6 @@ def register_starboard_settings() -> None:
         category="starboard",
         source="starboard",
     )
-    register_setting(
-        key="starboard.pebbles_reward_author",
-        description="Pebbles awarded to the message author when their message first reaches the starboard (0-10000).",
-        value_type="int",
-        default=0,
-        min_value=0,
-        max_value=10000,
-        getter=_make_getter("pebbles_reward_author"),
-        setter=_make_setter("pebbles_reward_author"),
-        category="starboard",
-        source="starboard",
-    )
-
-
-async def _award_starboard_pebbles(guild_id: int, user_id: int, amount: int) -> None:
-    """Best-effort Pebbles reward when a message is newly starred."""
-    if int(amount or 0) <= 0:
-        return
-    try:
-        import pebbles_economy
-        add_fn = getattr(pebbles_economy, "add_pebbles", None)
-        if callable(add_fn):
-            await add_fn(int(user_id), int(amount), guild_id=int(guild_id))
-    except (ImportError, AttributeError, TypeError, ValueError):
-        return
 
 
 # ---------------------------------------------------------------------------
@@ -1795,9 +1715,6 @@ class StarboardCog(commands.Cog):
             message.author.id,
             star_count,
         )
-
-        if not existing and not message.author.bot and cfg["pebbles_reward_author"] > 0:
-            await _award_starboard_pebbles(guild.id, message.author.id, cfg["pebbles_reward_author"])
 
     @commands.Cog.listener()
     async def on_raw_reaction_add(self, payload: discord.RawReactionActionEvent) -> None:

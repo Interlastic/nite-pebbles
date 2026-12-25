@@ -592,7 +592,10 @@ class TestStarboardPolish(unittest.TestCase):
         self.assertFalse(cfg["show_channel_link"])
         self.assertEqual(cfg["card_accent_color"], "#FF00AA")
         self.assertEqual(cfg["jump_button_label"], "Go There")
-        self.assertEqual(cfg["pebbles_reward_author"], 10000)
+        self.assertNotIn("pebbles_reward_author", starboard.DEFAULT_STARBOARD_CONFIG)
+        self.assertNotIn("pebbles_reward_author", cfg)
+        self.assertFalse(hasattr(starboard, "_award_starboard_pebbles"))
+        self.assertFalse(hasattr(starboard, "StarboardPebblesModal"))
 
         # Invalid hex falls back to #F1C40F
         bad_cfg = starboard.normalize_starboard_config({"card_accent_color": "not-a-color"})
