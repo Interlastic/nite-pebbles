@@ -2673,7 +2673,8 @@
       "created": "Rollen-Panel `{panel_id}` (**{title}**) erstellt.",
       "role_added": "{role} zu Rollen-Panel `{panel_id}` hinzugefügt.",
       "role_removed": "{role} aus Rollen-Panel `{panel_id}` entfernt.",
-      "deleted": "Rollen-Panel `{panel_id}` gelöscht."
+      "deleted": "Rollen-Panel `{panel_id}` gelöscht.",
+      "edited": "Rollen-Panel `{panel_id}` bearbeitet."
     },
     "errors": {
       "title": "Rollen-Panel-Fehler",
@@ -2692,7 +2693,15 @@
       "not_yours_title": "Nicht dein Menü",
       "not_yours_desc": "Nur der Administrator, der dieses Menü geöffnet hat, kann es bedienen.",
       "missing_perms_title": "Fehlende Berechtigungen",
-      "missing_perms_desc": "Du benötigst sowohl **Server verwalten** als auch **Rollen verwalten**."
+      "missing_perms_desc": "Du benötigst sowohl **Server verwalten** als auch **Rollen verwalten**.",
+      "required_role": "Du benötigst die Rolle {role}, um dieses Panel zu nutzen.",
+      "blocked_role": "Mitglieder mit der Rolle {role} können dieses Panel nicht nutzen.",
+      "unique_locked": "Dieses Panel ist im **Unique**-Modus — du kannst zu einer anderen Rolle wechseln, aber deine aktuelle Rolle nicht abwählen.",
+      "invalid_color": "Die Akzentfarbe muss ein gültiger 6-stelliger Hex-Code wie `#5865F2` sein."
+    },
+    "edit": {
+      "title": "Rollen-Panel aktualisiert",
+      "desc": "Das Rollen-Panel `{panel_id}` wurde aktualisiert. Nutze `/rolepanel post`, um die Nachricht zu erneuern."
     }
   },
   "autorole": {
@@ -2712,12 +2721,31 @@
       "btn_enable": "Auto-Rollen aktivieren",
       "btn_disable": "Auto-Rollen deaktivieren",
       "btn_toggle_bots": "Bots ignorieren umschalten",
-      "btn_back": "Zurück"
+      "btn_back": "Zurück",
+      "tab_autorole": "Auto-Rolle",
+      "tab_dm_timing": "DM & Verzögerung",
+      "tab_panels": "Panels",
+      "require_verified_line": "**Verifizierung beachten:** `{value}`",
+      "summary_dm_timing": "**Verzögerung:** `{delay}s`\n**DM bei Vergabe:** `{dm_on_grant}`\n**DM-Nachricht:** `{dm_message}`",
+      "default_dm": "Standard",
+      "btn_toggle_verified": "Verifizierung umschalten",
+      "btn_toggle_dm": "DM umschalten",
+      "btn_edit_dm_timing": "Verzögerung & DM bearbeiten",
+      "modal_title": "Auto-Rolle Verzögerung & DM",
+      "modal_delay_label": "Verzögerung in Sekunden (0-3600)",
+      "modal_dm_label": "DM-Nachricht ({user}, {server}, {roles})"
     },
     "logs": {
       "roles_updated": "Beitritts-Auto-Rollen aktualisiert: {roles}",
       "toggled_on": "Beitritts-Auto-Rollen aktiviert.",
       "toggled_off": "Beitritts-Auto-Rollen deaktiviert."
+    },
+    "dm": {
+      "title": "Willkommen auf {server}",
+      "default_body": "Dir wurden auf **{server}** automatisch folgende Rolle(n) zugewiesen: {roles}"
+    },
+    "errors": {
+      "invalid_delay": "Die Verzögerung muss eine ganze Zahl zwischen `0` und `3600` Sekunden sein."
     }
   },
   "starboard": {
@@ -2727,7 +2755,8 @@
       "attachment_only": "*({count} Anhang/Anhänge)*",
       "empty_content": "*(Kein Textinhalt)*",
       "image_link": "[Anhang ansehen]({url})",
-      "jump_button": "Zur Nachricht springen"
+      "jump_button": "Zur Nachricht springen",
+      "header_no_channel": "{count} Sterne"
     },
     "dashboard": {
       "launcher_label": "Starboard",
@@ -2746,7 +2775,29 @@
       "btn_back": "Zurück",
       "modal_title": "Starboard-Regeln bearbeiten",
       "modal_threshold_label": "Sterne-Schwellenwert (1-50)",
-      "modal_emoji_label": "Reaktions-Emoji"
+      "modal_emoji_label": "Reaktions-Emoji",
+      "default_value": "Standard",
+      "tab_general": "Allgemein",
+      "tab_filters": "Filter",
+      "tab_appearance": "Design",
+      "summary_general": "**Status:** {status}\n**Kanal:** {channel}\n**Auslöser-Emoji:** `{emoji}`\n**Schwellenwert:** `{threshold}`\n**Selbst-Sterne erlauben:** `{self_star}`\n**Unter Schwellenwert entfernen:** `{remove_below}`\n**Pebbles-Belohnung (Autor):** `{pebbles_reward}`",
+      "summary_filters": "**Bot-Nachrichten erlauben:** `{allow_bots}`\n**NSFW-Kanäle erlauben:** `{allow_nsfw}`\n**Threads erlauben:** `{allow_threads}`\n**Min. Kontoalter (Tage):** `{min_age}`\n**Ignorierte Kanäle:** {ignored_channels}\n**Ignorierte Rollen:** {ignored_roles}",
+      "summary_appearance": "**Karten-Akzentfarbe:** `{accent_color}`\n**Autor-Avatar anzeigen:** `{show_avatar}`\n**Kanallink anzeigen:** `{show_channel}`\n**Sprung-Button-Text:** `{jump_label}`\n**Eigene Kopfzeilen-Vorlage:** `{header_template}`",
+      "btn_toggle_remove_below": "Unter Schwelle entfernen",
+      "btn_toggle_bots": "Bots erlauben",
+      "btn_toggle_nsfw": "NSFW erlauben",
+      "btn_toggle_threads": "Threads erlauben",
+      "btn_edit_min_age": "Min. Kontoalter bearbeiten",
+      "btn_toggle_avatar": "Avatar anzeigen",
+      "btn_toggle_channel_link": "Kanallink anzeigen",
+      "btn_edit_appearance": "Design bearbeiten",
+      "modal_pebbles_label": "Pebbles-Belohnung für Autor (0-10000)",
+      "modal_filters_title": "Starboard-Filter bearbeiten",
+      "modal_min_age_label": "Mindest-Kontoalter in Tagen (0-3650)",
+      "modal_appearance_title": "Starboard-Design bearbeiten",
+      "modal_color_label": "Karten-Akzentfarbe (#RRGGBB)",
+      "modal_header_label": "Kopfzeilen-Vorlage ({count}, {emoji}, {channel}, {author})",
+      "modal_jump_label": "Sprung-Button-Text (leer für Standard)"
     },
     "setup": {
       "title": "Starboard eingerichtet",
@@ -2772,7 +2823,13 @@
       "no_permission_title": "Fehlende Berechtigungen",
       "no_permission_desc": "Du benötigst die Berechtigung **Server verwalten**, um das Starboard zu konfigurieren.",
       "invalid_threshold_title": "Ungültiger Schwellenwert",
-      "invalid_threshold_desc": "Der Schwellenwert muss eine ganze Zahl zwischen `1` und `50` sein."
+      "invalid_threshold_desc": "Der Schwellenwert muss eine ganze Zahl zwischen `1` und `50` sein.",
+      "invalid_pebbles_title": "Ungültige Pebbles-Belohnung",
+      "invalid_pebbles_desc": "Die Pebbles-Belohnung muss eine ganze Zahl zwischen `0` und `10000` sein.",
+      "invalid_min_age_title": "Ungültiges Kontoalter",
+      "invalid_min_age_desc": "Das Mindest-Kontoalter muss eine ganze Zahl zwischen `0` und `3650` Tagen sein.",
+      "invalid_color_title": "Ungültige Akzentfarbe",
+      "invalid_color_desc": "Die Akzentfarbe muss ein gültiger 6-stelliger Hex-Code wie `#F1C40F` sein."
     }
   },
   "giveaways": {
@@ -2837,7 +2894,65 @@
       "not_ended_desc": "Ein Gewinnspiel kann erst nach dem Ende neu ausgelost werden.",
       "ineligible_title": "Teilnahme nicht möglich",
       "missing_role_desc": "Du benötigst die Rolle {role}, um teilzunehmen.",
-      "min_level_desc": "Du benötigst mindestens Server-Level `{level}` (dein Level: `{current}`)."
+      "min_level_desc": "Du benötigst mindestens Server-Level `{level}` (dein Level: `{current}`).",
+      "not_your_menu_title": "Menü gesperrt",
+      "not_your_menu_desc": "Nur die Person, die dieses Menü geöffnet hat, kann es bedienen.",
+      "no_permission_title": "Fehlende Berechtigungen",
+      "no_permission_desc": "Du benötigst die Berechtigung **Server verwalten**, um Gewinnspiele zu konfigurieren.",
+      "disabled_title": "Gewinnspiele deaktiviert",
+      "disabled_desc": "Gewinnspiele sind auf diesem Server derzeit deaktiviert.",
+      "host_cannot_enter_desc": "Der Host eines Gewinnspiels darf nicht selbst teilnehmen.",
+      "blocked_role_desc": "Eine deiner Rollen ist von Gewinnspielen auf diesem Server ausgeschlossen.",
+      "account_age_desc": "Dein Discord-Konto muss mindestens `{days}` Tage alt sein, um teilzunehmen.",
+      "invalid_winners_title": "Ungültige Gewinnerzahl",
+      "invalid_winners_desc": "Die Standard-Gewinnerzahl muss eine ganze Zahl zwischen `1` und `20` sein.",
+      "invalid_min_age_title": "Ungültiges Kontoalter",
+      "invalid_min_age_desc": "Das Mindest-Kontoalter muss eine ganze Zahl zwischen `0` und `3650` Tagen sein.",
+      "invalid_color_title": "Ungültige Akzentfarbe",
+      "invalid_color_desc": "Die Akzentfarbe muss ein gültiger 6-stelliger Hex-Code wie `#5865F2` sein."
+    },
+    "dashboard": {
+      "launcher_label": "Gewinnspiele",
+      "title": "Gewinnspiel-Einstellungen",
+      "enabled": "Aktiviert",
+      "disabled": "Deaktiviert",
+      "not_set": "Nicht festgelegt",
+      "yes": "Ja",
+      "no": "Nein",
+      "none": "Keine",
+      "default_value": "Standard",
+      "tab_general": "Allgemein",
+      "tab_eligibility": "Teilnahme & Bonus",
+      "tab_style": "Nachrichten & Design",
+      "summary_general": "**Status:** {status}\n**Standard-Kanal:** {channel}\n**Standard-Gewinner:** `{winners}`\n**Manager-Rollen:** {managers}\n**DM an Gewinner:** `{dm_winners}`\n**DM an Host bei Ende:** `{dm_host}`\n**Gewinner pingen:** `{ping_winners}`",
+      "summary_eligibility": "**Host-Teilnahme erlauben:** `{allow_host}`\n**Min. Kontoalter (Tage):** `{min_age}`\n**Gesperrte Rollen:** {blocked_roles}\n**Bonus-Rollen-Lose:** {bonus_roles}",
+      "summary_style": "**Akzentfarbe:** `{accent_color}`\n**Button-Text:** `{button_label}`\n**Gewinner-Vorlage:** `{winner_tpl}`\n**Kein-Gewinner-Vorlage:** `{no_winner_tpl}`",
+      "btn_enable": "Aktivieren",
+      "btn_disable": "Deaktivieren",
+      "btn_toggle_dm_winners": "Gewinner-DM umschalten",
+      "btn_toggle_dm_host": "Host-DM umschalten",
+      "btn_edit_general": "Standard-Gewinner bearbeiten",
+      "btn_toggle_host_entry": "Host-Teilnahme umschalten",
+      "btn_edit_eligibility": "Alter & Bonus bearbeiten",
+      "btn_toggle_ping": "Gewinner-Ping umschalten",
+      "btn_edit_style": "Design & Vorlagen bearbeiten",
+      "btn_back": "Zurück",
+      "modal_general_title": "Gewinnspiel-Standards bearbeiten",
+      "modal_default_winners_label": "Standard-Gewinner (1-20)",
+      "modal_eligibility_title": "Teilnahme & Bonus-Lose bearbeiten",
+      "modal_min_age_label": "Min. Kontoalter in Tagen (0-3650)",
+      "modal_bonus_label": "Bonus-Lose (role_id:extra, kommagetrennt)",
+      "modal_style_title": "Gewinnspiel-Design & Vorlagen",
+      "modal_color_label": "Karten-Akzentfarbe (#RRGGBB)",
+      "modal_button_label": "Eigener Teilnahme-Button (leer = Standard)",
+      "modal_winner_tpl_label": "Gewinner-Nachricht ({prize}, {winners}, {host})",
+      "modal_no_winner_tpl_label": "Kein-Gewinner-Nachricht ({prize}, {host})"
+    },
+    "dm": {
+      "winner_title": "Du hast ein Gewinnspiel gewonnen!",
+      "winner_desc": "Herzlichen Glückwunsch! Du hast **{prize}** auf **{server}** gewonnen (Gewinnspiel `{giveaway_id}`).",
+      "host_title": "Gewinnspiel beendet",
+      "host_desc": "Dein Gewinnspiel für **{prize}** auf **{server}** (`{giveaway_id}`) ist beendet.\n**Teilnehmer:** `{entrants}`\n**Gewinner:** {winners}"
     }
   },
   "utilities": {
