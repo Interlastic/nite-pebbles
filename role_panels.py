@@ -14,6 +14,9 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import html
+import io
+import os
 import re
 import uuid
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -36,6 +39,18 @@ MAX_ROLES_PER_PANEL = 25
 MAX_AUTOROLES = 10
 VALID_PANEL_MODES = ("multi", "single", "unique")
 HEX_COLOR_RE = re.compile(r"^#?([0-9a-fA-F]{6})$")
+
+ACCENT_COLOR_PRESETS: List[Tuple[str, str]] = [
+    ("Blurple", "#5865F2"),
+    ("Gold", "#F1C40F"),
+    ("Emerald", "#2ECC71"),
+    ("Coral Red", "#E74C3C"),
+    ("Royal Purple", "#9B59B6"),
+    ("Sky Blue", "#3498DB"),
+    ("Rose Pink", "#E91E63"),
+    ("Sunset Orange", "#E67E22"),
+    ("Slate Gray", "#95A5A6"),
+]
 
 DEFAULT_AUTOROLE_CONFIG: Dict[str, Any] = {
     "enabled": False,
@@ -124,6 +139,7 @@ def normalize_panel_config(raw: Dict[str, Any]) -> Dict[str, Any]:
 
     panel["ephemeral_feedback"] = bool(panel.get("ephemeral_feedback", True))
     panel["footer_text"] = str(panel.get("footer_text") or "").strip()[:200]
+    panel["color_panel"] = bool(panel.get("color_panel", False))
     return panel
 
 
@@ -282,11 +298,279 @@ async def _emit_mod_log(
 
 
 # ---------------------------------------------------------------------------
+# High-Quality Transparent HTML Color Swatch Panel Renderer
+# ---------------------------------------------------------------------------
+
+def render_color_panel_html(panel_title: str, role_rows: List[Dict[str, str]]) -> str:
+    """Render a transparent, high-craft HTML/CSS color swatch card for a role panel."""
+    count = len(role_rows)
+    if count <= 4:
+        cols = 1
+        board_width = 520
+    elif count <= 12:
+        cols = 2
+        board_width = 720
+    else:
+        cols = 3
+        board_width = 920
+
+    cards_html: List[str] = []
+    for row in role_rows:
+        raw_name = str(row.get("name") or "Role").strip()[:64]
+        raw_desc = str(row.get("description") or "").strip()[:140]
+        raw_hex = str(row.get("hex") or "").strip().upper()
+        is_default = (not raw_hex) or (raw_hex in ("#000000", "000000")) or bool(row.get("is_default"))
+
+        if is_default or not HEX_COLOR_RE.match(raw_hex):
+            swatch_hex = "#99AAB5"
+            badge_text = "Default"
+        else:
+            swatch_hex = normalize_hex_color(raw_hex, default="#99AAB5")
+            badge_text = swatch_hex
+
+        safe_name = html.escape(raw_name)
+        safe_badge = html.escape(badge_text)
+        desc_block = (
+            f'<div class="role-desc">{html.escape(raw_desc)}</div>'
+            if raw_desc
+            else ""
+        )
+
+        cards_html.append(
+            f"""
+            <div class="swatch-card" style="--accent: {swatch_hex};">
+                <div class="accent-bar"></div>
+                <div class="ambient-glow"></div>
+                <div class="swatch-box"></div>
+                <div class="role-meta">
+                    <div class="role-header">
+                        <span class="role-name">{safe_name}</span>
+                        <span class="hex-pill">{safe_badge}</span>
+                    </div>
+                    {desc_block}
+                </div>
+            </div>
+            """
+        )
+
+    safe_title = html.escape(str(panel_title or "").strip()[:80])
+    title_block = (
+        f'<div class="board-title">{safe_title}</div>'
+        if safe_title
+        else ""
+    )
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * {{
+    box-sizing: border-box;
+  }}
+  html, body {{
+    background: transparent;
+    margin: 0;
+    padding: 0;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }}
+  .swatch-board {{
+    width: {board_width}px;
+    padding: 20px;
+    background: transparent;
+  }}
+  .board-title {{
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(242, 243, 245, 0.72);
+    margin: 0 0 12px 4px;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  }}
+  .swatch-grid {{
+    display: grid;
+    grid-template-columns: repeat({cols}, minmax(0, 1fr));
+    gap: 12px;
+  }}
+  .swatch-card {{
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: rgba(20, 22, 29, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 16px;
+    padding: 14px 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+  }}
+  .accent-bar {{
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: var(--accent);
+    opacity: 0.92;
+  }}
+  .ambient-glow {{
+    position: absolute;
+    left: -18px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 28%, transparent) 0%, transparent 70%);
+    pointer-events: none;
+  }}
+  .swatch-box {{
+    position: relative;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--accent);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.35),
+      0 4px 14px color-mix(in srgb, var(--accent) 34%, transparent);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }}
+  .role-meta {{
+    position: relative;
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }}
+  .role-header {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }}
+  .role-name {{
+    font-size: 17px;
+    font-weight: 700;
+    color: #F2F3F5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }}
+  .hex-pill {{
+    flex-shrink: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(242, 243, 245, 0.85);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    padding: 2px 8px;
+  }}
+  .role-desc {{
+    font-size: 13px;
+    line-height: 1.35;
+    color: #B5BAC1;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }}
+</style>
+</head>
+<body>
+  <div class="swatch-board">
+    {title_block}
+    <div class="swatch-grid">
+      {"".join(cards_html)}
+    </div>
+  </div>
+</body>
+</html>"""
+
+
+async def generate_color_panel_image(
+    guild: Optional[discord.Guild],
+    panel: Dict[str, Any],
+) -> Optional[bytes]:
+    """One-time render a transparent PNG color swatch card for a role panel."""
+    norm = normalize_panel_config(panel)
+    roles_entries: List[Dict[str, Any]] = list(norm.get("roles") or [])
+    if not roles_entries:
+        return None
+
+    role_rows: List[Dict[str, str]] = []
+    for entry in roles_entries[:20]:
+        rid = int(entry["role_id"])
+        role_obj = guild.get_role(rid) if guild is not None else None
+        name = str(entry.get("label") or (role_obj.name if role_obj is not None else f"Role {rid}")).strip()
+        color_val = 0
+        if role_obj is not None:
+            role_color = getattr(role_obj, "color", None) or getattr(role_obj, "colour", None)
+            color_val = int(getattr(role_color, "value", 0) or 0)
+        hex_code = f"#{color_val:06X}" if color_val > 0 else "#000000"
+        role_rows.append(
+            {
+                "name": name,
+                "hex": hex_code,
+                "description": str(entry.get("description") or "").strip(),
+            }
+        )
+
+    title = str(norm.get("title") or "").strip()
+    html_doc = render_color_panel_html(title, role_rows)
+    count = len(role_rows)
+    width = 520 if count <= 4 else (720 if count <= 12 else 920)
+
+    if os.getenv("HTML_PNG_ENDPOINT"):
+        try:
+            from core.image_render import html_to_png as remote_html_to_png
+
+            png = await remote_html_to_png(
+                html_doc,
+                width=width,
+                height=600,
+                selector=".swatch-board",
+                wait_for="load",
+                scale=2.0,
+            )
+            if png:
+                return png
+        except Exception as exc:
+            print(f"[RolePanels] Remote HTML_PNG_ENDPOINT render failed, falling back to local renderer: {exc}")
+
+    try:
+        from image_renderer import html_to_png as local_html_to_png
+
+        png = await local_html_to_png(
+            html_doc,
+            width=width,
+            height=600,
+            selector=".swatch-board",
+            wait_for="load",
+            scale=2.0,
+        )
+        return png or None
+    except Exception as exc:
+        print(f"[RolePanels] Local color swatch image render failed: {exc}")
+        return None
+
+
+# ---------------------------------------------------------------------------
 # Components V2 Role Panel Builder
 # ---------------------------------------------------------------------------
 
 def build_role_panel_view(
-    panel: Dict[str, Any], guild: Optional[discord.Guild], lang: str
+    panel: Dict[str, Any],
+    guild: Optional[discord.Guild],
+    lang: str,
+    *,
+    has_color_image: bool = False,
 ) -> ui.LayoutView:
     """Build a persistent Components V2 LayoutView for a role panel."""
     norm = normalize_panel_config(panel)
@@ -301,13 +585,32 @@ def build_role_panel_view(
         children.append(ui.TextDisplay(content=description))
     children.append(ui.Separator(visible=True))
 
+    if has_color_image and hasattr(ui, "MediaGallery") and hasattr(discord, "MediaGalleryItem"):
+        children.append(
+            ui.MediaGallery(discord.MediaGalleryItem(media="attachment://color_panel.png"))
+        )
+
     if roles_entries:
-        role_lines: List[str] = []
-        for entry in roles_entries:
-            rid = int(entry["role_id"])
-            label = str(entry.get("label") or "")
-            role_lines.append(f"- <@&{rid}>" + (f" — {label}" if label else ""))
-        children.append(ui.TextDisplay(content="\n".join(role_lines)))
+        if has_color_image:
+            # Avoid duplicating raw role lists when the color swatch card is attached;
+            # only show concise descriptions if any role defines one.
+            desc_lines = [
+                f"• <@&{int(entry['role_id'])}> — {str(entry.get('description') or '').strip()}"
+                for entry in roles_entries
+                if str(entry.get("description") or "").strip()
+            ]
+            if desc_lines:
+                children.append(ui.TextDisplay(content="\n".join(desc_lines)))
+        else:
+            role_lines: List[str] = []
+            for entry in roles_entries:
+                rid = int(entry["role_id"])
+                role_desc = str(entry.get("description") or "").strip()
+                if role_desc:
+                    role_lines.append(f"• <@&{rid}> — {role_desc}")
+                else:
+                    role_lines.append(f"• <@&{rid}>")
+            children.append(ui.TextDisplay(content="\n".join(role_lines)))
     else:
         children.append(
             ui.TextDisplay(content=get_string("role_panels.panel.no_roles_hint", lang))
@@ -376,12 +679,15 @@ class AutoRoleDelayModal(ui.Modal):
     """Modal for editing auto-role join delay in seconds."""
 
     def __init__(self, dashboard_view: "RolesDashboardView", cfg: Dict[str, Any], lang: str):
-        super().__init__(title=get_string("autorole.dashboard.modal_delay_title", lang)[:45])
+        super().__init__(title=get_string("autorole.dashboard.modal_delay_title", lang)[:32])
         self.dashboard_view = dashboard_view
         self.lang = lang
 
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("autorole.dashboard.modal_delay_hint", lang)))
+
         self.delay_input = ui.TextInput(
-            label=get_string("autorole.dashboard.modal_delay_label", lang)[:45],
+            label=get_string("autorole.dashboard.modal_delay_label", lang)[:32],
             default=str(cfg["delay_seconds"]),
             max_length=4,
             required=True,
@@ -397,6 +703,7 @@ class AutoRoleDelayModal(ui.Modal):
                     message=get_string("autorole.errors.invalid_delay", self.lang),
                 ),
                 ephemeral=True,
+                allowed_mentions=discord.AllowedMentions.none(),
             )
             return
 
@@ -406,19 +713,22 @@ class AutoRoleDelayModal(ui.Modal):
         cur_settings["autorole"] = cur_cfg
         await self.dashboard_view.server_settings.update_settings(self.dashboard_view.guild.id, cur_settings)
         await self.dashboard_view.build()
-        await interaction.response.edit_message(view=self.dashboard_view)
+        await interaction.response.edit_message(view=self.dashboard_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 class AutoRoleDMModal(ui.Modal):
     """Modal for editing auto-role custom DM message."""
 
     def __init__(self, dashboard_view: "RolesDashboardView", cfg: Dict[str, Any], lang: str):
-        super().__init__(title=get_string("autorole.dashboard.modal_dm_title", lang)[:45])
+        super().__init__(title=get_string("autorole.dashboard.modal_dm_title", lang)[:32])
         self.dashboard_view = dashboard_view
         self.lang = lang
 
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("autorole.dashboard.modal_dm_hint", lang)))
+
         self.dm_input = ui.TextInput(
-            label=get_string("autorole.dashboard.modal_dm_label", lang)[:45],
+            label=get_string("autorole.dashboard.modal_dm_label", lang)[:32],
             default=str(cfg["dm_message"]),
             placeholder="Welcome {user} to {server}! You received: {roles}",
             style=discord.TextStyle.paragraph,
@@ -434,7 +744,7 @@ class AutoRoleDMModal(ui.Modal):
         cur_settings["autorole"] = cur_cfg
         await self.dashboard_view.server_settings.update_settings(self.dashboard_view.guild.id, cur_settings)
         await self.dashboard_view.build()
-        await interaction.response.edit_message(view=self.dashboard_view)
+        await interaction.response.edit_message(view=self.dashboard_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 def format_panel_choice_label(panel: Dict[str, Any], lang: str = "en") -> str:
@@ -458,25 +768,28 @@ class RolePanelCreateModal(ui.Modal):
     """Modal for creating a new role panel directly from the dashboard."""
 
     def __init__(self, dashboard_view: "RolesDashboardView", lang: str):
-        super().__init__(title=get_string("role_panels.dashboard.modal_create_title", lang)[:45])
+        super().__init__(title=get_string("role_panels.dashboard.modal_create_title", lang)[:32])
         self.dashboard_view = dashboard_view
         self.lang = lang
 
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("role_panels.dashboard.modal_create_hint", lang)))
+
         self.title_input = ui.TextInput(
-            label=get_string("role_panels.dashboard.modal_title_label", lang)[:45],
+            label=get_string("role_panels.dashboard.modal_title_label", lang)[:32],
             placeholder=get_string("role_panels.dashboard.modal_title_placeholder", lang)[:100],
             max_length=100,
             required=True,
         )
         self.desc_input = ui.TextInput(
-            label=get_string("role_panels.dashboard.modal_desc_label", lang)[:45],
+            label=get_string("role_panels.dashboard.modal_desc_label", lang)[:32],
             placeholder=get_string("role_panels.dashboard.modal_desc_placeholder", lang)[:100],
             style=discord.TextStyle.paragraph,
             max_length=500,
             required=False,
         )
         self.footer_input = ui.TextInput(
-            label=get_string("role_panels.dashboard.modal_footer_label", lang)[:45],
+            label=get_string("role_panels.dashboard.modal_footer_label", lang)[:32],
             placeholder=get_string("role_panels.dashboard.modal_footer_placeholder", lang)[:100],
             max_length=200,
             required=False,
@@ -501,6 +814,7 @@ class RolePanelCreateModal(ui.Modal):
                     message=get_string("role_panels.errors.panel_limit", self.lang, limit=MAX_PANELS_PER_GUILD),
                 ),
                 ephemeral=True,
+                allowed_mentions=discord.AllowedMentions.none(),
             )
             return
 
@@ -530,62 +844,46 @@ class RolePanelCreateModal(ui.Modal):
         self.dashboard_view._target_channel_id = None
         self.dashboard_view.active_tab = "panels"
         await self.dashboard_view.build()
-        await interaction.response.edit_message(view=self.dashboard_view)
+        await interaction.response.edit_message(view=self.dashboard_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 class RolePanelEditModal(ui.Modal):
-    """Modal for editing an existing role panel's title, description, footer, and accent color."""
+    """Modal for editing an existing role panel's title, description, and footer."""
 
     def __init__(self, dashboard_view: "RolesDashboardView", panel_id: str, panel: Dict[str, Any], lang: str):
-        super().__init__(title=get_string("role_panels.dashboard.modal_edit_title", lang)[:45])
+        super().__init__(title=get_string("role_panels.dashboard.modal_edit_title", lang)[:32])
         self.dashboard_view = dashboard_view
         self.panel_id = panel_id
         self.lang = lang
         norm = normalize_panel_config(panel)
 
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("role_panels.dashboard.modal_edit_hint", lang)))
+
         self.title_input = ui.TextInput(
-            label=get_string("role_panels.dashboard.modal_title_label", lang)[:45],
+            label=get_string("role_panels.dashboard.modal_title_label", lang)[:32],
             default=str(norm.get("title") or "")[:100],
             max_length=100,
             required=True,
         )
         self.desc_input = ui.TextInput(
-            label=get_string("role_panels.dashboard.modal_desc_label", lang)[:45],
+            label=get_string("role_panels.dashboard.modal_desc_label", lang)[:32],
             default=str(norm.get("description") or "")[:500],
             style=discord.TextStyle.paragraph,
             max_length=500,
             required=False,
         )
         self.footer_input = ui.TextInput(
-            label=get_string("role_panels.dashboard.modal_footer_label", lang)[:45],
+            label=get_string("role_panels.dashboard.modal_footer_label", lang)[:32],
             default=str(norm.get("footer_text") or "")[:200],
             max_length=200,
-            required=False,
-        )
-        self.color_input = ui.TextInput(
-            label=get_string("role_panels.dashboard.modal_color_label", lang)[:45],
-            default=str(norm.get("accent_color") or "#5865F2")[:7],
-            placeholder="#5865F2",
-            max_length=7,
             required=False,
         )
         self.add_item(self.title_input)
         self.add_item(self.desc_input)
         self.add_item(self.footer_input)
-        self.add_item(self.color_input)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
-        raw_color = (self.color_input.value or "").strip()
-        if raw_color and not HEX_COLOR_RE.match(raw_color):
-            await interaction.response.send_message(
-                view=template.error(
-                    title=get_string("role_panels.errors.title", self.lang),
-                    message=get_string("role_panels.errors.invalid_color", self.lang),
-                ),
-                ephemeral=True,
-            )
-            return
-
         cur_settings = await self.dashboard_view.server_settings.get_settings(self.dashboard_view.guild.id)
         panels = cur_settings.get("role_panels") if isinstance(cur_settings.get("role_panels"), dict) else {}
         panel = panels.get(self.panel_id)
@@ -596,6 +894,7 @@ class RolePanelEditModal(ui.Modal):
                     message=get_string("role_panels.errors.panel_not_found", self.lang, panel_id=self.panel_id),
                 ),
                 ephemeral=True,
+                allowed_mentions=discord.AllowedMentions.none(),
             )
             return
 
@@ -603,8 +902,6 @@ class RolePanelEditModal(ui.Modal):
         updated["title"] = self.title_input.value.strip()[:100]
         updated["description"] = (self.desc_input.value or "").strip()[:500]
         updated["footer_text"] = (self.footer_input.value or "").strip()[:200]
-        if raw_color:
-            updated["accent_color"] = normalize_hex_color(raw_color)
         panels[self.panel_id] = updated
         await self.dashboard_view.server_settings.update_settings(self.dashboard_view.guild.id, cur_settings)
         await _emit_mod_log(
@@ -615,7 +912,176 @@ class RolePanelEditModal(ui.Modal):
             action_by=interaction.user,
         )
         await self.dashboard_view.build()
-        await interaction.response.edit_message(view=self.dashboard_view)
+        await interaction.response.edit_message(view=self.dashboard_view, allowed_mentions=discord.AllowedMentions.none())
+
+
+class _PanelCustomColorModal(ui.Modal):
+    """1-field modal for entering a custom #RRGGBB accent color."""
+
+    def __init__(self, dashboard_view: "RolesDashboardView", panel_id: str, current_color: str, lang: str):
+        super().__init__(title=get_string("role_panels.dashboard.modal_custom_color_title", lang)[:32])
+        self.dashboard_view = dashboard_view
+        self.panel_id = panel_id
+        self.lang = lang
+
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("role_panels.dashboard.modal_custom_color_hint", lang)))
+
+        self.color_input = ui.TextInput(
+            label=get_string("role_panels.dashboard.modal_color_label", lang)[:32],
+            default=normalize_hex_color(current_color, default="#5865F2"),
+            placeholder="#5865F2",
+            max_length=7,
+            required=True,
+        )
+        self.add_item(self.color_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        raw_color = (self.color_input.value or "").strip()
+        if not HEX_COLOR_RE.match(raw_color):
+            await interaction.response.send_message(
+                view=template.error(
+                    title=get_string("role_panels.errors.title", self.lang),
+                    message=get_string("role_panels.errors.invalid_color", self.lang),
+                ),
+                ephemeral=True,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+            return
+
+        cur_settings = await self.dashboard_view.server_settings.get_settings(self.dashboard_view.guild.id)
+        panels = cur_settings.get("role_panels") if isinstance(cur_settings.get("role_panels"), dict) else {}
+        panel = panels.get(self.panel_id)
+        if isinstance(panel, dict):
+            panel["accent_color"] = normalize_hex_color(raw_color)
+            await self.dashboard_view.server_settings.update_settings(self.dashboard_view.guild.id, cur_settings)
+            await _emit_mod_log(
+                self.dashboard_view.bot,
+                self.dashboard_view.guild.id,
+                "rolepanel_update",
+                get_string("role_panels.logs.edited", self.lang, panel_id=self.panel_id),
+                action_by=interaction.user,
+            )
+        await self.dashboard_view.build()
+        await interaction.response.edit_message(view=self.dashboard_view, allowed_mentions=discord.AllowedMentions.none())
+
+
+class _EditRoleEntryModal(ui.Modal):
+    """Modal for editing a single role entry's button label, description, and button style."""
+
+    def __init__(
+        self,
+        dashboard_view: "RolesDashboardView",
+        panel_id: str,
+        role_entry: Dict[str, Any],
+        lang: str,
+    ):
+        super().__init__(title=get_string("role_panels.dashboard.modal_edit_role_title", lang)[:32])
+        self.dashboard_view = dashboard_view
+        self.panel_id = panel_id
+        self.role_id = int(role_entry["role_id"])
+        self.lang = lang
+
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("role_panels.dashboard.modal_edit_role_hint", lang)))
+
+        self.label_input = ui.TextInput(
+            label=get_string("role_panels.dashboard.modal_role_label_label", lang)[:32],
+            default=str(role_entry.get("label") or "")[:80],
+            max_length=80,
+            required=True,
+        )
+        self.desc_input = ui.TextInput(
+            label=get_string("role_panels.dashboard.modal_role_desc_label", lang)[:32],
+            default=str(role_entry.get("description") or "")[:160],
+            placeholder=get_string("role_panels.dashboard.modal_role_desc_placeholder", lang)[:100],
+            max_length=160,
+            required=False,
+        )
+        self.add_item(self.label_input)
+        self.add_item(self.desc_input)
+
+        current_style = str(role_entry.get("style") or "secondary").lower()
+        if current_style not in STYLE_MAP:
+            current_style = "secondary"
+
+        self.style_select: Optional[ui.Select] = None
+        self.style_input: Optional[ui.TextInput] = None
+        if hasattr(ui, "Label"):
+            self.style_select = ui.Select(
+                options=[
+                    discord.SelectOption(
+                        label=get_string("role_panels.dashboard.style_primary", lang)[:100],
+                        value="primary",
+                        default=(current_style == "primary"),
+                    ),
+                    discord.SelectOption(
+                        label=get_string("role_panels.dashboard.style_secondary", lang)[:100],
+                        value="secondary",
+                        default=(current_style == "secondary"),
+                    ),
+                    discord.SelectOption(
+                        label=get_string("role_panels.dashboard.style_success", lang)[:100],
+                        value="success",
+                        default=(current_style == "success"),
+                    ),
+                    discord.SelectOption(
+                        label=get_string("role_panels.dashboard.style_danger", lang)[:100],
+                        value="danger",
+                        default=(current_style == "danger"),
+                    ),
+                ],
+                min_values=1,
+                max_values=1,
+            )
+            self.add_item(
+                ui.Label(
+                    text=get_string("role_panels.dashboard.modal_role_style_label", lang)[:32],
+                    component=self.style_select,
+                )
+            )
+        else:
+            self.style_input = ui.TextInput(
+                label=get_string("role_panels.dashboard.modal_role_style_label", lang)[:32],
+                default=current_style,
+                placeholder="primary / secondary / success / danger",
+                max_length=16,
+                required=False,
+            )
+            self.add_item(self.style_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        new_label = self.label_input.value.strip()[:80]
+        new_desc = (self.desc_input.value or "").strip()[:160]
+        if self.style_select is not None and self.style_select.values:
+            raw_style = str(self.style_select.values[0]).strip().lower()
+        elif self.style_input is not None:
+            raw_style = (self.style_input.value or "").strip().lower()
+        else:
+            raw_style = ""
+
+        cur_settings = await self.dashboard_view.server_settings.get_settings(self.dashboard_view.guild.id)
+        panels = cur_settings.get("role_panels") if isinstance(cur_settings.get("role_panels"), dict) else {}
+        panel = panels.get(self.panel_id)
+        if isinstance(panel, dict):
+            for entry in panel.get("roles") or []:
+                if int(entry.get("role_id", 0)) == self.role_id:
+                    if new_label:
+                        entry["label"] = new_label
+                    entry["description"] = new_desc
+                    if raw_style in STYLE_MAP:
+                        entry["style"] = raw_style
+                    break
+            await self.dashboard_view.server_settings.update_settings(self.dashboard_view.guild.id, cur_settings)
+            await _emit_mod_log(
+                self.dashboard_view.bot,
+                self.dashboard_view.guild.id,
+                "rolepanel_update",
+                get_string("role_panels.logs.edited", self.lang, panel_id=self.panel_id),
+                action_by=interaction.user,
+            )
+        await self.dashboard_view.build()
+        await interaction.response.edit_message(view=self.dashboard_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 class RolesDashboardView(ui.LayoutView):
@@ -642,7 +1108,11 @@ class RolesDashboardView(ui.LayoutView):
         self.server_settings = server_settings
         self.guild = guild
         self.user = user
-        self.active_tab = tab if tab in ("autorole", "dm_timing", "panels", "panel_gates") else "autorole"
+        self.active_tab = (
+            tab
+            if tab in ("autorole", "dm_timing", "panels", "panel_gates", "panel_style")
+            else "autorole"
+        )
         self.from_dashboard = from_dashboard
         self.selected_panel_id: Optional[str] = selected_panel_id
         self._target_channel_id: Optional[int] = None
@@ -686,9 +1156,10 @@ class RolesDashboardView(ui.LayoutView):
 
     def _build_tab_navigation_row(self, lang: str) -> ui.ActionRow:
         buttons: List[ui.Button] = []
-        effective_tab = "panels" if self.active_tab == "panel_gates" else self.active_tab
+        is_panel_subtab = self.active_tab in ("panel_gates", "panel_style")
+        effective_tab = "panels" if is_panel_subtab else self.active_tab
         for tab_key, label_key in self._TABS:
-            is_active = effective_tab == tab_key and self.active_tab != "panel_gates"
+            is_active = effective_tab == tab_key and not is_panel_subtab
             is_highlighted = effective_tab == tab_key
             btn = ui.Button(
                 label=get_string(label_key, lang)[:80],
@@ -700,7 +1171,9 @@ class RolesDashboardView(ui.LayoutView):
                 async def _cb(interaction: discord.Interaction):
                     self.active_tab = target
                     await self.build()
-                    await interaction.response.edit_message(view=self)
+                    await interaction.response.edit_message(
+                        view=self, allowed_mentions=discord.AllowedMentions.none()
+                    )
                 return _cb
 
             btn.callback = _make_tab_cb(tab_key)
@@ -752,7 +1225,9 @@ class RolesDashboardView(ui.LayoutView):
                 action_by=interaction.user,
             )
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(
+                view=self, allowed_mentions=discord.AllowedMentions.none()
+            )
 
         master_btn = self._on_off_button(enabled, lang, _toggle_master)
         status_label = get_string(
@@ -774,7 +1249,6 @@ class RolesDashboardView(ui.LayoutView):
 
         items: List[Any] = [
             header_section,
-            ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small),
             self._build_tab_navigation_row(lang),
             ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small),
         ]
@@ -787,6 +1261,9 @@ class RolesDashboardView(ui.LayoutView):
             page_num = 2
         elif self.active_tab == "panel_gates":
             self._build_tab_panel_gates(items, panels, lang)
+            page_num = 3
+        elif self.active_tab == "panel_style":
+            self._build_tab_panel_style(items, panels, lang)
             page_num = 3
         else:
             self._build_tab_panels(items, panels, lang)
@@ -852,7 +1329,7 @@ class RolesDashboardView(ui.LayoutView):
                 action_by=interaction.user,
             )
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         role_select.callback = _on_roles_select
         items.append(ui.ActionRow(role_select))
@@ -865,7 +1342,7 @@ class RolesDashboardView(ui.LayoutView):
             cur_settings["autorole"] = cur_cfg
             await self.server_settings.update_settings(self.guild.id, cur_settings)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         items.append(
             ui.Section(
@@ -887,7 +1364,7 @@ class RolesDashboardView(ui.LayoutView):
             cur_settings["autorole"] = cur_cfg
             await self.server_settings.update_settings(self.guild.id, cur_settings)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         items.append(
             ui.Section(
@@ -934,7 +1411,7 @@ class RolesDashboardView(ui.LayoutView):
             cur_settings["autorole"] = cur_cfg
             await self.server_settings.update_settings(self.guild.id, cur_settings)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         items.append(
             ui.Section(
@@ -1033,7 +1510,7 @@ class RolesDashboardView(ui.LayoutView):
                 self.selected_panel_id = panel_select.values[0]
                 self._target_channel_id = None
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         panel_select.callback = _on_select_panel
         items.append(ui.ActionRow(panel_select))
@@ -1090,9 +1567,6 @@ class RolesDashboardView(ui.LayoutView):
         )
 
         # 3. Selection Mode dropdown
-        items.append(
-            ui.TextDisplay(content=f"**{get_string('role_panels.dashboard.mode_label', lang)}**")
-        )
         mode_options = [
             discord.SelectOption(
                 label=get_string("role_panels.dashboard.mode_multi_label", lang)[:100],
@@ -1129,7 +1603,9 @@ class RolesDashboardView(ui.LayoutView):
                 cur_panel["mode"] = new_mode
                 await self.server_settings.update_settings(self.guild.id, cur_settings)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(
+                view=self, allowed_mentions=discord.AllowedMentions.none()
+            )
 
         mode_select.callback = _on_mode_change
         items.append(ui.ActionRow(mode_select))
@@ -1153,6 +1629,7 @@ class RolesDashboardView(ui.LayoutView):
                         message=get_string(err_key or "role_panels.errors.bot_hierarchy", lang),
                     ),
                     ephemeral=True,
+                    allowed_mentions=discord.AllowedMentions.none(),
                 )
                 return
 
@@ -1170,6 +1647,7 @@ class RolesDashboardView(ui.LayoutView):
                         message=get_string("role_panels.errors.role_duplicate", lang, role=role.mention),
                     ),
                     ephemeral=True,
+                    allowed_mentions=discord.AllowedMentions.none(),
                 )
                 return
 
@@ -1180,6 +1658,7 @@ class RolesDashboardView(ui.LayoutView):
                         message=get_string("role_panels.errors.role_limit", lang, limit=20),
                     ),
                     ephemeral=True,
+                    allowed_mentions=discord.AllowedMentions.none(),
                 )
                 return
 
@@ -1188,6 +1667,7 @@ class RolesDashboardView(ui.LayoutView):
                     "role_id": role.id,
                     "label": role.name[:80],
                     "style": "secondary",
+                    "description": "",
                 }
             )
             await self.server_settings.update_settings(self.guild.id, cur_settings)
@@ -1199,19 +1679,30 @@ class RolesDashboardView(ui.LayoutView):
                 action_by=interaction.user,
             )
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(
+                view=self, allowed_mentions=discord.AllowedMentions.none()
+            )
 
         add_role_select.callback = _on_add_role
         items.append(ui.ActionRow(add_role_select))
 
-        # 5. Remove Role Button (shown when panel has >= 1 role)
+        # 5. Remove Role & Edit Role dropdowns (shown when panel has >= 1 role)
         if roles_list:
             rem_options: List[discord.SelectOption] = []
+            edit_options: List[discord.SelectOption] = []
             for entry in roles_list[:25]:
                 rid = int(entry["role_id"])
                 role_obj = self.guild.get_role(rid) if self.guild is not None else None
                 r_label = f"@{role_obj.name}" if role_obj is not None else str(entry.get("label") or f"Role {rid}")
                 rem_options.append(discord.SelectOption(label=r_label[:100], value=str(rid)))
+                desc_preview = str(entry.get("description") or "").strip()[:100]
+                edit_options.append(
+                    discord.SelectOption(
+                        label=r_label[:100],
+                        value=str(rid),
+                        description=desc_preview,
+                    )
+                )
 
             rem_select = ui.Select(
                 placeholder=get_string("role_panels.dashboard.remove_role_placeholder", lang)[:100],
@@ -1245,10 +1736,40 @@ class RolesDashboardView(ui.LayoutView):
                         action_by=interaction.user,
                     )
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await interaction.response.edit_message(
+                    view=self, allowed_mentions=discord.AllowedMentions.none()
+                )
 
             rem_select.callback = _on_remove_role
             items.append(ui.ActionRow(rem_select))
+
+            edit_role_select = ui.Select(
+                placeholder=get_string("role_panels.dashboard.edit_role_placeholder", lang)[:100],
+                options=edit_options,
+                min_values=1,
+                max_values=1,
+            )
+
+            async def _on_edit_role(interaction: discord.Interaction):
+                if not edit_role_select.values:
+                    return
+                rid_to_edit = int(edit_role_select.values[0])
+                cur_settings = await self.server_settings.get_settings(self.guild.id)
+                cur_panels = cur_settings.get("role_panels") if isinstance(cur_settings.get("role_panels"), dict) else {}
+                cur_panel = cur_panels.get(selected_id)
+                if not isinstance(cur_panel, dict):
+                    return
+                target_entry = next(
+                    (r for r in (cur_panel.get("roles") or []) if int(r.get("role_id", 0)) == rid_to_edit),
+                    None,
+                )
+                if target_entry is not None:
+                    await interaction.response.send_modal(
+                        _EditRoleEntryModal(self, selected_id, target_entry, lang)
+                    )
+
+            edit_role_select.callback = _on_edit_role
+            items.append(ui.ActionRow(edit_role_select))
 
         # 6. Post / Update Channel selector
         effective_ch_id = self._target_channel_id or panel.get("channel_id")
@@ -1267,12 +1788,14 @@ class RolesDashboardView(ui.LayoutView):
             else:
                 self._target_channel_id = None
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(
+                view=self, allowed_mentions=discord.AllowedMentions.none()
+            )
 
         ch_select.callback = _on_channel_select
         items.append(ui.ActionRow(ch_select))
 
-        # 7. Bottom ActionRow: Post / Update Panel, Role Gates, Delete Panel
+        # 7. Bottom ActionRow: Post / Update Panel, Style & Color, Role Gates, Delete Panel
         post_btn = ui.Button(
             label=get_string("role_panels.dashboard.btn_post_update", lang)[:80],
             style=discord.ButtonStyle.success,
@@ -1289,6 +1812,7 @@ class RolesDashboardView(ui.LayoutView):
                         message=get_string("role_panels.errors.panel_not_found", lang, panel_id=selected_id),
                     ),
                     ephemeral=True,
+                    allowed_mentions=discord.AllowedMentions.none(),
                 )
                 return
 
@@ -1303,24 +1827,49 @@ class RolesDashboardView(ui.LayoutView):
                         message=get_string("role_panels.errors.send_failed", lang),
                     ),
                     ephemeral=True,
+                    allowed_mentions=discord.AllowedMentions.none(),
                 )
                 return
 
             guild_lang = cur_settings.get("language", "en")
-            panel_view = build_role_panel_view(cur_panel, self.guild, guild_lang)
+            norm_cur = normalize_panel_config(cur_panel)
+            img_bytes: Optional[bytes] = None
+            if norm_cur["color_panel"] and norm_cur.get("roles"):
+                img_bytes = await generate_color_panel_image(self.guild, norm_cur)
+
+            panel_view = build_role_panel_view(
+                cur_panel, self.guild, guild_lang, has_color_image=bool(img_bytes)
+            )
+            no_mentions = discord.AllowedMentions.none()
 
             updated = False
             if cur_panel.get("message_id") and cur_panel.get("channel_id") == getattr(target_channel, "id", None):
                 try:
                     existing_msg = await target_channel.fetch_message(int(cur_panel["message_id"]))
-                    await existing_msg.edit(view=panel_view)
+                    edit_kwargs: Dict[str, Any] = {
+                        "view": panel_view,
+                        "allowed_mentions": no_mentions,
+                    }
+                    if img_bytes:
+                        edit_kwargs["attachments"] = [
+                            discord.File(io.BytesIO(img_bytes), filename="color_panel.png")
+                        ]
+                    await existing_msg.edit(**edit_kwargs)
                     updated = True
                 except (discord.NotFound, discord.Forbidden, discord.HTTPException):
                     updated = False
 
             if not updated:
                 try:
-                    sent = await target_channel.send(view=panel_view)
+                    send_kwargs: Dict[str, Any] = {
+                        "view": panel_view,
+                        "allowed_mentions": no_mentions,
+                    }
+                    if img_bytes:
+                        send_kwargs["file"] = discord.File(
+                            io.BytesIO(img_bytes), filename="color_panel.png"
+                        )
+                    sent = await target_channel.send(**send_kwargs)
                 except (discord.Forbidden, discord.HTTPException):
                     await interaction.response.send_message(
                         view=template.error(
@@ -1328,6 +1877,7 @@ class RolesDashboardView(ui.LayoutView):
                             message=get_string("role_panels.errors.send_failed", lang),
                         ),
                         ephemeral=True,
+                        allowed_mentions=no_mentions,
                     )
                     return
                 cur_panel["channel_id"] = target_channel.id
@@ -1335,7 +1885,7 @@ class RolesDashboardView(ui.LayoutView):
                 await self.server_settings.update_settings(self.guild.id, cur_settings)
 
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=no_mentions)
             await interaction.followup.send(
                 view=template.success(
                     title=get_string("role_panels.post.title", lang),
@@ -1347,9 +1897,24 @@ class RolesDashboardView(ui.LayoutView):
                     ),
                 ),
                 ephemeral=True,
+                allowed_mentions=no_mentions,
             )
 
         post_btn.callback = _post_cb
+
+        style_btn = ui.Button(
+            label=get_string("role_panels.dashboard.btn_style_color", lang)[:80],
+            style=discord.ButtonStyle.secondary,
+        )
+
+        async def _style_cb(interaction: discord.Interaction):
+            self.active_tab = "panel_style"
+            await self.build()
+            await interaction.response.edit_message(
+                view=self, allowed_mentions=discord.AllowedMentions.none()
+            )
+
+        style_btn.callback = _style_cb
 
         gates_btn = ui.Button(
             label=get_string("role_panels.dashboard.btn_role_gates", lang)[:80],
@@ -1359,7 +1924,9 @@ class RolesDashboardView(ui.LayoutView):
         async def _gates_cb(interaction: discord.Interaction):
             self.active_tab = "panel_gates"
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(
+                view=self, allowed_mentions=discord.AllowedMentions.none()
+            )
 
         gates_btn.callback = _gates_cb
 
@@ -1384,11 +1951,136 @@ class RolesDashboardView(ui.LayoutView):
             self.selected_panel_id = None
             self._target_channel_id = None
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(
+                view=self, allowed_mentions=discord.AllowedMentions.none()
+            )
 
         delete_btn.callback = _delete_cb
 
-        items.append(ui.ActionRow(post_btn, gates_btn, delete_btn))
+        items.append(ui.ActionRow(post_btn, style_btn, gates_btn, delete_btn))
+
+    def _build_tab_panel_style(self, items: List[Any], panels: Dict[str, Any], lang: str) -> None:
+        selected_id = self.selected_panel_id
+        raw_panel = panels.get(selected_id) if selected_id else None
+        if not isinstance(raw_panel, dict):
+            self.active_tab = "panels"
+            self._build_tab_panels(items, panels, lang)
+            return
+
+        panel = normalize_panel_config(raw_panel)
+        panel_title = str(panel.get("title") or get_string("role_panels.panel.default_title", lang))
+
+        back_panel_btn = ui.Button(
+            label=get_string("role_panels.dashboard.btn_back_panel", lang)[:80],
+            style=discord.ButtonStyle.secondary,
+        )
+
+        async def _back_panel_cb(interaction: discord.Interaction):
+            self.active_tab = "panels"
+            await self.build()
+            await interaction.response.edit_message(
+                view=self, allowed_mentions=discord.AllowedMentions.none()
+            )
+
+        back_panel_btn.callback = _back_panel_cb
+        items.append(
+            ui.Section(
+                ui.TextDisplay(
+                    content=(
+                        f"**{get_string('role_panels.dashboard.style_title', lang, title=panel_title)}**\n"
+                        f"-# {get_string('role_panels.dashboard.style_desc', lang)}"
+                    )
+                ),
+                accessory=back_panel_btn,
+            )
+        )
+
+        # 1. Accent Color Preset Picker + Custom Hex
+        cur_color = panel["accent_color"]
+        items.append(
+            ui.TextDisplay(
+                content=(
+                    f"**{get_string('role_panels.dashboard.accent_color_label', lang)}**\n"
+                    f"-# {get_string('role_panels.dashboard.accent_color_desc', lang, color=cur_color)}"
+                )
+            )
+        )
+        color_options: List[discord.SelectOption] = []
+        matched_preset = False
+        for preset_name, preset_hex in ACCENT_COLOR_PRESETS:
+            is_def = cur_color.upper() == preset_hex.upper()
+            if is_def:
+                matched_preset = True
+            color_options.append(
+                discord.SelectOption(
+                    label=f"{preset_name} {preset_hex}"[:100],
+                    value=preset_hex,
+                    default=is_def,
+                )
+            )
+        color_options.append(
+            discord.SelectOption(
+                label=get_string("role_panels.dashboard.color_custom_option", lang)[:100],
+                value="__custom__",
+                description=get_string("role_panels.dashboard.color_custom_desc", lang)[:100],
+                default=(not matched_preset),
+            )
+        )
+
+        color_select = ui.Select(
+            placeholder=get_string("role_panels.dashboard.accent_color_placeholder", lang)[:100],
+            options=color_options,
+            min_values=1,
+            max_values=1,
+        )
+
+        async def _on_color_select(interaction: discord.Interaction):
+            if not color_select.values:
+                return
+            chosen = color_select.values[0]
+            if chosen == "__custom__":
+                await interaction.response.send_modal(
+                    _PanelCustomColorModal(self, selected_id, cur_color, lang)
+                )
+                return
+            cur_settings = await self.server_settings.get_settings(self.guild.id)
+            cur_panels = cur_settings.get("role_panels") if isinstance(cur_settings.get("role_panels"), dict) else {}
+            cur_panel = cur_panels.get(selected_id)
+            if isinstance(cur_panel, dict):
+                cur_panel["accent_color"] = normalize_hex_color(chosen)
+                await self.server_settings.update_settings(self.guild.id, cur_settings)
+            await self.build()
+            await interaction.response.edit_message(
+                view=self, allowed_mentions=discord.AllowedMentions.none()
+            )
+
+        color_select.callback = _on_color_select
+        items.append(ui.ActionRow(color_select))
+
+        # 2. Color Swatch Image inline toggle
+        async def _toggle_color_panel(interaction: discord.Interaction):
+            cur_settings = await self.server_settings.get_settings(self.guild.id)
+            cur_panels = cur_settings.get("role_panels") if isinstance(cur_settings.get("role_panels"), dict) else {}
+            cur_panel = cur_panels.get(selected_id)
+            if isinstance(cur_panel, dict):
+                cur_panel["color_panel"] = not bool(cur_panel.get("color_panel", False))
+                await self.server_settings.update_settings(self.guild.id, cur_settings)
+            await self.build()
+            await interaction.response.edit_message(
+                view=self, allowed_mentions=discord.AllowedMentions.none()
+            )
+
+        items.append(
+            ui.Section(
+                ui.TextDisplay(
+                    content=(
+                        f"**{get_string('role_panels.dashboard.color_panel_label', lang)}**\n"
+                        f"-# {get_string('role_panels.dashboard.color_panel_desc', lang)}"
+                    )
+                ),
+                accessory=self._on_off_button(panel["color_panel"], lang, _toggle_color_panel),
+            )
+        )
 
     def _build_tab_panel_gates(self, items: List[Any], panels: Dict[str, Any], lang: str) -> None:
         selected_id = self.selected_panel_id
@@ -1409,7 +2101,7 @@ class RolesDashboardView(ui.LayoutView):
         async def _back_panel_cb(interaction: discord.Interaction):
             self.active_tab = "panels"
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         back_panel_btn.callback = _back_panel_cb
         items.append(
@@ -1441,7 +2133,7 @@ class RolesDashboardView(ui.LayoutView):
                 cur_panel["required_role_id"] = None
                 await self.server_settings.update_settings(self.guild.id, cur_settings)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         clear_req_btn.callback = _clear_req_cb
         items.append(
@@ -1472,7 +2164,7 @@ class RolesDashboardView(ui.LayoutView):
                 cur_panel["required_role_id"] = int(req_select.values[0].id) if req_select.values else None
                 await self.server_settings.update_settings(self.guild.id, cur_settings)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         req_select.callback = _on_req_select
         items.append(ui.ActionRow(req_select))
@@ -1494,7 +2186,7 @@ class RolesDashboardView(ui.LayoutView):
                 cur_panel["blocked_role_id"] = None
                 await self.server_settings.update_settings(self.guild.id, cur_settings)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         clear_blk_btn.callback = _clear_blk_cb
         items.append(
@@ -1525,7 +2217,7 @@ class RolesDashboardView(ui.LayoutView):
                 cur_panel["blocked_role_id"] = int(blk_select.values[0].id) if blk_select.values else None
                 await self.server_settings.update_settings(self.guild.id, cur_settings)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         blk_select.callback = _on_blk_select
         items.append(ui.ActionRow(blk_select))
@@ -1566,7 +2258,7 @@ class RolesDashButton(ui.Button):
             from_dashboard=True,
         )
         await view.build()
-        await interaction.followup.send(view=view, ephemeral=True)
+        await interaction.followup.send(view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
 
 
 register_dashboard_button(RolesDashButton)
@@ -1746,7 +2438,7 @@ class RolePanels(commands.Cog):
                 title=get_string("role_panels.errors.title", lang),
                 message=get_string("role_panels.errors.role_not_in_panel", lang),
             )
-            await interaction.response.send_message(view=view, ephemeral=ephemeral)
+            await interaction.response.send_message(view=view, ephemeral=ephemeral, allowed_mentions=discord.AllowedMentions.none())
             return
 
         role = interaction.guild.get_role(role_id)
@@ -1756,7 +2448,7 @@ class RolePanels(commands.Cog):
                 title=get_string("role_panels.errors.title", lang),
                 message=get_string(err_key or "role_panels.errors.bot_hierarchy", lang),
             )
-            await interaction.response.send_message(view=view, ephemeral=ephemeral)
+            await interaction.response.send_message(view=view, ephemeral=ephemeral, allowed_mentions=discord.AllowedMentions.none())
             return
 
         member: discord.Member = interaction.user
@@ -1774,7 +2466,7 @@ class RolePanels(commands.Cog):
                 title=get_string("role_panels.errors.title", lang),
                 message=get_string(gate_err_key or "role_panels.errors.bot_hierarchy", lang, **err_kwargs),
             )
-            await interaction.response.send_message(view=view, ephemeral=ephemeral)
+            await interaction.response.send_message(view=view, ephemeral=ephemeral, allowed_mentions=discord.AllowedMentions.none())
             return
 
         try:
@@ -1809,7 +2501,7 @@ class RolePanels(commands.Cog):
                 message=get_string("role_panels.errors.bot_hierarchy", lang),
             )
 
-        await interaction.response.send_message(view=view, ephemeral=ephemeral)
+        await interaction.response.send_message(view=view, ephemeral=ephemeral, allowed_mentions=discord.AllowedMentions.none())
 
     # -- /rolepanel Slash Commands ------------------------------------------
 
@@ -1963,6 +2655,7 @@ class RolePanels(commands.Cog):
         role="The role to assign/remove",
         label="Optional custom button label",
         style="Button color style",
+        description="Optional short description shown next to this role",
     )
     @app_commands.choices(
         style=[
@@ -1980,6 +2673,7 @@ class RolePanels(commands.Cog):
         role: discord.Role,
         label: Optional[str] = None,
         style: Optional[app_commands.Choice[str]] = None,
+        description: Optional[str] = None,
     ) -> None:
         lang = await resolve_locale(interaction)
         settings, panels = await self._get_panels(interaction.guild.id)
@@ -1989,7 +2683,9 @@ class RolePanels(commands.Cog):
                 title=get_string("role_panels.errors.title", lang),
                 message=get_string("role_panels.errors.panel_not_found", lang, panel_id=panel_id),
             )
-            await interaction.response.send_message(view=view, ephemeral=True)
+            await interaction.response.send_message(
+                view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none()
+            )
             return
 
         ok, err_key = validate_assignable_role(role, interaction.guild.me, interaction.user)
@@ -1998,7 +2694,9 @@ class RolePanels(commands.Cog):
                 title=get_string("role_panels.errors.title", lang),
                 message=get_string(err_key or "role_panels.errors.bot_hierarchy", lang),
             )
-            await interaction.response.send_message(view=view, ephemeral=True)
+            await interaction.response.send_message(
+                view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none()
+            )
             return
 
         roles_list: List[Dict[str, Any]] = panel.setdefault("roles", [])
@@ -2007,7 +2705,9 @@ class RolePanels(commands.Cog):
                 title=get_string("role_panels.errors.title", lang),
                 message=get_string("role_panels.errors.role_duplicate", lang, role=role.mention),
             )
-            await interaction.response.send_message(view=view, ephemeral=True)
+            await interaction.response.send_message(
+                view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none()
+            )
             return
 
         if len(roles_list) >= MAX_ROLES_PER_PANEL:
@@ -2015,7 +2715,9 @@ class RolePanels(commands.Cog):
                 title=get_string("role_panels.errors.title", lang),
                 message=get_string("role_panels.errors.role_limit", lang, limit=MAX_ROLES_PER_PANEL),
             )
-            await interaction.response.send_message(view=view, ephemeral=True)
+            await interaction.response.send_message(
+                view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none()
+            )
             return
 
         roles_list.append(
@@ -2023,6 +2725,7 @@ class RolePanels(commands.Cog):
                 "role_id": role.id,
                 "label": (label.strip()[:80] if label else role.name[:80]),
                 "style": style.value if style else "secondary",
+                "description": (description or "").strip()[:160],
             }
         )
         await self.bot.server_settings.update_settings(interaction.guild.id, settings)
@@ -2039,7 +2742,9 @@ class RolePanels(commands.Cog):
             title=get_string("role_panels.add_role.title", lang),
             message=get_string("role_panels.add_role.desc", lang, role=role.mention, panel_id=panel_id),
         )
-        await interaction.response.send_message(view=view, ephemeral=True)
+        await interaction.response.send_message(
+            view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none()
+        )
 
     @rolepanel_group.command(name="remove-role", description="Remove a role button from a panel")
     @app_commands.describe(panel_id="The ID of the role panel", role="The role to remove")
@@ -2055,7 +2760,9 @@ class RolePanels(commands.Cog):
                 title=get_string("role_panels.errors.title", lang),
                 message=get_string("role_panels.errors.panel_not_found", lang, panel_id=panel_id),
             )
-            await interaction.response.send_message(view=view, ephemeral=True)
+            await interaction.response.send_message(
+                view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none()
+            )
             return
 
         roles_list: List[Dict[str, Any]] = panel.get("roles") or []
@@ -2065,7 +2772,9 @@ class RolePanels(commands.Cog):
                 title=get_string("role_panels.errors.title", lang),
                 message=get_string("role_panels.errors.role_not_in_panel", lang),
             )
-            await interaction.response.send_message(view=view, ephemeral=True)
+            await interaction.response.send_message(
+                view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none()
+            )
             return
 
         panel["roles"] = new_roles
@@ -2083,7 +2792,9 @@ class RolePanels(commands.Cog):
             title=get_string("role_panels.remove_role.title", lang),
             message=get_string("role_panels.remove_role.desc", lang, role=role.mention, panel_id=panel_id),
         )
-        await interaction.response.send_message(view=view, ephemeral=True)
+        await interaction.response.send_message(
+            view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none()
+        )
 
     @rolepanel_group.command(name="post", description="Post or refresh a role panel message")
     @app_commands.describe(
@@ -2105,7 +2816,9 @@ class RolePanels(commands.Cog):
                 title=get_string("role_panels.errors.title", lang),
                 message=get_string("role_panels.errors.panel_not_found", lang, panel_id=panel_id),
             )
-            await interaction.response.send_message(view=view, ephemeral=True)
+            await interaction.response.send_message(
+                view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none()
+            )
             return
 
         target_channel = channel
@@ -2115,27 +2828,53 @@ class RolePanels(commands.Cog):
             target_channel = interaction.channel
 
         guild_lang = settings.get("language", "en")
-        panel_view = build_role_panel_view(panel, interaction.guild, guild_lang)
+        norm_panel = normalize_panel_config(panel)
+        img_bytes: Optional[bytes] = None
+        if norm_panel["color_panel"] and norm_panel.get("roles"):
+            img_bytes = await generate_color_panel_image(interaction.guild, norm_panel)
+
+        panel_view = build_role_panel_view(
+            panel, interaction.guild, guild_lang, has_color_image=bool(img_bytes)
+        )
+        no_mentions = discord.AllowedMentions.none()
 
         # Try updating existing message if posting in the same channel
         updated = False
         if panel.get("message_id") and panel.get("channel_id") == getattr(target_channel, "id", None):
             try:
                 existing_msg = await target_channel.fetch_message(int(panel["message_id"]))
-                await existing_msg.edit(view=panel_view)
+                edit_kwargs: Dict[str, Any] = {
+                    "view": panel_view,
+                    "allowed_mentions": no_mentions,
+                }
+                if img_bytes:
+                    edit_kwargs["attachments"] = [
+                        discord.File(io.BytesIO(img_bytes), filename="color_panel.png")
+                    ]
+                await existing_msg.edit(**edit_kwargs)
                 updated = True
             except (discord.NotFound, discord.Forbidden, discord.HTTPException):
                 updated = False
 
         if not updated:
             try:
-                sent = await target_channel.send(view=panel_view)
+                send_kwargs: Dict[str, Any] = {
+                    "view": panel_view,
+                    "allowed_mentions": no_mentions,
+                }
+                if img_bytes:
+                    send_kwargs["file"] = discord.File(
+                        io.BytesIO(img_bytes), filename="color_panel.png"
+                    )
+                sent = await target_channel.send(**send_kwargs)
             except (discord.Forbidden, discord.HTTPException):
                 view = template.error(
                     title=get_string("role_panels.errors.title", lang),
                     message=get_string("role_panels.errors.send_failed", lang),
                 )
-                await interaction.response.send_message(view=view, ephemeral=True)
+                await interaction.response.send_message(
+                    view=view, ephemeral=True, allowed_mentions=no_mentions
+                )
                 return
             panel["channel_id"] = target_channel.id
             panel["message_id"] = sent.id
@@ -2150,7 +2889,9 @@ class RolePanels(commands.Cog):
                 channel=target_channel.mention,
             ),
         )
-        await interaction.response.send_message(view=view, ephemeral=True)
+        await interaction.response.send_message(
+            view=view, ephemeral=True, allowed_mentions=no_mentions
+        )
 
     @rolepanel_group.command(name="list", description="List all configured role panels on this server")
     async def rolepanel_list(self, interaction: discord.Interaction) -> None:
@@ -2239,7 +2980,7 @@ class RolePanels(commands.Cog):
             from_dashboard=False,
         )
         await view.build()
-        await interaction.followup.send(view=view, ephemeral=True)
+        await interaction.followup.send(view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
 
 
 # ---------------------------------------------------------------------------
