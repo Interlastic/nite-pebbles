@@ -2665,7 +2665,8 @@
       "attachment_only": "*({count} załącznik(ów))*",
       "empty_content": "*(Brak treści tekstowej)*",
       "image_link": "[Zobacz załącznik]({url})",
-      "jump_button": "Przejdź do wiadomości"
+      "jump_button": "Przejdź do wiadomości",
+      "header_no_channel": "{count} Gwiazdek"
     },
     "dashboard": {
       "launcher_label": "Starboard",
@@ -2684,7 +2685,29 @@
       "btn_back": "Wstecz",
       "modal_title": "Edytuj zasady Starboard",
       "modal_threshold_label": "Próg gwiazdek (1-50)",
-      "modal_emoji_label": "Emoji reakcji"
+      "modal_emoji_label": "Emoji reakcji",
+      "default_value": "Domyślne",
+      "tab_general": "Ogólne",
+      "tab_filters": "Filtry",
+      "tab_appearance": "Wygląd",
+      "summary_general": "**Status:** {status}\n**Kanał:** {channel}\n**Emoji wyzwalacza:** `{emoji}`\n**Próg:** `{threshold}`\n**Zezwól na własne gwiazdki:** `{self_star}`\n**Usuwaj poniżej progu:** `{remove_below}`\n**Nagroda Pebbles (autor):** `{pebbles_reward}`",
+      "summary_filters": "**Zezwól na wiadomości botów:** `{allow_bots}`\n**Zezwól na kanały NSFW:** `{allow_nsfw}`\n**Zezwól na wątki:** `{allow_threads}`\n**Min. wiek konta (dni):** `{min_age}`\n**Ignorowane kanały:** {ignored_channels}\n**Ignorowane role:** {ignored_roles}",
+      "summary_appearance": "**Kolor akcentu karty:** `{accent_color}`\n**Pokaż awatar autora:** `{show_avatar}`\n**Pokaż link do kanału:** `{show_channel}`\n**Etykieta przycisku skoku:** `{jump_label}`\n**Własny szablon nagłówka:** `{header_template}`",
+      "btn_toggle_remove_below": "Usuwaj poniżej progu",
+      "btn_toggle_bots": "Zezwól na boty",
+      "btn_toggle_nsfw": "Zezwól na NSFW",
+      "btn_toggle_threads": "Zezwól na wątki",
+      "btn_edit_min_age": "Edytuj min. wiek konta",
+      "btn_toggle_avatar": "Pokaż awatar",
+      "btn_toggle_channel_link": "Pokaż link do kanału",
+      "btn_edit_appearance": "Edytuj wygląd",
+      "modal_pebbles_label": "Nagroda Pebbles dla autora (0-10000)",
+      "modal_filters_title": "Edytuj filtry Starboard",
+      "modal_min_age_label": "Minimalny wiek konta w dniach (0-3650)",
+      "modal_appearance_title": "Edytuj wygląd Starboard",
+      "modal_color_label": "Kolor akcentu karty (#RRGGBB)",
+      "modal_header_label": "Szablon nagłówka ({count}, {emoji}, {channel}, {author})",
+      "modal_jump_label": "Etykieta przycisku skoku (puste = domyślna)"
     },
     "setup": {
       "title": "Starboard skonfigurowany",
@@ -2710,7 +2733,13 @@
       "no_permission_title": "Brak uprawnień",
       "no_permission_desc": "Potrzebujesz uprawnienia **Zarządzanie serwerem**, aby skonfigurować Starboard.",
       "invalid_threshold_title": "Nieprawidłowy próg",
-      "invalid_threshold_desc": "Próg musi być liczbą całkowitą od `1` do `50`."
+      "invalid_threshold_desc": "Próg musi być liczbą całkowitą od `1` do `50`.",
+      "invalid_pebbles_title": "Nieprawidłowa nagroda Pebbles",
+      "invalid_pebbles_desc": "Nagroda Pebbles musi być liczbą całkowitą od `0` do `10000`.",
+      "invalid_min_age_title": "Nieprawidłowy wiek konta",
+      "invalid_min_age_desc": "Minimalny wiek konta musi być liczbą całkowitą od `0` do `3650` dni.",
+      "invalid_color_title": "Nieprawidłowy kolor akcentu",
+      "invalid_color_desc": "Kolor akcentu musi być poprawnym 6-znakowym kodem hex, np. `#F1C40F`."
     }
   },
   "giveaways": {

@@ -2665,7 +2665,8 @@
       "attachment_only": "*({count} Anhang/Anhänge)*",
       "empty_content": "*(Kein Textinhalt)*",
       "image_link": "[Anhang ansehen]({url})",
-      "jump_button": "Zur Nachricht springen"
+      "jump_button": "Zur Nachricht springen",
+      "header_no_channel": "{count} Sterne"
     },
     "dashboard": {
       "launcher_label": "Starboard",
@@ -2684,7 +2685,29 @@
       "btn_back": "Zurück",
       "modal_title": "Starboard-Regeln bearbeiten",
       "modal_threshold_label": "Sterne-Schwellenwert (1-50)",
-      "modal_emoji_label": "Reaktions-Emoji"
+      "modal_emoji_label": "Reaktions-Emoji",
+      "default_value": "Standard",
+      "tab_general": "Allgemein",
+      "tab_filters": "Filter",
+      "tab_appearance": "Design",
+      "summary_general": "**Status:** {status}\n**Kanal:** {channel}\n**Auslöser-Emoji:** `{emoji}`\n**Schwellenwert:** `{threshold}`\n**Selbst-Sterne erlauben:** `{self_star}`\n**Unter Schwellenwert entfernen:** `{remove_below}`\n**Pebbles-Belohnung (Autor):** `{pebbles_reward}`",
+      "summary_filters": "**Bot-Nachrichten erlauben:** `{allow_bots}`\n**NSFW-Kanäle erlauben:** `{allow_nsfw}`\n**Threads erlauben:** `{allow_threads}`\n**Min. Kontoalter (Tage):** `{min_age}`\n**Ignorierte Kanäle:** {ignored_channels}\n**Ignorierte Rollen:** {ignored_roles}",
+      "summary_appearance": "**Karten-Akzentfarbe:** `{accent_color}`\n**Autor-Avatar anzeigen:** `{show_avatar}`\n**Kanallink anzeigen:** `{show_channel}`\n**Sprung-Button-Text:** `{jump_label}`\n**Eigene Kopfzeilen-Vorlage:** `{header_template}`",
+      "btn_toggle_remove_below": "Unter Schwelle entfernen",
+      "btn_toggle_bots": "Bots erlauben",
+      "btn_toggle_nsfw": "NSFW erlauben",
+      "btn_toggle_threads": "Threads erlauben",
+      "btn_edit_min_age": "Min. Kontoalter bearbeiten",
+      "btn_toggle_avatar": "Avatar anzeigen",
+      "btn_toggle_channel_link": "Kanallink anzeigen",
+      "btn_edit_appearance": "Design bearbeiten",
+      "modal_pebbles_label": "Pebbles-Belohnung für Autor (0-10000)",
+      "modal_filters_title": "Starboard-Filter bearbeiten",
+      "modal_min_age_label": "Mindest-Kontoalter in Tagen (0-3650)",
+      "modal_appearance_title": "Starboard-Design bearbeiten",
+      "modal_color_label": "Karten-Akzentfarbe (#RRGGBB)",
+      "modal_header_label": "Kopfzeilen-Vorlage ({count}, {emoji}, {channel}, {author})",
+      "modal_jump_label": "Sprung-Button-Text (leer für Standard)"
     },
     "setup": {
       "title": "Starboard eingerichtet",
@@ -2710,7 +2733,13 @@
       "no_permission_title": "Fehlende Berechtigungen",
       "no_permission_desc": "Du benötigst die Berechtigung **Server verwalten**, um das Starboard zu konfigurieren.",
       "invalid_threshold_title": "Ungültiger Schwellenwert",
-      "invalid_threshold_desc": "Der Schwellenwert muss eine ganze Zahl zwischen `1` und `50` sein."
+      "invalid_threshold_desc": "Der Schwellenwert muss eine ganze Zahl zwischen `1` und `50` sein.",
+      "invalid_pebbles_title": "Ungültige Pebbles-Belohnung",
+      "invalid_pebbles_desc": "Die Pebbles-Belohnung muss eine ganze Zahl zwischen `0` und `10000` sein.",
+      "invalid_min_age_title": "Ungültiges Kontoalter",
+      "invalid_min_age_desc": "Das Mindest-Kontoalter muss eine ganze Zahl zwischen `0` und `3650` Tagen sein.",
+      "invalid_color_title": "Ungültige Akzentfarbe",
+      "invalid_color_desc": "Die Akzentfarbe muss ein gültiger 6-stelliger Hex-Code wie `#F1C40F` sein."
     }
   },
   "giveaways": {
