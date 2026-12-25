@@ -670,6 +670,8 @@ class StarboardConfigModal(ui.Modal):
         self.dashboard_view = dashboard_view
         self.lang = lang
 
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("starboard.dashboard.modal_rules_help", lang)))
         self.threshold_input = ui.TextInput(
             label=get_string("starboard.dashboard.modal_threshold_label", lang)[:45],
             default=str(cfg["threshold"]),
@@ -719,7 +721,7 @@ class StarboardConfigModal(ui.Modal):
         )
 
         await self.dashboard_view.build()
-        await interaction.response.edit_message(view=self.dashboard_view)
+        await interaction.response.edit_message(view=self.dashboard_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 class StarboardFiltersModal(ui.Modal):
@@ -730,6 +732,8 @@ class StarboardFiltersModal(ui.Modal):
         self.dashboard_view = dashboard_view
         self.lang = lang
 
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("starboard.dashboard.modal_filters_help", lang)))
         self.min_age_input = ui.TextInput(
             label=get_string("starboard.dashboard.modal_min_age_label", lang)[:45],
             default=str(cfg["min_account_age_days"]),
@@ -754,7 +758,7 @@ class StarboardFiltersModal(ui.Modal):
         cfg["min_account_age_days"] = int(raw_age)
         await save_starboard_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id, cfg)
         await self.dashboard_view.build()
-        await interaction.response.edit_message(view=self.dashboard_view)
+        await interaction.response.edit_message(view=self.dashboard_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 class StarboardAppearanceModal(ui.Modal):
@@ -765,6 +769,8 @@ class StarboardAppearanceModal(ui.Modal):
         self.dashboard_view = dashboard_view
         self.lang = lang
 
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("starboard.dashboard.modal_appearance_help", lang)))
         self.color_input = ui.TextInput(
             label=get_string("starboard.dashboard.modal_color_label", lang)[:45],
             default=str(cfg["card_accent_color"]),
@@ -798,7 +804,7 @@ class StarboardAppearanceModal(ui.Modal):
         cfg["jump_button_label"] = (self.jump_input.value or "").strip()[:80]
         await save_starboard_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id, cfg)
         await self.dashboard_view.build()
-        await interaction.response.edit_message(view=self.dashboard_view)
+        await interaction.response.edit_message(view=self.dashboard_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 class StarboardHeaderTemplateModal(ui.Modal):
@@ -809,6 +815,8 @@ class StarboardHeaderTemplateModal(ui.Modal):
         self.dashboard_view = dashboard_view
         self.lang = lang
 
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("starboard.dashboard.modal_header_help", lang)))
         self.header_input = ui.TextInput(
             label=get_string("starboard.dashboard.modal_header_label", lang)[:45],
             default=str(cfg["custom_header_template"]),
@@ -823,7 +831,7 @@ class StarboardHeaderTemplateModal(ui.Modal):
         cfg["custom_header_template"] = (self.header_input.value or "").strip()[:200]
         await save_starboard_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id, cfg)
         await self.dashboard_view.build()
-        await interaction.response.edit_message(view=self.dashboard_view)
+        await interaction.response.edit_message(view=self.dashboard_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 class StarboardDashboardView(ui.LayoutView):
@@ -907,7 +915,7 @@ class StarboardDashboardView(ui.LayoutView):
                 async def _cb(interaction: discord.Interaction):
                     self.active_tab = target
                     await self.build()
-                    await interaction.response.edit_message(view=self)
+                    await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
                 return _cb
 
             btn.callback = _make_tab_cb(tab_key)
@@ -957,7 +965,7 @@ class StarboardDashboardView(ui.LayoutView):
                 action_by=interaction.user,
             )
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         master_btn = self._on_off_button(enabled, lang, _toggle_master)
         channel_text = (
@@ -1028,7 +1036,7 @@ class StarboardDashboardView(ui.LayoutView):
             cur["channel_id"] = int(ch_select.values[0].id) if ch_select.values else None
             await save_starboard_config(self.server_settings, self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         ch_select.callback = _ch_cb
         items.append(ui.ActionRow(ch_select))
@@ -1056,7 +1064,7 @@ class StarboardDashboardView(ui.LayoutView):
             cur["self_star"] = not cur["self_star"]
             await save_starboard_config(self.server_settings, self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         items.append(
             ui.Section(
@@ -1076,7 +1084,7 @@ class StarboardDashboardView(ui.LayoutView):
             cur["remove_below_threshold"] = not cur["remove_below_threshold"]
             await save_starboard_config(self.server_settings, self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         items.append(
             ui.Section(
@@ -1097,7 +1105,7 @@ class StarboardDashboardView(ui.LayoutView):
             cur["allow_bots"] = not cur["allow_bots"]
             await save_starboard_config(self.server_settings, self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         items.append(
             ui.Section(
@@ -1117,7 +1125,7 @@ class StarboardDashboardView(ui.LayoutView):
             cur["allow_nsfw"] = not cur["allow_nsfw"]
             await save_starboard_config(self.server_settings, self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         items.append(
             ui.Section(
@@ -1137,7 +1145,7 @@ class StarboardDashboardView(ui.LayoutView):
             cur["allow_threads"] = not cur["allow_threads"]
             await save_starboard_config(self.server_settings, self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         items.append(
             ui.Section(
@@ -1191,7 +1199,7 @@ class StarboardDashboardView(ui.LayoutView):
             cur["ignored_channel_ids"] = [int(ch.id) for ch in ign_ch_select.values]
             await save_starboard_config(self.server_settings, self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         ign_ch_select.callback = _ign_ch_cb
         items.append(ui.ActionRow(ign_ch_select))
@@ -1213,7 +1221,7 @@ class StarboardDashboardView(ui.LayoutView):
             cur["ignored_role_ids"] = [int(r.id) for r in ign_role_select.values if int(r.id) != self.guild.id]
             await save_starboard_config(self.server_settings, self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         ign_role_select.callback = _ign_role_cb
         items.append(ui.ActionRow(ign_role_select))
@@ -1225,7 +1233,7 @@ class StarboardDashboardView(ui.LayoutView):
             cur["show_author_avatar"] = not cur["show_author_avatar"]
             await save_starboard_config(self.server_settings, self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         items.append(
             ui.Section(
@@ -1245,7 +1253,7 @@ class StarboardDashboardView(ui.LayoutView):
             cur["show_channel_link"] = not cur["show_channel_link"]
             await save_starboard_config(self.server_settings, self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         items.append(
             ui.Section(

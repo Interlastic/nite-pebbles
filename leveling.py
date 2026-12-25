@@ -894,12 +894,12 @@ class LeaderboardView(ui.LayoutView):
             async def _prev(interaction: discord.Interaction):
                 self.page = max(0, self.page - 1)
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
             async def _next(interaction: discord.Interaction):
                 self.page = min(self.total_pages - 1, self.page + 1)
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
             prev_btn.callback = _prev
             next_btn.callback = _next
@@ -918,6 +918,8 @@ class LevelingXPModal(ui.Modal):
         self.parent_view = parent_view
         self.lang = lang
 
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("leveling.modal.xp_help", lang)))
         self.xp_min_input = ui.TextInput(
             label=get_string("leveling.modal.xp_min_label", lang),
             default=str(config["xp_min"]),
@@ -973,7 +975,7 @@ class LevelingXPModal(ui.Modal):
         await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
 
         await self.parent_view.build()
-        await interaction.response.edit_message(view=self.parent_view)
+        await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 class LevelingMultipliersModal(ui.Modal):
@@ -992,6 +994,13 @@ class LevelingMultipliersModal(ui.Modal):
         field = "channel_multipliers" if kind == "channel" else "role_multipliers"
         existing = "\n".join(f"{k}:{v}" for k, v in (config.get(field) or {}).items())
 
+        if hasattr(ui, "TextDisplay"):
+            help_key = (
+                "leveling.modal.channel_multipliers_help"
+                if kind == "channel"
+                else "leveling.modal.multipliers_help"
+            )
+            self.add_item(ui.TextDisplay(content=get_string(help_key, lang)))
         label_key = (
             "leveling.modal.channel_multipliers_label"
             if kind == "channel"
@@ -1037,7 +1046,7 @@ class LevelingMultipliersModal(ui.Modal):
         await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
 
         await self.parent_view.build()
-        await interaction.response.edit_message(view=self.parent_view)
+        await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 class LevelingAnnounceChannelModal(ui.Modal):
@@ -1047,6 +1056,8 @@ class LevelingAnnounceChannelModal(ui.Modal):
         super().__init__(title=get_string("leveling.modal.announce_channel_title", lang))
         self.parent_view = parent_view
         self.lang = lang
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("leveling.modal.announce_channel_help", lang)))
         self.channel_input = ui.TextInput(
             label=get_string("leveling.modal.announce_channel_label", lang),
             placeholder=get_string("leveling.modal.announce_channel_placeholder", lang),
@@ -1075,7 +1086,7 @@ class LevelingAnnounceChannelModal(ui.Modal):
         await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
 
         await self.parent_view.build()
-        await interaction.response.edit_message(view=self.parent_view)
+        await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 class LevelingAnnounceTemplateModal(ui.Modal):
@@ -1085,6 +1096,8 @@ class LevelingAnnounceTemplateModal(ui.Modal):
         super().__init__(title=get_string("leveling.modal.template_title", lang))
         self.parent_view = parent_view
         self.lang = lang
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("leveling.modal.template_help", lang)))
         self.template_input = ui.TextInput(
             label=get_string("leveling.modal.template_label", lang),
             placeholder=get_string("leveling.modal.template_placeholder", lang),
@@ -1123,7 +1136,7 @@ class LevelingAnnounceTemplateModal(ui.Modal):
         await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
 
         await self.parent_view.build()
-        await interaction.response.edit_message(view=self.parent_view)
+        await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 class LevelingAccentColorModal(ui.Modal):
@@ -1133,6 +1146,8 @@ class LevelingAccentColorModal(ui.Modal):
         super().__init__(title=get_string("leveling.modal.accent_color_title", lang))
         self.parent_view = parent_view
         self.lang = lang
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("leveling.modal.accent_color_help", lang)))
         self.color_input = ui.TextInput(
             label=get_string("leveling.modal.accent_color_label", lang),
             placeholder="#5865F2",
@@ -1160,7 +1175,7 @@ class LevelingAccentColorModal(ui.Modal):
         await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
 
         await self.parent_view.build()
-        await interaction.response.edit_message(view=self.parent_view)
+        await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 class LevelingRoleRewardModal(ui.Modal):
@@ -1171,6 +1186,8 @@ class LevelingRoleRewardModal(ui.Modal):
         self.parent_view = parent_view
         self.role_id = int(role_id)
         self.lang = lang
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("leveling.modal.reward_level_help", lang)))
         self.level_input = ui.TextInput(
             label=get_string("leveling.modal.reward_level_label", lang)[:45],
             placeholder=get_string("leveling.modal.reward_level_placeholder", lang)[:100],
@@ -1200,7 +1217,7 @@ class LevelingRoleRewardModal(ui.Modal):
         self.parent_view._selected_reward_role_id = None
 
         await self.parent_view.build()
-        await interaction.response.edit_message(view=self.parent_view)
+        await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 class LevelingIdListModal(ui.Modal):
@@ -1215,6 +1232,9 @@ class LevelingIdListModal(ui.Modal):
         field = "ignored_channel_ids" if kind == "channel" else "ignored_role_ids"
         existing = " ".join(str(x) for x in (config.get(field) or []))
 
+        if hasattr(ui, "TextDisplay"):
+            help_key = "leveling.modal.channel_help" if kind == "channel" else "leveling.modal.ignored_roles_help"
+            self.add_item(ui.TextDisplay(content=get_string(help_key, lang)))
         label_key = "leveling.modal.channel_label" if kind == "channel" else "leveling.modal.ignored_roles_label"
         ph_key = "leveling.modal.channel_placeholder" if kind == "channel" else "leveling.modal.roles_placeholder"
         self.ids_input = ui.TextInput(
@@ -1254,7 +1274,7 @@ class LevelingIdListModal(ui.Modal):
         await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
 
         await self.parent_view.build()
-        await interaction.response.edit_message(view=self.parent_view)
+        await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 # ---------------------------------------------------------------------------
@@ -1351,7 +1371,7 @@ class LevelingDashboardView(ui.LayoutView):
             async def _switch(interaction: discord.Interaction, target_tab: str = tab_id):
                 self.active_tab = target_tab
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
             btn.callback = _switch
             buttons.append(btn)
@@ -1368,7 +1388,7 @@ class LevelingDashboardView(ui.LayoutView):
             cur[target_field] = not bool(cur[target_field])
             await save_leveling_config(self.server_settings, self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         btn.callback = _toggle_cb
         return ui.Section(
@@ -1455,7 +1475,7 @@ class LevelingDashboardView(ui.LayoutView):
             cur["global_multiplier"] = round(float(mult_select.values[0]), 2)
             await save_leveling_config(self.server_settings, self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         mult_select.callback = _global_mult_cb
         items.append(ui.ActionRow(mult_select))
@@ -1513,7 +1533,7 @@ class LevelingDashboardView(ui.LayoutView):
         async def _pick_role_cb(interaction: discord.Interaction):
             self._selected_mult_role_id = int(role_select.values[0].id) if role_select.values else None
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         role_select.callback = _pick_role_cb
         items.append(ui.ActionRow(role_select))
@@ -1562,7 +1582,7 @@ class LevelingDashboardView(ui.LayoutView):
                 cur["role_multipliers"][key] = round(float(choice), 2)
             await save_leveling_config(self.server_settings, self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         role_mult_select.callback = _set_role_mult_cb
         items.append(ui.ActionRow(role_mult_select))
@@ -1599,7 +1619,7 @@ class LevelingDashboardView(ui.LayoutView):
             async def _pick_ch_cb(interaction: discord.Interaction):
                 self._selected_mult_channel_id = int(ch_select.values[0].id) if ch_select.values else None
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
             ch_select.callback = _pick_ch_cb
             items.append(ui.ActionRow(ch_select))
@@ -1648,7 +1668,7 @@ class LevelingDashboardView(ui.LayoutView):
                 cur["channel_multipliers"][key] = round(float(choice), 2)
             await save_leveling_config(self.server_settings, self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         ch_mult_select.callback = _set_ch_mult_cb
         items.append(ui.ActionRow(ch_mult_select))
@@ -1680,7 +1700,7 @@ class LevelingDashboardView(ui.LayoutView):
             cur["announce_mode"] = mode_select.values[0]
             await save_leveling_config(self.server_settings, self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         mode_select.callback = _mode_cb
         items.append(ui.ActionRow(mode_select))
@@ -1709,7 +1729,7 @@ class LevelingDashboardView(ui.LayoutView):
                 cur["announce_channel_id"] = int(ch_select.values[0].id) if ch_select.values else None
                 await save_leveling_config(self.server_settings, self.guild.id, cur)
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
             ch_select.callback = _ch_cb
             items.append(ui.ActionRow(ch_select))
@@ -1811,7 +1831,7 @@ class LevelingDashboardView(ui.LayoutView):
             if not reward_role_select.values:
                 self._selected_reward_role_id = None
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
                 return
 
             role = reward_role_select.values[0]
@@ -1848,7 +1868,7 @@ class LevelingDashboardView(ui.LayoutView):
 
             self._selected_reward_role_id = int(role.id)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         reward_role_select.callback = _pick_reward_role_cb
         items.append(ui.ActionRow(reward_role_select))
@@ -1917,7 +1937,7 @@ class LevelingDashboardView(ui.LayoutView):
                 cur["role_rewards"].pop(lvl_key, None)
                 await save_leveling_config(self.server_settings, self.guild.id, cur)
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
             remove_select.callback = _remove_reward_cb
             items.append(ui.ActionRow(remove_select))
@@ -1949,7 +1969,7 @@ class LevelingDashboardView(ui.LayoutView):
                 cur["ignored_channel_ids"] = [int(c.id) for c in ign_ch_select.values]
                 await save_leveling_config(self.server_settings, self.guild.id, cur)
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
             ign_ch_select.callback = _ign_ch_cb
             items.append(ui.ActionRow(ign_ch_select))
@@ -1978,7 +1998,7 @@ class LevelingDashboardView(ui.LayoutView):
             cur["ignored_role_ids"] = [int(r.id) for r in ign_role_select.values]
             await save_leveling_config(self.server_settings, self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         ign_role_select.callback = _ign_role_cb
         items.append(ui.ActionRow(ign_role_select))
@@ -2000,7 +2020,7 @@ class LevelingDashboardView(ui.LayoutView):
             cur["enabled"] = not cur["enabled"]
             await save_leveling_config(self.server_settings, self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         master_btn.callback = _toggle_master
 
