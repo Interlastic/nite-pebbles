@@ -37,23 +37,35 @@ if "discord" not in sys.modules:
                 self.kwargs = kwargs
 
         class _Color:
+            def __init__(self, value: int = 0x5865F2):
+                self.value = value
+
+            def __eq__(self, other):
+                if isinstance(other, _Color):
+                    return self.value == other.value
+                return self.value == other
+
             @staticmethod
             def blurple():
-                return 0x5865F2
+                return _Color(0x5865F2)
 
             @staticmethod
             def green():
-                return 0x57F287
+                return _Color(0x57F287)
 
             @staticmethod
             def red():
-                return 0xED4245
+                return _Color(0xED4245)
 
         class _ButtonStyle:
             primary = 1
             secondary = 2
             success = 3
             danger = 4
+
+        class _TextStyle:
+            short = 1
+            paragraph = 2
 
         class _HTTPException(Exception):
             pass
@@ -69,6 +81,7 @@ if "discord" not in sys.modules:
         discord_mod.Permissions = _Permissions
         discord_mod.Color = _Color
         discord_mod.ButtonStyle = _ButtonStyle
+        discord_mod.TextStyle = _TextStyle
         discord_mod.HTTPException = _HTTPException
         discord_mod.Forbidden = _Forbidden
         discord_mod.abc = types.SimpleNamespace(User=object)
@@ -96,16 +109,21 @@ if "discord" not in sys.modules:
             def __init__(self, *args, **kwargs):
                 self.kwargs = kwargs
 
+        class _DummyComponent:
+            def __init__(self, *args, **kwargs):
+                self.args = args
+                self.kwargs = kwargs
+
         ui_mod.LayoutView = _LayoutView
         ui_mod.Modal = _Modal
         ui_mod.Button = _Button
-        ui_mod.TextInput = MagicMock
-        ui_mod.TextDisplay = MagicMock
-        ui_mod.Separator = MagicMock
-        ui_mod.Section = MagicMock
-        ui_mod.Thumbnail = MagicMock
-        ui_mod.Container = MagicMock
-        ui_mod.ActionRow = MagicMock
+        ui_mod.TextInput = _DummyComponent
+        ui_mod.TextDisplay = _DummyComponent
+        ui_mod.Separator = _DummyComponent
+        ui_mod.Section = _DummyComponent
+        ui_mod.Thumbnail = _DummyComponent
+        ui_mod.Container = _DummyComponent
+        ui_mod.ActionRow = _DummyComponent
         ui_mod.Item = object
 
         app_commands_mod = types.ModuleType("discord.app_commands")
@@ -341,8 +359,19 @@ class TestSettingsValidationAndRegistry(unittest.TestCase):
             "leveling.cooldown_seconds",
             "leveling.xp_min",
             "leveling.xp_max",
+            "leveling.min_message_length",
+            "leveling.ignore_commands",
+            "leveling.global_multiplier",
+            "leveling.channel_multipliers",
+            "leveling.role_multipliers",
             "leveling.announce_mode",
             "leveling.announce_channel_id",
+            "leveling.level_up_message",
+            "leveling.announce_delete_after_seconds",
+            "leveling.card_accent_color",
+            "leveling.dm_on_reward",
+            "leveling.pebbles_reward_per_level",
+            "leveling.reset_on_leave",
             "leveling.ignored_channel_ids",
             "leveling.ignored_role_ids",
             "leveling.role_rewards",
@@ -352,6 +381,98 @@ class TestSettingsValidationAndRegistry(unittest.TestCase):
             defn = settings_registry.get(key)
             self.assertIsNotNone(defn, f"Missing setting registration: {key}")
             self.assertEqual(defn.category, "leveling")
+
+    def test_new_config_fields_clamping_and_validators(self):
+        cfg = normalize_leveling_config(
+            {
+                "min_message_length": 500,
+                "ignore_commands": False,
+                "global_multiplier": 9.9,
+                "channel_multipliers": {"10": 2.5, "20": 0.01, "bad": 2.0},
+                "role_multipliers": {"30": 6.0},
+                "level_up_message": "  GG {user}!  ",
+                "announce_delete_after_seconds": 999,
+                "card_accent_color": "00ffaa",
+                "dm_on_reward": True,
+                "pebbles_reward_per_level": 50000,
+                "reset_on_leave": True,
+            }
+        )
+        self.assertEqual(cfg["min_message_length"], 100)
+        self.assertFalse(cfg["ignore_commands"])
+        self.assertEqual(cfg["global_multiplier"], 5.0)
+        self.assertEqual(cfg["channel_multipliers"], {"10": 2.5, "20": 0.25})
+        self.assertEqual(cfg["role_multipliers"], {"30": 5.0})
+        self.assertEqual(cfg["level_up_message"], "GG {user}!")
+        self.assertEqual(cfg["announce_delete_after_seconds"], 300)
+        self.assertEqual(cfg["card_accent_color"], "#00FFAA")
+        self.assertTrue(cfg["dm_on_reward"])
+        self.assertEqual(cfg["pebbles_reward_per_level"], 10000)
+        self.assertTrue(cfg["reset_on_leave"])
+
+        # Hex validator
+        self.assertEqual(leveling.validate_hex_color("#abcdef"), "#ABCDEF")
+        self.assertEqual(leveling.validate_hex_color("123456"), "#123456")
+        with self.assertRaises(ValueError):
+            leveling.validate_hex_color("#12345")
+        with self.assertRaises(ValueError):
+            leveling.validate_hex_color("ZZZZZZ")
+
+        # Parse hex color
+        self.assertEqual(leveling.parse_hex_color("#FF0000"), discord.Color(0xFF0000))
+        self.assertEqual(leveling.parse_hex_color("not-a-color"), discord.Color.blurple())
+
+        # Multipliers map validator
+        self.assertEqual(
+            leveling.validate_multipliers_map({"<#123>": "1.5"}, kind="channel"),
+            {"123": 1.5},
+        )
+        self.assertEqual(
+            leveling.validate_multipliers_map({"<@&456>": 2}, kind="role"),
+            {"456": 2.0},
+        )
+        with self.assertRaises(ValueError):
+            leveling.validate_multipliers_map({"123": 10.0}, kind="channel")
+        with self.assertRaises(ValueError):
+            leveling.validate_multipliers_map({"bad": 1.5}, kind="role")
+
+
+class TestMultipliersAndTemplates(unittest.TestCase):
+    def test_effective_multiplier_and_apply(self):
+        cfg = normalize_leveling_config(
+            {
+                "global_multiplier": 1.5,
+                "channel_multipliers": {"10": 2.0},
+                "role_multipliers": {"100": 1.2, "200": 2.5},
+            }
+        )
+        # Global * channel * max(role) = 1.5 * 2.0 * 2.5 = 7.5
+        mult = leveling.compute_effective_multiplier(cfg, channel_id=10, role_ids=[100, 200])
+        self.assertEqual(mult, 7.5)
+        self.assertEqual(leveling.apply_xp_multiplier(20, mult), 150)
+
+        # Thread inherits parent channel multiplier
+        thread_mult = leveling.compute_effective_multiplier(
+            cfg, channel_id=999, role_ids=[], parent_channel_id=10
+        )
+        self.assertEqual(thread_mult, 3.0)
+
+        # Minimum 1 XP even with tiny multiplier
+        self.assertEqual(leveling.apply_xp_multiplier(1, 0.25), 1)
+
+    def test_render_level_up_message(self):
+        out = leveling.render_level_up_message(
+            "GG {user}! Level {level} (+{xp} XP, total {total_xp}) {rewards} {unmatched}",
+            user="<@1>",
+            level=5,
+            xp=45,
+            total_xp=1250,
+            rewards="Unlocked role: @VIP",
+        )
+        self.assertEqual(
+            out,
+            "GG <@1>! Level 5 (+45 XP, total 1,250) Unlocked role: @VIP {unmatched}",
+        )
 
 
 class TestCooldownAndEligibility(unittest.TestCase):
@@ -368,10 +489,12 @@ class TestCooldownAndEligibility(unittest.TestCase):
         user_id: int = 100,
         is_bot: bool = False,
         role_ids: List[int] | None = None,
+        content: str = "hello world",
     ):
         msg = MagicMock()
         msg.guild = MagicMock(id=guild_id)
         msg.channel = MagicMock(id=channel_id, parent_id=parent_id)
+        msg.content = content
         author = MagicMock(spec=discord.Member)
         author.id = user_id
         author.bot = is_bot
@@ -408,6 +531,29 @@ class TestCooldownAndEligibility(unittest.TestCase):
         cfg["enabled"] = False
         self.assertFalse(self.cog._is_message_eligible(self._make_message(channel_id=20), cfg))
 
+    def test_min_message_length_and_ignore_commands(self):
+        cfg = normalize_leveling_config(
+            {
+                "enabled": True,
+                "min_message_length": 5,
+                "ignore_commands": True,
+            }
+        )
+        # Too short
+        self.assertFalse(self.cog._is_message_eligible(self._make_message(content="hi"), cfg))
+        self.assertFalse(self.cog._is_message_eligible(self._make_message(content="   ok  "), cfg))
+        # Command prefixes
+        for prefix in ("/", "!", "?", "."):
+            self.assertFalse(
+                self.cog._is_message_eligible(self._make_message(content=f"{prefix}help me"), cfg)
+            )
+        # Valid message
+        self.assertTrue(self.cog._is_message_eligible(self._make_message(content="hello there"), cfg))
+
+        # Disable ignore_commands -> command prefix allowed
+        cfg["ignore_commands"] = False
+        self.assertTrue(self.cog._is_message_eligible(self._make_message(content="!help me"), cfg))
+
 
 class TestLevelingStore(unittest.IsolatedAsyncioTestCase):
     async def test_store_crud_and_leaderboard(self):
@@ -430,6 +576,41 @@ class TestLevelingStore(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(await store.get_user_rank(1, 300))
         stats = await store.get_user_stats(1, 300)
         self.assertEqual(stats, {"xp": 0, "messages": 0})
+
+    async def test_reset_on_leave_listener(self):
+        store = LevelingStore(InMemoryDB())
+        await store.add_xp(1, 100, 250)
+        server_settings = InMemoryServerSettings(
+            {1: {"language": "en", "leveling": {"enabled": True, "reset_on_leave": False}}}
+        )
+        bot = MagicMock(server_settings=server_settings)
+        cog = LevelingCog(bot, store=store)
+
+        member = MagicMock(spec=discord.Member)
+        member.id = 100
+        member.bot = False
+        member.guild = MagicMock(id=1)
+
+        # Disabled -> keeps XP
+        await cog.on_member_remove(member)
+        self.assertEqual((await store.get_user_stats(1, 100))["xp"], 250)
+
+        # Enabled -> clears XP
+        server_settings.store[1]["leveling"]["reset_on_leave"] = True
+        await cog.on_member_remove(member)
+        self.assertEqual((await store.get_user_stats(1, 100))["xp"], 0)
+
+    async def test_dashboard_builds_all_four_tabs(self):
+        server_settings = InMemoryServerSettings(
+            {1: {"language": "en", "leveling": {"enabled": True, "card_accent_color": "#57F287"}}}
+        )
+        bot = MagicMock(server_settings=server_settings)
+        guild = MagicMock(id=1)
+        user = MagicMock(id=100)
+        for tab in leveling.LevelingDashboardView.TABS:
+            view = leveling.LevelingDashboardView(bot, server_settings, guild, user, active_tab=tab)
+            await view.build()
+            self.assertGreaterEqual(len(view._items), 3)
 
 
 class TestLocalesAndStaticCompliance(unittest.TestCase):
