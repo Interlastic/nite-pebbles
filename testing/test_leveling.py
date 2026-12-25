@@ -85,6 +85,15 @@ if "discord" not in sys.modules:
         discord_mod.TextStyle = _TextStyle
         discord_mod.SeparatorSpacing = types.SimpleNamespace(small="small", large="large")
         discord_mod.ChannelType = types.SimpleNamespace(text="text", voice="voice", category="category", news="news", forum="forum")
+        class _SelectOption:
+            def __init__(self, label="", value="", description="", default=False, emoji=None):
+                self.label = label
+                self.value = value
+                self.description = description
+                self.default = default
+                self.emoji = emoji
+
+        discord_mod.SelectOption = _SelectOption
         discord_mod.Object = lambda id: types.SimpleNamespace(id=id)
         discord_mod.HTTPException = _HTTPException
         discord_mod.Forbidden = _Forbidden
@@ -116,13 +125,26 @@ if "discord" not in sys.modules:
         class _Button:
             def __init__(self, *args, **kwargs):
                 self.kwargs = kwargs
+                self.label = kwargs.get("label")
+                self.style = kwargs.get("style")
+                self.custom_id = kwargs.get("custom_id")
+                self.disabled = kwargs.get("disabled", False)
+                self.callback = None
 
         class _DummyComponent:
             def __init__(self, *args, **kwargs):
                 self.args = args
                 self.kwargs = kwargs
+                self.children = [a for a in args if not isinstance(a, (str, bytes, int, float, bool, type(None)))]
                 self.options = []
                 self.values = []
+                for k, v in kwargs.items():
+                    if k not in ("options", "values"):
+                        setattr(self, k, v)
+                if "options" in kwargs:
+                    self.options = list(kwargs["options"])
+                if "values" in kwargs:
+                    self.values = list(kwargs["values"])
 
             def add_option(self, *args, **kwargs):
                 self.options.append((args, kwargs))
@@ -130,16 +152,16 @@ if "discord" not in sys.modules:
         ui_mod.LayoutView = _LayoutView
         ui_mod.Modal = _Modal
         ui_mod.Button = _Button
-        ui_mod.TextInput = _DummyComponent
-        ui_mod.TextDisplay = _DummyComponent
-        ui_mod.Separator = _DummyComponent
-        ui_mod.Section = _DummyComponent
-        ui_mod.Thumbnail = _DummyComponent
-        ui_mod.Container = _DummyComponent
-        ui_mod.ActionRow = _DummyComponent
-        ui_mod.Select = _DummyComponent
-        ui_mod.RoleSelect = _DummyComponent
-        ui_mod.ChannelSelect = _DummyComponent
+        ui_mod.TextInput = type("TextInput", (_DummyComponent,), {})
+        ui_mod.TextDisplay = type("TextDisplay", (_DummyComponent,), {})
+        ui_mod.Separator = type("Separator", (_DummyComponent,), {})
+        ui_mod.Section = type("Section", (_DummyComponent,), {})
+        ui_mod.Thumbnail = type("Thumbnail", (_DummyComponent,), {})
+        ui_mod.Container = type("Container", (_DummyComponent,), {})
+        ui_mod.ActionRow = type("ActionRow", (_DummyComponent,), {})
+        ui_mod.Select = type("Select", (_DummyComponent,), {})
+        ui_mod.RoleSelect = type("RoleSelect", (_DummyComponent,), {})
+        ui_mod.ChannelSelect = type("ChannelSelect", (_DummyComponent,), {})
         ui_mod.Item = object
 
         app_commands_mod = types.ModuleType("discord.app_commands")

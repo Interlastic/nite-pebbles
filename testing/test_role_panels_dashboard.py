@@ -8,7 +8,7 @@ import sys
 import types
 import unittest
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -361,9 +361,18 @@ class _FakeServerSettings:
 def _walk_components(node):
     """Yield every component in a LayoutView tree."""
     yield node
-    for child in getattr(node, "children", []):
+    children = getattr(node, "children", None)
+    if children is None:
+        children = [
+            item
+            for item in getattr(node, "args", ())
+            if not isinstance(item, (str, bytes, int, float, bool, type(None)))
+        ]
+    for child in children:
         yield from _walk_components(child)
     acc = getattr(node, "accessory", None)
+    if acc is None:
+        acc = getattr(node, "kwargs", {}).get("accessory") if isinstance(getattr(node, "kwargs", None), dict) else None
     if acc is not None:
         yield from _walk_components(acc)
 
@@ -387,8 +396,32 @@ def _make_interaction(user, channel=None):
     return inter
 
 
+def _make_json_get_string():
+    cache = {}
+    for lang in ("en", "de", "pl"):
+        with open(REPO_ROOT / "locales" / f"{lang}.json", "r", encoding="utf-8") as f:
+            cache[lang] = json.load(f)
+
+    def _get_string(key: str, lang: str = "en", **kwargs):
+        node = cache.get(lang, cache["en"])
+        for part in key.split("."):
+            if isinstance(node, dict) and part in node:
+                node = node[part]
+            else:
+                return key
+        return node.format(**kwargs) if isinstance(node, str) and kwargs else node
+
+    return _get_string
+
+
+_REAL_GET_STRING = _make_json_get_string()
+
+
 class TestRolePanelsDashboardBuilder(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
+        patcher = patch.object(role_panels, "get_string", _REAL_GET_STRING)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.settings = _FakeServerSettings()
         self.bot = MagicMock()
         self.bot.server_settings = self.settings

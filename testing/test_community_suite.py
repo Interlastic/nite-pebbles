@@ -237,6 +237,8 @@ def _install_mock_modules():
             ac_existing.Choice = _Choice
         if not hasattr(ac_existing, "choices"):
             ac_existing.choices = lambda *_args, **_kwargs: (lambda fn: fn)
+        if not hasattr(ac_existing, "autocomplete"):
+            ac_existing.autocomplete = lambda *_args, **_kwargs: (lambda fn: fn)
 
     if "discord.ext.tasks" not in sys.modules:
         tasks_mod = types.ModuleType("discord.ext.tasks")
