@@ -647,7 +647,11 @@
     },
     "level_up": {
       "title": "Level Up!",
-      "message": "<:ch:1481722599590334565> {user} hat gerade **Level {level}** erreicht!"
+      "message": "<:ch:1481722599590334565> {user} hat gerade **Level {level}** erreicht!",
+      "reward_roles": "Freigeschaltete Rolle(n): {roles}",
+      "reward_pebbles": "**{amount}** <:pebble:1568716663799676948> erhalten",
+      "reward_dm_title": "Level-Up-Belohnung freigeschaltet",
+      "reward_dm_body": "Glueckwunsch! Auf **{guild}** hast du **Level {level}** erreicht und erhalten:\n{rewards}"
     },
     "give_xp": {
       "title": "XP vergeben",
@@ -745,14 +749,44 @@
       "formula_title": "Level-Formel bearbeiten",
       "formula_label": "Formel (max. 50 Zeichen, 'level' als Variable)",
       "formula_placeholder": "z.B. 100 * level ** 1.5",
-      "formula_fallback_warning": "<:wn:1520360511039082537> Deine Formel konnte nicht validiert werden — sie fällt auf die Standardkurve zurück (`100 * level ** 1.5`). Überprüfe, ob du nur `level` als Variable und Standard-Rechenoperatoren verwendest."
+      "formula_fallback_warning": "<:wn:1520360511039082537> Deine Formel konnte nicht validiert werden — sie fällt auf die Standardkurve zurück (`100 * level ** 1.5`). Überprüfe, ob du nur `level` als Variable und Standard-Rechenoperatoren verwendest.",
+      "global_multiplier_label": "Globaler XP-Multiplikator (0.25-5.0)",
+      "channel_multipliers_title": "Kanal-XP-Multiplikatoren bearbeiten",
+      "channel_multipliers_label": "Format: kanal_id:multiplikator (eine pro Zeile)",
+      "invalid_multipliers": "Ungueltiges Format. Nutze `id:multiplikator` (0.25 bis 5.0), eine pro Zeile.",
+      "template_title": "Level-Up-Nachricht & Auto-Loeschen",
+      "template_label": "Vorlage ({user}, {level}, {xp}, {total_xp}, {rewards})",
+      "template_placeholder": "Leer lassen fuer Standardnachricht.",
+      "delete_after_label": "Auto-Loeschen nach Sekunden (0-300, 0 = aus)",
+      "accent_color_title": "Karten-Akzentfarbe bearbeiten",
+      "accent_color_label": "Hex-Farbe (#RRGGBB)",
+      "invalid_hex_color": "Bitte gib eine gueltige 6-stellige Hex-Farbe wie `#5865F2` ein.",
+      "pebbles_reward_title": "Pebbles-Belohnung bearbeiten",
+      "pebbles_reward_label": "Pebbles pro erreichtem Level (0-10000)"
     },
     "dashboard": {
       "button_label": "Leveling",
       "summary": "**Status:** {status}\n**XP-Bereich:** {xp_min}–{xp_max} XP / Nachricht\n**Abkühlzeit:** {cooldown}s\n**Ankündigungen:** {announce}\n**Rollenbelohnungen:** {rewards_count} konfiguriert ({stack_mode})",
       "stack_yes": "Stapeln",
       "stack_no": "Höchste ersetzen",
-      "toggle_stack_btn": "Stapeln/Ersetzen wechseln"
+      "toggle_stack_btn": "Stapeln/Ersetzen wechseln",
+      "tab_overview": "Uebersicht",
+      "tab_xp": "XP & Multiplikatoren",
+      "tab_announcements": "Ankuendigungen",
+      "tab_rewards": "Belohnungen & Filter",
+      "overview_body": "**Status:** {status}\n**XP-Bereich:** {xp_min}-{xp_max} XP / Nachricht\n**Cooldown:** {cooldown}s\n**Globaler Multiplikator:** `{global_mult}`\n**Ankuendigungen:** {announce}\n**Rollen-Belohnungen:** {rewards_count} konfiguriert ({stack_mode})\n**Pebbles pro Level:** {pebbles}\n**Reset bei Austritt:** {reset_on_leave}",
+      "xp_body": "**XP-Bereich:** {xp_min}-{xp_max} XP / Nachricht\n**Cooldown:** {cooldown}s\n**Min. Nachrichtenlaenge:** {min_length} Zeichen\n**Befehle ignorieren:** {ignore_commands}\n**Globaler Multiplikator:** `{global_mult}`\n**Kanal-Multiplikatoren:** {channel_mults}\n**Rollen-Multiplikatoren:** {role_mults}",
+      "announcements_body": "**Modus:** {mode}\n**Eigener Kanal:** {channel}\n**Auto-Loeschen:** {delete_after}\n**Karten-Akzentfarbe:** `{accent_color}`\n**DM bei Belohnung:** {dm_on_reward}\n**Eigene Nachricht:**\n{template}",
+      "rewards_body": "**Rollen-Belohnungen:** {rewards_count} konfiguriert ({stack_mode})\n**Pebbles pro Level:** {pebbles}\n**Reset bei Austritt:** {reset_on_leave}\n**Ignorierte Kanaele:** {ignored_channels}\n**Ignorierte Rollen:** {ignored_roles}",
+      "template_default": "*Standard-Nachricht*",
+      "toggle_ignore_commands_btn": "Befehle ignorieren",
+      "edit_channel_mult_btn": "Kanal-Multiplikatoren",
+      "edit_role_mult_btn": "Rollen-Multiplikatoren",
+      "edit_template_btn": "Nachricht & Auto-Loeschen",
+      "edit_color_btn": "Akzentfarbe",
+      "toggle_dm_reward_btn": "DM bei Belohnung",
+      "edit_pebbles_btn": "Pebbles pro Level",
+      "toggle_reset_leave_btn": "Reset bei Austritt"
     },
     "admin": {
       "toggle_title": "Leveling aktualisiert",

@@ -647,7 +647,11 @@
     },
     "level_up": {
       "title": "Level Up!",
-      "message": "<:ch:1481722599590334565> {user} just reached **Level {level}**!"
+      "message": "<:ch:1481722599590334565> {user} just reached **Level {level}**!",
+      "reward_roles": "Unlocked role(s): {roles}",
+      "reward_pebbles": "Earned **{amount}** <:pebble:1568716663799676948>",
+      "reward_dm_title": "Level-Up Reward Unlocked",
+      "reward_dm_body": "Congratulations! In **{guild}**, you reached **Level {level}** and received:\n{rewards}"
     },
     "give_xp": {
       "title": "XP Given",
@@ -745,14 +749,44 @@
       "formula_title": "Edit Level Formula",
       "formula_label": "Formula (max 50 chars, use 'level' as variable)",
       "formula_placeholder": "e.g. 100 * level ** 1.5",
-      "formula_fallback_warning": "<:wn:1520360511039082537> Your formula could not be validated — it will fall back to the default curve (`100 * level ** 1.5`) when computing XP. Check that it only uses `level` as a variable and standard math operators."
+      "formula_fallback_warning": "<:wn:1520360511039082537> Your formula could not be validated — it will fall back to the default curve (`100 * level ** 1.5`) when computing XP. Check that it only uses `level` as a variable and standard math operators.",
+      "global_multiplier_label": "Global XP multiplier (0.25-5.0)",
+      "channel_multipliers_title": "Edit Channel XP Multipliers",
+      "channel_multipliers_label": "Format: channel_id:multiplier (one per line)",
+      "invalid_multipliers": "Invalid format. Use `id:multiplier` (0.25 to 5.0), one per line.",
+      "template_title": "Edit Level-Up Message & Auto-Delete",
+      "template_label": "Custom message ({user}, {level}, {xp}, {total_xp}, {rewards})",
+      "template_placeholder": "Leave blank for the default message.",
+      "delete_after_label": "Auto-delete after seconds (0-300, 0 = off)",
+      "accent_color_title": "Edit Card Accent Color",
+      "accent_color_label": "Hex color (#RRGGBB)",
+      "invalid_hex_color": "Please enter a valid 6-digit hex color like `#5865F2`.",
+      "pebbles_reward_title": "Edit Pebbles Reward",
+      "pebbles_reward_label": "Pebbles awarded per level gained (0-10000)"
     },
     "dashboard": {
       "button_label": "Leveling",
       "summary": "**Status:** {status}\n**XP Range:** {xp_min}–{xp_max} XP / message\n**Cooldown:** {cooldown}s\n**Announcements:** {announce}\n**Role Rewards:** {rewards_count} configured ({stack_mode})",
       "stack_yes": "Stacking",
       "stack_no": "Replace highest",
-      "toggle_stack_btn": "Toggle Stack/Replace"
+      "toggle_stack_btn": "Toggle Stack/Replace",
+      "tab_overview": "Overview",
+      "tab_xp": "XP & Multipliers",
+      "tab_announcements": "Announcements",
+      "tab_rewards": "Rewards & Ignores",
+      "overview_body": "**Status:** {status}\n**XP Range:** {xp_min}-{xp_max} XP / message\n**Cooldown:** {cooldown}s\n**Global Multiplier:** `{global_mult}`\n**Announcements:** {announce}\n**Role Rewards:** {rewards_count} configured ({stack_mode})\n**Pebbles per Level:** {pebbles}\n**Reset on Leave:** {reset_on_leave}",
+      "xp_body": "**XP Range:** {xp_min}-{xp_max} XP / message\n**Cooldown:** {cooldown}s\n**Min Message Length:** {min_length} chars\n**Ignore Commands:** {ignore_commands}\n**Global Multiplier:** `{global_mult}`\n**Channel Multipliers:** {channel_mults}\n**Role Multipliers:** {role_mults}",
+      "announcements_body": "**Mode:** {mode}\n**Custom Channel:** {channel}\n**Auto-Delete:** {delete_after}\n**Card Accent Color:** `{accent_color}`\n**DM on Reward:** {dm_on_reward}\n**Custom Message:**\n{template}",
+      "rewards_body": "**Role Rewards:** {rewards_count} configured ({stack_mode})\n**Pebbles per Level:** {pebbles}\n**Reset on Leave:** {reset_on_leave}\n**Ignored Channels:** {ignored_channels}\n**Ignored Roles:** {ignored_roles}",
+      "template_default": "*Default localized message*",
+      "toggle_ignore_commands_btn": "Toggle Ignore Commands",
+      "edit_channel_mult_btn": "Channel Multipliers",
+      "edit_role_mult_btn": "Role Multipliers",
+      "edit_template_btn": "Message & Auto-Delete",
+      "edit_color_btn": "Card Accent Color",
+      "toggle_dm_reward_btn": "Toggle DM on Reward",
+      "edit_pebbles_btn": "Pebbles per Level",
+      "toggle_reset_leave_btn": "Toggle Reset on Leave"
     },
     "admin": {
       "toggle_title": "Leveling Updated",
