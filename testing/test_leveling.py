@@ -98,6 +98,10 @@ if "discord" not in sys.modules:
             def add_item(self, item):
                 self._items.append(item)
 
+            @property
+            def children(self):
+                return self._items
+
         class _Modal:
             def __init__(self, *args, **kwargs):
                 self._items = []
@@ -124,6 +128,8 @@ if "discord" not in sys.modules:
         ui_mod.Thumbnail = _DummyComponent
         ui_mod.Container = _DummyComponent
         ui_mod.ActionRow = _DummyComponent
+        ui_mod.RoleSelect = _DummyComponent
+        ui_mod.ChannelSelect = _DummyComponent
         ui_mod.Item = object
 
         app_commands_mod = types.ModuleType("discord.app_commands")
