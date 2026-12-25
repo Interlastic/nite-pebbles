@@ -28,13 +28,15 @@ class BrowserManager:
         try:
             self.playwright = await async_playwright().start()
             
-            # Optimized for Jetson ARM64
-            executable_path = "/usr/bin/chromium"
-            if not os.path.exists(executable_path):
-                executable_path = "/usr/bin/chromium-browser"
+            # Optimized for Jetson ARM64 / Ubuntu / VM environments
+            executable_path = None
+            for candidate in ("/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"):
+                if os.path.exists(candidate):
+                    executable_path = candidate
+                    break
             
             self.browser = await self.playwright.chromium.launch(
-                executable_path=executable_path if os.path.exists(executable_path) else None,
+                executable_path=executable_path,
                 headless=True,
                 args=[
                     '--no-sandbox',
@@ -62,7 +64,15 @@ class BrowserManager:
         self.context = None
         self.playwright = None
 
-    async def render_html_to_png(self, html: str, width: int = 800, height: int = 550, wait_for: str = "networkidle", selector: str = "body") -> bytes:
+    async def render_html_to_png(
+        self,
+        html: str,
+        width: int = 800,
+        height: int = 550,
+        wait_for: str = "networkidle",
+        selector: str = "body",
+        scale: float = 2.0,
+    ) -> bytes:
         """
         Renders HTML to PNG bytes. 
         Automatically handles browser startup and page cleanup.
@@ -74,8 +84,14 @@ class BrowserManager:
         if not self.browser:
             raise Exception("Browser failed to start.")
 
-        # Create a new page for each render to avoid state leakage
-        page = await self.context.new_page()
+        # Use a dedicated context when a custom scale factor is requested so high-DPI
+        # renders never leak state or scaling into other concurrent pages.
+        temp_context = None
+        if scale and scale != 1.0:
+            temp_context = await self.browser.new_context(device_scale_factor=float(scale))
+            page = await temp_context.new_page()
+        else:
+            page = await self.context.new_page()
         try:
             # Set a large enough viewport height to avoid scrolling issues during layout
             await page.set_viewport_size({"width": width, "height": max(height, 3000)})
@@ -103,7 +119,16 @@ class BrowserManager:
             return screenshot_bytes
         finally:
             await page.close()
+            if temp_context is not None:
+                await temp_context.close()
 
-async def html_to_png(html: str, width: int = 800, height: int = 550, wait_for: str = "networkidle", selector: str = "body") -> bytes:
+async def html_to_png(
+    html: str,
+    width: int = 800,
+    height: int = 550,
+    wait_for: str = "networkidle",
+    selector: str = "body",
+    scale: float = 2.0,
+) -> bytes:
     manager = await BrowserManager.get_instance()
-    return await manager.render_html_to_png(html, width, height, wait_for, selector)
+    return await manager.render_html_to_png(html, width, height, wait_for, selector, scale=scale)
