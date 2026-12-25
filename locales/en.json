@@ -564,14 +564,17 @@
       "body": "**Level:** {level}\n**Rank:** #{rank}\n**Total XP:** {total_xp}\n**Progress:** {current} / {needed} XP\n{progress}\n**Messages:** {messages}"
     },
     "leaderboard": {
-      "title": "🏆 Leaderboard",
+      "title": "<:cb:1494012289601503324> Leaderboard",
       "empty": "No XP data yet — start chatting to earn XP!",
       "prev": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "row": "**#{rank}** {user} — Level **{level}** ({xp} XP)",
+      "footer_ranked": "Page {page}/{pages} • Your Rank: #{rank} (Level {level}, {xp} XP)",
+      "footer_unranked": "Page {page}/{pages} • You are not ranked yet"
     },
     "level_up": {
       "title": "Level Up!",
-      "message": "✨ {user} just reached **Level {level}**!"
+      "message": "<:ch:1481722599590334565> {user} just reached **Level {level}**!"
     },
     "give_xp": {
       "title": "XP Given",
@@ -591,7 +594,10 @@
       "disabled": "The leveling system is not enabled on this server.",
       "no_data_title": "No Data",
       "no_data": "**{user}** hasn't earned any XP yet.",
-      "no_perm_title": "No Permission"
+      "no_perm_title": "No Permission",
+      "not_your_menu": "This menu belongs to someone else.",
+      "manage_guild_required": "You need the **Manage Server** permission to do that.",
+      "invalid_title": "Invalid Input"
     },
     "settings": {
       "title": "<:cb:1494012289601503324> Leveling Settings",
@@ -624,11 +630,11 @@
       "roles_edit_ignored": "Edit Ignored Roles",
       "roles_edit_mult": "Edit Multipliers",
       "roles_none": "*None*",
-      "level_roles_title": "🏅 Level Role Rewards",
+      "level_roles_title": "<:hub:1495443239237324922> Level Role Rewards",
       "level_roles_desc": "Roles automatically assigned when a user reaches a level:\n{roles}",
       "level_roles_edit": "Edit Level Roles",
       "level_roles_empty": "*None configured*",
-      "announce_title": "🚨 Announcements",
+      "announce_title": "<:wn:1520360511039082537> Announcements",
       "announce_desc": "**Level-up announcement mode:** {mode}",
       "announce_mode_disabled": "Disabled",
       "announce_mode_current": "Current Channel",
@@ -667,6 +673,30 @@
       "formula_label": "Formula (max 50 chars, use 'level' as variable)",
       "formula_placeholder": "e.g. 100 * level ** 1.5",
       "formula_fallback_warning": "<:wn:1520360511039082537> Your formula could not be validated — it will fall back to the default curve (`100 * level ** 1.5`) when computing XP. Check that it only uses `level` as a variable and standard math operators."
+    },
+    "dashboard": {
+      "button_label": "Leveling",
+      "summary": "**Status:** {status}\n**XP Range:** {xp_min}–{xp_max} XP / message\n**Cooldown:** {cooldown}s\n**Announcements:** {announce}\n**Role Rewards:** {rewards_count} configured ({stack_mode})",
+      "stack_yes": "Stacking",
+      "stack_no": "Replace highest",
+      "toggle_stack_btn": "Toggle Stack/Replace"
+    },
+    "admin": {
+      "toggle_title": "Leveling Updated",
+      "toggle_desc": "Leveling is now: {status}",
+      "reward_added_title": "Role Reward Added",
+      "reward_added_desc": "Members reaching **Level {level}** will now receive {role}.",
+      "reward_removed_title": "Role Reward Removed",
+      "reward_removed_desc": "Removed the role reward for **Level {level}**.",
+      "reward_missing_title": "Reward Not Found",
+      "reward_missing_desc": "There is no role reward configured for **Level {level}**.",
+      "reward_row": "**Level {level}** — {role}",
+      "set_xp_title": "XP Updated",
+      "set_xp_desc": "Set {user}'s XP to **{xp} XP** (Level **{level}**)."
+    },
+    "modlog": {
+      "set_xp": "{moderator} set {user}'s XP to **{xp} XP** (Level **{level}**).",
+      "reset": "{moderator} reset XP and level for {user}."
     }
   },
   "serverinfo": {

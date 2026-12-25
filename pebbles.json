@@ -242,6 +242,21 @@
         ],
         "Contributers": []
       }
+    },
+    {
+      "extension_file": "leveling",
+      "name": "Leveling & XP",
+      "description": "Server XP & leveling system with passive message XP, role rewards, V2 rank cards, leaderboards, dashboard UI, and /ask settings.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
     }
   ]
 }
