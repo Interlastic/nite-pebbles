@@ -287,6 +287,36 @@
         ],
         "Contributers": []
       }
+    },
+    {
+      "extension_file": "starboard",
+      "name": "Starboard",
+      "description": "SQL-backed starboard highlights with Components V2 cards, live reaction updates, /dashboard UI, and /ask settings.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
+    },
+    {
+      "extension_file": "giveaways",
+      "name": "Persistent Giveaways",
+      "description": "SQL-backed Components V2 giveaways with interactive Join/Leave buttons, role/level gates, and auto-draw.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
     }
   ]
 }

@@ -932,5 +932,103 @@
         "description": "ID panelu ról do usunięcia"
       }
     }
+  },
+  "starboard": {
+    "name": "starboard",
+    "description": "Konfiguruj i przeglądaj starboard serwera",
+    "parameters": {}
+  },
+  "starboard setup": {
+    "name": "konfiguruj",
+    "description": "Ustaw kanał starboard i opcjonalny próg gwiazdek",
+    "parameters": {
+      "channel": {
+        "name": "kanał",
+        "description": "Kanał tekstowy dla wiadomości starboard"
+      },
+      "threshold": {
+        "name": "próg",
+        "description": "Minimalna liczba gwiazdek (1-50)"
+      }
+    }
+  },
+  "starboard toggle": {
+    "name": "przełącz",
+    "description": "Włącz lub wyłącz starboard",
+    "parameters": {}
+  },
+  "starboard settings": {
+    "name": "ustawienia",
+    "description": "Otwórz interaktywny panel ustawień starboard",
+    "parameters": {}
+  },
+  "starboard top": {
+    "name": "top",
+    "description": "Zobacz najwyżej oceniane wiadomości na serwerze",
+    "parameters": {}
+  },
+  "giveaway": {
+    "name": "konkurs",
+    "description": "Twórz i zarządzaj konkursami na serwerze",
+    "parameters": {}
+  },
+  "giveaway create": {
+    "name": "utwórz",
+    "description": "Rozpocznij nowy konkurs",
+    "parameters": {
+      "duration": {
+        "name": "czas",
+        "description": "Czas trwania (np. 10m, 2h, 1d)"
+      },
+      "winners": {
+        "name": "zwycięzcy",
+        "description": "Liczba zwycięzców (1-20)"
+      },
+      "prize": {
+        "name": "nagroda",
+        "description": "Opis nagrody"
+      },
+      "channel": {
+        "name": "kanał",
+        "description": "Kanał docelowy (domyślnie bieżący)"
+      },
+      "required_role": {
+        "name": "rola",
+        "description": "Opcjonalna wymagana rola"
+      },
+      "min_level": {
+        "name": "min_poziom",
+        "description": "Opcjonalny minimalny poziom"
+      }
+    }
+  },
+  "giveaway end": {
+    "name": "zakończ",
+    "description": "Natychmiast zakończ aktywny konkurs",
+    "parameters": {
+      "giveaway_id": {
+        "name": "id_konkursu",
+        "description": "ID konkursu do zakończenia"
+      }
+    }
+  },
+  "giveaway reroll": {
+    "name": "wylosuj_ponownie",
+    "description": "Wylosuj nowych zwycięzców zakończonego konkursu",
+    "parameters": {
+      "giveaway_id": {
+        "name": "id_konkursu",
+        "description": "ID zakończonego konkursu"
+      },
+      "count": {
+        "name": "liczba",
+        "description": "Liczba nowych zwycięzców"
+      }
+    }
+  },
+  "giveaway list": {
+    "name": "lista",
+    "description": "Wyświetl aktywne konkursy na tym serwerze",
+    "parameters": {}
   }
 }
