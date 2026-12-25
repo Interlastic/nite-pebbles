@@ -2513,5 +2513,149 @@
       "no_permission": "You need the **Manage Server** permission to manage Anti-Raid settings."
     },
     "mod_log_entry": "**Trigger:** {trigger}\n**Member:** {user} (`{user_id}`)\n**Channel:** {channel}\n**Details:** {details}\n**Action:** {action} | **Deleted:** {deleted_count}"
+  },
+  "afk": {
+    "set": {
+      "title": "AFK Status Set",
+      "with_reason": "You are now marked as AFK: **{reason}**",
+      "no_reason": "You are now marked as AFK."
+    },
+    "cleared": {
+      "title": "Welcome Back",
+      "with_duration": "{user}, your AFK status has been cleared. You were away for **{duration}**.",
+      "simple": "{user}, your AFK status has been cleared."
+    },
+    "mention": {
+      "title": "AFK Notice",
+      "with_reason_and_time": "**{user}** is currently AFK ({since}): {reason}",
+      "with_reason": "**{user}** is currently AFK: {reason}",
+      "with_time": "**{user}** is currently AFK ({since}).",
+      "simple": "**{user}** is currently AFK."
+    },
+    "errors": {
+      "guild_only_title": "Server Only",
+      "guild_only_desc": "You can only set an AFK status inside a server.",
+      "disabled_title": "AFK Disabled",
+      "disabled_desc": "The AFK system is currently disabled on this server."
+    }
+  },
+  "reminders": {
+    "created": {
+      "title": "Reminder Scheduled",
+      "desc": "I will remind you {relative} ({full_time}):\n> {message}"
+    },
+    "delivery": {
+      "title": "Reminder",
+      "desc": "You asked to be reminded {created}:\n> {message}"
+    },
+    "list": {
+      "title": "Your Active Reminders",
+      "empty": "You have no active reminders.",
+      "entry": "**{index}.** {timestamp} ({full_time}) — {message}",
+      "footer": "{count}/{limit} active reminders",
+      "cancel_btn": "Cancel #{index}"
+    },
+    "errors": {
+      "title": "Invalid Reminder",
+      "invalid_duration": "Could not understand that duration. Try formats like `10m`, `2h30m`, `1d`, or `45s`.",
+      "too_short": "Reminders must be at least 30 seconds in the future.",
+      "too_long": "Reminders cannot be more than 365 days in the future.",
+      "empty_message": "Please provide a reminder message.",
+      "limit_title": "Reminder Limit Reached",
+      "limit_desc": "You can have at most **{limit}** active reminders at once. Cancel one with `/reminders` first.",
+      "not_yours_title": "Not Your Menu",
+      "not_yours_desc": "Only the user who opened this reminders list can interact with it.",
+      "already_gone_title": "Already Removed",
+      "already_gone_desc": "That reminder was already delivered or cancelled."
+    }
+  },
+  "role_panels": {
+    "panel": {
+      "default_title": "Self-Assignable Roles",
+      "no_roles_hint": "No roles have been added to this panel yet.",
+      "footer": "Panel ID: {panel_id}"
+    },
+    "create": {
+      "title": "Role Panel Created",
+      "desc": "Created role panel **{title}** (`{panel_id}`). Add roles with `/rolepanel add-role` and publish it with `/rolepanel post`."
+    },
+    "add_role": {
+      "title": "Role Added",
+      "desc": "Added {role} to panel `{panel_id}`. Run `/rolepanel post` to update the posted message."
+    },
+    "remove_role": {
+      "title": "Role Removed",
+      "desc": "Removed {role} from panel `{panel_id}`. Run `/rolepanel post` to update the posted message."
+    },
+    "post": {
+      "title": "Role Panel Published",
+      "posted": "Posted role panel `{panel_id}` in {channel}.",
+      "updated": "Refreshed role panel `{panel_id}` in {channel}."
+    },
+    "list": {
+      "title": "Configured Role Panels",
+      "empty": "No role panels have been configured on this server yet.",
+      "entry": "- `{panel_id}` — **{title}** ({count} roles)"
+    },
+    "delete": {
+      "title": "Role Panel Deleted",
+      "desc": "Deleted role panel `{panel_id}`."
+    },
+    "toggle": {
+      "added_title": "Role Added",
+      "added_desc": "You have been given the {role} role.",
+      "removed_title": "Role Removed",
+      "removed_desc": "The {role} role has been removed from you."
+    },
+    "logs": {
+      "created": "Created role panel `{panel_id}` (**{title}**).",
+      "role_added": "Added {role} to role panel `{panel_id}`.",
+      "role_removed": "Removed {role} from role panel `{panel_id}`.",
+      "deleted": "Deleted role panel `{panel_id}`."
+    },
+    "errors": {
+      "title": "Role Panel Error",
+      "guild_only": "Role panels can only be used inside a server.",
+      "panel_not_found": "No role panel found with ID `{panel_id}`.",
+      "panel_limit": "This server has reached the maximum of **{limit}** role panels.",
+      "role_not_found": "That role no longer exists.",
+      "everyone_role": "You cannot assign the `@everyone` role.",
+      "managed_role": "You cannot assign a managed integration or bot role.",
+      "bot_hierarchy": "I cannot manage that role because it is at or above my highest role.",
+      "user_hierarchy": "You cannot add a role that is at or above your highest role.",
+      "role_duplicate": "{role} is already on this panel.",
+      "role_limit": "A role panel can have at most **{limit}** roles.",
+      "role_not_in_panel": "That role is not configured on this panel.",
+      "send_failed": "I do not have permission to send messages in that channel.",
+      "not_yours_title": "Not Your Menu",
+      "not_yours_desc": "Only the administrator who opened this menu can interact with it.",
+      "missing_perms_title": "Missing Permissions",
+      "missing_perms_desc": "You need both **Manage Server** and **Manage Roles** permissions."
+    }
+  },
+  "autorole": {
+    "dashboard": {
+      "launcher_label": "Roles & Panels",
+      "title": "Auto-Role & Role Panels",
+      "status_enabled": "Enabled",
+      "status_disabled": "Disabled",
+      "status_line": "Auto-Role Status: **{status}**",
+      "ignore_bots_yes": "Yes",
+      "ignore_bots_no": "No",
+      "ignore_bots_line": "Ignore Bots: **{value}**",
+      "roles_line": "Join Auto-Roles: {roles}",
+      "no_roles": "None configured",
+      "panels_count": "Configured Role Panels: **{count}** (manage via `/rolepanel`)",
+      "select_placeholder": "Select roles to grant on member join...",
+      "btn_enable": "Enable Auto-Role",
+      "btn_disable": "Disable Auto-Role",
+      "btn_toggle_bots": "Toggle Ignore Bots",
+      "btn_back": "Back"
+    },
+    "logs": {
+      "roles_updated": "Updated join auto-roles: {roles}",
+      "toggled_on": "Enabled join auto-role.",
+      "toggled_off": "Disabled join auto-role."
+    }
   }
 }
