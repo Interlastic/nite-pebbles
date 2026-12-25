@@ -32,6 +32,9 @@ if "discord" not in sys.modules:
                 self.kwargs = kwargs
 
         class _Color:
+            def __init__(self, value=0):
+                self.value = value
+
             @staticmethod
             def blurple():
                 return 0x5865F2
@@ -106,15 +109,43 @@ if "discord" not in sys.modules:
             def __init__(self, *args, **kwargs):
                 self.args = args
                 self.kwargs = kwargs
+                self.children = list(args)
                 self.values = []
-                self.default_values = []
-                self.options = []
+                self.default_values = list(kwargs.get("default_values") or [])
+                self.options = list(kwargs.get("options") or [])
+                self.label = kwargs.get("label")
+                self.custom_id = kwargs.get("custom_id")
+                self.style = kwargs.get("style")
+                self.disabled = kwargs.get("disabled", False)
+                self.url = kwargs.get("url")
+                self.callback = None
 
             def add_option(self, **kwargs):
                 self.options.append(kwargs)
 
+        class _SelectOption:
+            def __init__(self, label="", value="", description=None, default=False, **kwargs):
+                self.label = label
+                self.value = value
+                self.description = description
+                self.default = default
+
+        class _AllowedMentions:
+            def __init__(self, **kwargs):
+                self.kwargs = kwargs
+
+            @staticmethod
+            def none():
+                return _AllowedMentions(users=False, roles=False, everyone=False)
+
         discord_mod.Colour = _Color
         discord_mod.Colour.gold = staticmethod(lambda: 0xF1C40F)
+        discord_mod.Colour.orange = staticmethod(lambda: 0xE67E22)
+        discord_mod.Color.orange = staticmethod(lambda: 0xE67E22)
+        discord_mod.ButtonStyle.link = 5
+        discord_mod.SelectOption = _SelectOption
+        discord_mod.AllowedMentions = _AllowedMentions
+        discord_mod.TextStyle = types.SimpleNamespace(short=1, paragraph=2)
         discord_mod.Object = lambda id: types.SimpleNamespace(id=id)
         discord_mod.ChannelType = types.SimpleNamespace(text=0, news=5, forum=15)
         discord_mod.SeparatorSpacing = types.SimpleNamespace(small=1, large=2)
@@ -157,6 +188,7 @@ if "discord" not in sys.modules:
         app_commands_mod.guild_only = lambda: (lambda fn: fn)
         app_commands_mod.default_permissions = lambda **kwargs: (lambda fn: fn)
         app_commands_mod.choices = lambda **kwargs: (lambda fn: fn)
+        app_commands_mod.autocomplete = lambda **kwargs: (lambda fn: fn)
         app_commands_mod.Choice = MagicMock
 
         ext_mod = types.ModuleType("discord.ext")
@@ -821,14 +853,15 @@ class TestEngagementDashboardViews(unittest.IsolatedAsyncioTestCase):
                 },
             }
         )
-        # Ensure raw role_id:bonus modal is eliminated
-        self.assertFalse(hasattr(giveaways, "GiveawaysEligibilityModal"))
-        self.assertTrue(hasattr(giveaways, "GiveawaysMinAgeModal"))
-        for tab in ("general", "eligibility", "style"):
-            for from_dash in (False, True):
-                view = giveaways.GiveawaysDashboardView(None, ss, guild, user, tab=tab, from_dashboard=from_dash)
-                await view.build()
-                self.assertEqual(len(view.children), 1)
+        # Global settings dashboard & GiveawaysDashButton removed in favor of GiveawayBuilderView
+        self.assertFalse(hasattr(giveaways, "GiveawaysDashboardView"))
+        self.assertFalse(hasattr(giveaways, "GiveawaysDashButton"))
+        self.assertTrue(hasattr(giveaways, "GiveawayBuilderView"))
+        store = giveaways.GiveawayStore(_InMemoryDB())
+        for tab in ("basics", "eligibility", "messages"):
+            view = giveaways.GiveawayBuilderView(None, store, guild, user, tab=tab, lang="en")
+            view.build()
+            self.assertEqual(len(view.children), 1)
 
     def test_all_modal_titles_and_labels_short_en_de_pl(self):
         """Every modal title and TextInput label across EN, DE, PL for all 6 modules must be <= 38 chars (target <= 32)."""
@@ -891,6 +924,10 @@ class TestEngagementDashboardViews(unittest.IsolatedAsyncioTestCase):
             "utilities.dashboard.custom_mention_msg_label",
             "common.colors.custom_modal_title",
             "common.colors.hex_label",
+            "giveaways.builder.modal_win_tpl_title",
+            "giveaways.builder.modal_nowin_tpl_title",
+            "giveaways.builder.field_win_tpl",
+            "giveaways.builder.field_nowin_tpl",
         })
 
         self.assertGreater(len(keys), 30)
@@ -920,18 +957,20 @@ class TestEngagementDashboardViews(unittest.IsolatedAsyncioTestCase):
             for child in (getattr(item, "children", []) if hasattr(item, "children") else [])
             if hasattr(child, "options")
         ]
-        color_selects = [s for s in selects if any(o.value == "custom" for o in s.options)]
+        color_selects = [s for s in selects if any(o.value in ("custom", "__custom__") for o in s.options)]
         self.assertEqual(len(color_selects), 1)
         opts = color_selects[0].options
         self.assertEqual(len(opts), 10)
-        custom_opt = [o for o in opts if o.value == "custom"][0]
+        custom_opt = [o for o in opts if o.value in ("custom", "__custom__")][0]
         self.assertTrue(custom_opt.default)
         self.assertEqual(custom_opt.description, "#123456")
 
-        # Giveaways with preset color (#2ECC71 Emerald)
-        ss_gw = _DummyServerSettings({"language": "en", "giveaways": {"accent_color": "#2ECC71"}})
-        gw_view = giveaways.GiveawaysDashboardView(None, ss_gw, guild, user, tab="style")
-        await gw_view.build()
+        # Giveaways builder with preset color (#2ECC71 Emerald)
+        store = giveaways.GiveawayStore(_InMemoryDB())
+        gw_view = giveaways.GiveawayBuilderView(
+            None, store, guild, user, draft={"accent_color": "#2ECC71"}, tab="basics", lang="en"
+        )
+        gw_view.build()
         gw_container = gw_view.children[0]
         gw_selects = [
             child
@@ -939,7 +978,7 @@ class TestEngagementDashboardViews(unittest.IsolatedAsyncioTestCase):
             for child in (getattr(item, "children", []) if hasattr(item, "children") else [])
             if hasattr(child, "options")
         ]
-        gw_color_selects = [s for s in gw_selects if any(o.value == "custom" for o in s.options)]
+        gw_color_selects = [s for s in gw_selects if any(o.value == "__custom__" for o in s.options)]
         self.assertEqual(len(gw_color_selects), 1)
         gw_opts = gw_color_selects[0].options
         self.assertEqual(len(gw_opts), 10)
@@ -947,6 +986,191 @@ class TestEngagementDashboardViews(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(emerald_opt.default)
 
 
+class TestGiveawayBuilderRerollAndBackButton(unittest.IsolatedAsyncioTestCase):
+    async def test_builder_start_validation_and_cancel(self):
+        mem_db = _InMemoryDB()
+        store = giveaways.GiveawayStore(mem_db)
+        posted_msg = types.SimpleNamespace(id=777, jump_url="https://discord.com/channels/1001/555/777")
+        channel = types.SimpleNamespace(id=555, mention="<#555>", send=AsyncMock(return_value=posted_msg))
+        guild = types.SimpleNamespace(id=1001, name="Test Guild", get_channel=lambda cid: channel if cid == 555 else None)
+        user = types.SimpleNamespace(id=2002, mention="<@2002>")
+        bot = types.SimpleNamespace(server_settings=_DummyServerSettings({"language": "en"}))
+
+        # Validation: missing prize
+        view = giveaways.GiveawayBuilderView(bot, store, guild, user, draft={"channel_id": 555}, lang="en")
+        view.build()
+        inter = types.SimpleNamespace(
+            user=user,
+            channel=channel,
+            response=types.SimpleNamespace(send_message=AsyncMock(), edit_message=AsyncMock()),
+        )
+        await view._handle_start(inter)
+        inter.response.send_message.assert_awaited_once()
+        inter.response.edit_message.assert_not_awaited()
+
+        # Valid start flow
+        view2 = giveaways.GiveawayBuilderView(
+            bot,
+            store,
+            guild,
+            user,
+            draft={
+                "prize": "Nitro Classic",
+                "duration_raw": "1h",
+                "duration_seconds": 3600,
+                "winners": 2,
+                "channel_id": 555,
+                "accent_color": "#2ECC71",
+                "dm_winners": True,
+                "ping_winners": False,
+            },
+            lang="en",
+        )
+        view2.build()
+        inter2 = types.SimpleNamespace(
+            user=user,
+            channel=channel,
+            response=types.SimpleNamespace(send_message=AsyncMock(), edit_message=AsyncMock()),
+        )
+        await view2._handle_start(inter2)
+        channel.send.assert_awaited_once()
+        inter2.response.edit_message.assert_awaited_once()
+        active = await store.list_active_for_guild(1001)
+        self.assertEqual(len(active), 1)
+        self.assertEqual(active[0]["prize"], "Nitro Classic")
+        self.assertEqual(active[0]["options"]["accent_color"], "#2ECC71")
+        self.assertFalse(active[0]["options"]["ping_winners"])
+
+        # Cancel flow
+        cancel_btns = [
+            b
+            for row in view2.children[0].children
+            if hasattr(row, "children")
+            for b in row.children
+            if getattr(b, "label", "") in ("Cancel", "giveaways.builder.btn_cancel")
+        ]
+        self.assertEqual(len(cancel_btns), 1)
+        inter_cancel = types.SimpleNamespace(
+            user=user,
+            response=types.SimpleNamespace(edit_message=AsyncMock()),
+        )
+        await cancel_btns[0].callback(inter_cancel)
+        inter_cancel.response.edit_message.assert_awaited_once()
+
+    async def test_persistent_reroll_button_permissions_and_exclusion(self):
+        mem_db = _InMemoryDB()
+        store = giveaways.GiveawayStore(mem_db)
+        rec = await store.create_giveaway(
+            guild_id=1001,
+            channel_id=555,
+            host_id=2002,
+            prize="Steam Gift Card",
+            winner_count=1,
+            ends_at=100,
+            giveaway_id="gw1234",
+            options={"dm_winners": True, "ping_winners": True},
+        )
+        await store.toggle_entrant("gw1234", 3001)
+        await store.toggle_entrant("gw1234", 3002)
+        await store.mark_ended("gw1234", [3001])
+
+        # Ended card must contain persistent reroll button
+        card = giveaways.GiveawayCardView(await store.get_giveaway("gw1234"), lang="en")
+        action_rows = [c for c in card.children if hasattr(c, "children") and any(getattr(b, "custom_id", "") for b in c.children)]
+        cids = [b.custom_id for row in action_rows for b in row.children]
+        self.assertIn("nite_giveaway:reroll:gw1234", cids)
+
+        winner_member = types.SimpleNamespace(id=3002, send=AsyncMock())
+        host_member = types.SimpleNamespace(id=2002, send=AsyncMock())
+        guild = types.SimpleNamespace(
+            id=1001,
+            name="Test Guild",
+            get_channel=lambda cid: None,
+            get_member=lambda uid: winner_member if uid == 3002 else (host_member if uid == 2002 else None),
+        )
+        bot = types.SimpleNamespace(
+            server_settings=_DummyServerSettings({"language": "en"}),
+            get_guild=lambda gid: guild if gid == 1001 else None,
+        )
+        cog = giveaways.GiveawaysCog(bot, store=store)
+
+        # Non-host, non-manager rejected
+        rando = types.SimpleNamespace(id=9999, mention="<@9999>", guild_permissions=types.SimpleNamespace(manage_guild=False))
+        inter_denied = types.SimpleNamespace(
+            type=giveaways.discord.InteractionType.component,
+            data={"custom_id": "nite_giveaway:reroll:gw1234"},
+            user=rando,
+            guild=guild,
+            response=types.SimpleNamespace(send_message=AsyncMock()),
+        )
+        await cog.on_interaction(inter_denied)
+        inter_denied.response.send_message.assert_awaited_once()
+        self.assertTrue(inter_denied.response.send_message.call_args.kwargs.get("ephemeral"))
+
+        # Host allowed -> draws 3002 (excluding previous winner 3001)
+        host_user = types.SimpleNamespace(id=2002, mention="<@2002>", guild_permissions=types.SimpleNamespace(manage_guild=False))
+        inter_ok = types.SimpleNamespace(
+            type=giveaways.discord.InteractionType.component,
+            data={"custom_id": "nite_giveaway:reroll:gw1234"},
+            user=host_user,
+            guild=guild,
+            response=types.SimpleNamespace(send_message=AsyncMock()),
+        )
+        await cog.on_interaction(inter_ok)
+        updated = await store.get_giveaway("gw1234")
+        self.assertEqual(updated["winners"], [3002])
+        winner_member.send.assert_awaited_once()
+
+    async def test_failed_dm_notifies_creator(self):
+        mem_db = _InMemoryDB()
+        store = giveaways.GiveawayStore(mem_db)
+        await store.create_giveaway(
+            guild_id=1001,
+            channel_id=555,
+            host_id=2002,
+            prize="Headset",
+            winner_count=1,
+            ends_at=100,
+            message_id=777,
+            giveaway_id="gwfail",
+            options={"dm_winners": True, "dm_host_on_end": False},
+        )
+        await store.toggle_entrant("gwfail", 4001)
+
+        closed_dm_winner = types.SimpleNamespace(id=4001, send=AsyncMock(side_effect=giveaways.discord.Forbidden("closed")))
+        host_member = types.SimpleNamespace(id=2002, send=AsyncMock())
+        channel = types.SimpleNamespace(id=555, fetch_message=AsyncMock(side_effect=giveaways.discord.NotFound("gone")), send=AsyncMock())
+        guild = types.SimpleNamespace(
+            id=1001,
+            name="Test Guild",
+            get_channel=lambda cid: channel if cid == 555 else None,
+            get_member=lambda uid: closed_dm_winner if uid == 4001 else (host_member if uid == 2002 else None),
+        )
+        bot = types.SimpleNamespace(
+            server_settings=_DummyServerSettings({"language": "en"}),
+            get_guild=lambda gid: guild if gid == 1001 else None,
+        )
+        cog = giveaways.GiveawaysCog(bot, store=store)
+        await cog.finalize_giveaway("gwfail")
+
+        closed_dm_winner.send.assert_awaited_once()
+        host_member.send.assert_awaited_once()
+
+    async def test_back_buttons_pass_interaction_and_user(self):
+        """Back-to-Dashboard buttons pass interaction=interaction and user=self.user to updateDashboard."""
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parent.parent
+        for fname in ("starboard.py", "leveling.py", "role_panels.py", "utilities.py"):
+            src = (root / fname).read_text(encoding="utf-8")
+            self.assertIn("interaction=interaction", src, f"{fname} missing interaction=interaction in updateDashboard")
+            self.assertIn("user=self.user", src, f"{fname} missing user=self.user in updateDashboard")
+
+        lvl_src = (root / "leveling.py").read_text(encoding="utf-8")
+        self.assertIn('get_string("leveling.dashboard.btn_back", lang)', lvl_src)
+
+
 if __name__ == "__main__":
     unittest.main()
+
 

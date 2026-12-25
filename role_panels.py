@@ -1172,7 +1172,16 @@ class RolesDashboardView(ui.LayoutView):
                 from dashboard import updateDashboard
 
                 await interaction.response.defer()
-                await updateDashboard(interaction.message, self.server_settings, self.bot)
+                try:
+                    await updateDashboard(
+                        interaction.message,
+                        self.server_settings,
+                        self.bot,
+                        interaction=interaction,
+                        user=self.user,
+                    )
+                except TypeError:
+                    await updateDashboard(interaction.message, self.server_settings, self.bot)
 
             back_btn.callback = _back_cb
             buttons.append(back_btn)
