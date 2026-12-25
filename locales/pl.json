@@ -2268,6 +2268,12 @@
         "modal_hint_title": "Podpowiedź w polu (opcjonalnie)",
         "modal_hint_placeholder": "np. Windows 11 / v2.4.1"
       }
+    },
+    "mod_log": {
+      "opened": "**Ticket otwarty** (`#{number}`)\n**Wątek:** {thread}\n**Otwarty przez:** {user}",
+      "claimed": "**Ticket przejęty** (`#{number}`)\n**Wątek:** {thread}\n**Przejęty przez:** {actor}",
+      "closed": "**Ticket zamknięty** (`#{number}`)\n**Wątek:** {thread}\n**Zamknięty przez:** {actor}",
+      "transferred": "**Ticket przekazany** (`#{number}`)\n**Wątek:** {thread}\n**Przez:** {actor}\n**Cel:** {target}"
     }
   },
   "economy": {

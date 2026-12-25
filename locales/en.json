@@ -2348,6 +2348,12 @@
         "modal_hint_title": "Placeholder Hint (optional)",
         "modal_hint_placeholder": "e.g. Windows 11 / v2.4.1"
       }
+    },
+    "mod_log": {
+      "opened": "**Ticket Opened** (`#{number}`)\n**Thread:** {thread}\n**Opened by:** {user}",
+      "claimed": "**Ticket Claimed** (`#{number}`)\n**Thread:** {thread}\n**Claimed by:** {actor}",
+      "closed": "**Ticket Closed** (`#{number}`)\n**Thread:** {thread}\n**Closed by:** {actor}",
+      "transferred": "**Ticket Transferred** (`#{number}`)\n**Thread:** {thread}\n**By:** {actor}\n**Target:** {target}"
     }
   },
   "antiraid": {

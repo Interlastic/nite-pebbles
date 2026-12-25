@@ -2348,6 +2348,12 @@
         "modal_hint_title": "Platzhalter-Hinweis (optional)",
         "modal_hint_placeholder": "z. B. Windows 11 / v2.4.1"
       }
+    },
+    "mod_log": {
+      "opened": "**Ticket geöffnet** (`#{number}`)\n**Thread:** {thread}\n**Eröffnet von:** {user}",
+      "claimed": "**Ticket übernommen** (`#{number}`)\n**Thread:** {thread}\n**Übernommen von:** {actor}",
+      "closed": "**Ticket geschlossen** (`#{number}`)\n**Thread:** {thread}\n**Geschlossen von:** {actor}",
+      "transferred": "**Ticket übertragen** (`#{number}`)\n**Thread:** {thread}\n**Von:** {actor}\n**Ziel:** {target}"
     }
   },
   "antiraid": {
