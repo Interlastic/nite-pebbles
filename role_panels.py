@@ -2994,7 +2994,7 @@ def _register_role_panel_settings() -> None:
     register_setting(
         key="autorole.role_ids",
         description="List of Discord role ID strings to automatically grant to new members on join.",
-        value_type="list",
+        value_type="role_id_list",
         default=list,
         category="roles",
         storage_path=("autorole", "role_ids"),
