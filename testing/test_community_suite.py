@@ -385,6 +385,127 @@ class TestUtilitiesHelpers(unittest.TestCase):
         with patch.object(utilities, "db", _InMemoryDB()):
             asyncio.run(_run())
 
+    def test_afk_settings_enabled_and_show_duration(self):
+        from unittest.mock import patch
+
+        class _InMemoryDB:
+            def __init__(self):
+                self._global = {}
+
+            async def get_global_data(self, key):
+                return self._global.get(key)
+
+            async def save_global_data(self, key, value):
+                self._global[key] = value
+
+        class _FakeServerSettings:
+            def __init__(self, settings):
+                self._settings = settings
+
+            async def get_settings(self, _guild_id):
+                return self._settings
+
+        class _FakeResponse:
+            def __init__(self):
+                self.calls = []
+
+            async def send_message(self, **kwargs):
+                self.calls.append(kwargs)
+
+        class _FakeChannel:
+            def __init__(self, channel_id=500):
+                self.id = channel_id
+                self.sent = []
+
+            async def send(self, **kwargs):
+                self.sent.append(kwargs)
+
+        def _make_interaction(guild_id=111, user_id=222):
+            return types.SimpleNamespace(
+                guild=types.SimpleNamespace(id=guild_id),
+                user=types.SimpleNamespace(id=user_id, display_name="Alice"),
+                response=_FakeResponse(),
+            )
+
+        def _make_message(guild_id=111, author_id=222, mentions=None, channel=None):
+            return types.SimpleNamespace(
+                guild=types.SimpleNamespace(id=guild_id),
+                author=types.SimpleNamespace(
+                    id=author_id,
+                    bot=False,
+                    mention=f"<@{author_id}>",
+                    display_name=f"User-{author_id}",
+                ),
+                mentions=list(mentions or []),
+                channel=channel or _FakeChannel(),
+            )
+
+        async def _run():
+            # 1. afk.enabled = False blocks /afk ephemerally and does not store AFK
+            disabled_bot = types.SimpleNamespace(
+                server_settings=_FakeServerSettings({"afk": {"enabled": False, "show_duration": True}})
+            )
+            cog_disabled = utilities.Utilities(bot=disabled_bot)
+            inter = _make_interaction()
+            await cog_disabled.afk_command.callback(cog_disabled, inter, reason="brb") if hasattr(cog_disabled.afk_command, "callback") else await cog_disabled.afk_command(inter, reason="brb")
+            self.assertEqual(len(inter.response.calls), 1)
+            self.assertTrue(inter.response.calls[0].get("ephemeral", False))
+            self.assertEqual(inter.response.calls[0]["view"]["title"], "afk.errors.disabled_title")
+            self.assertEqual(await cog_disabled.get_guild_afk_map(111), {})
+
+            # 2. afk.enabled = False skips auto-clear and mention notices
+            await cog_disabled.set_afk(111, 222, "sleeping", since=1000.0)
+            target_user = types.SimpleNamespace(id=222, bot=False, display_name="Alice")
+            ch = _FakeChannel()
+            msg = _make_message(guild_id=111, author_id=333, mentions=[target_user], channel=ch)
+            await cog_disabled.on_message_afk(msg)
+            self.assertEqual(ch.sent, [])
+            # Sender's own AFK should also stay untouched when disabled
+            self_msg = _make_message(guild_id=111, author_id=222, channel=ch)
+            await cog_disabled.on_message_afk(self_msg)
+            self.assertEqual(ch.sent, [])
+            self.assertIn("222", await cog_disabled.get_guild_afk_map(111))
+
+            # 3. afk.show_duration = False omits duration on mention notices and auto-clear
+            no_dur_bot = types.SimpleNamespace(
+                server_settings=_FakeServerSettings({"afk": {"enabled": True, "show_duration": False}})
+            )
+            cog_no_dur = utilities.Utilities(bot=no_dur_bot)
+            await cog_no_dur.set_afk(111, 222, "lunch", since=1000.0)
+            ch_mention = _FakeChannel(channel_id=501)
+            await cog_no_dur.on_message_afk(_make_message(111, 333, mentions=[target_user], channel=ch_mention))
+            self.assertEqual(len(ch_mention.sent), 1)
+            self.assertEqual(ch_mention.sent[0]["view"]["message"], "afk.mention.with_reason")
+
+            ch_clear = _FakeChannel(channel_id=502)
+            await cog_no_dur.on_message_afk(_make_message(111, 222, channel=ch_clear))
+            self.assertEqual(len(ch_clear.sent), 1)
+            self.assertEqual(ch_clear.sent[0]["view"]["message"], "afk.cleared.simple")
+
+            # 4. Mention without reason and show_duration = False uses afk.mention.simple
+            await cog_no_dur.set_afk(111, 222, "", since=1000.0)
+            ch_simple = _FakeChannel(channel_id=503)
+            await cog_no_dur.on_message_afk(_make_message(111, 333, mentions=[target_user], channel=ch_simple))
+            self.assertEqual(len(ch_simple.sent), 1)
+            self.assertEqual(ch_simple.sent[0]["view"]["message"], "afk.mention.simple")
+
+            # 5. Defaults (missing afk key) behave as enabled=True, show_duration=True
+            default_bot = types.SimpleNamespace(server_settings=_FakeServerSettings({}))
+            cog_default = utilities.Utilities(bot=default_bot)
+            await cog_default.set_afk(111, 222, "coffee", since=1000.0)
+            ch_def = _FakeChannel(channel_id=504)
+            await cog_default.on_message_afk(_make_message(111, 333, mentions=[target_user], channel=ch_def))
+            self.assertEqual(len(ch_def.sent), 1)
+            self.assertEqual(ch_def.sent[0]["view"]["message"], "afk.mention.with_reason_and_time")
+
+            ch_def_clear = _FakeChannel(channel_id=505)
+            await cog_default.on_message_afk(_make_message(111, 222, channel=ch_def_clear))
+            self.assertEqual(len(ch_def_clear.sent), 1)
+            self.assertEqual(ch_def_clear.sent[0]["view"]["message"], "afk.cleared.with_duration")
+
+        with patch.object(utilities, "db", _InMemoryDB()):
+            asyncio.run(_run())
+
 
 class TestRolePanelsHelpers(unittest.TestCase):
     def test_custom_id_roundtrip(self):
