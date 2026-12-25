@@ -1,0 +1,548 @@
+"""Offline unit tests for Starboard (starboard.py) and Giveaways (giveaways.py)."""
+
+from __future__ import annotations
+
+import ast
+import json
+import random
+import sys
+import types
+import unittest
+from pathlib import Path
+from typing import Any, Dict, List
+from unittest.mock import AsyncMock, MagicMock
+
+TESTING_DIR = Path(__file__).resolve().parent
+PEBBLES_ROOT = TESTING_DIR.parent
+NITEBOT_ROOT = Path("/home/antigravity/Interlastic/nitebot")
+
+for p in (str(PEBBLES_ROOT), str(NITEBOT_ROOT)):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+# Ensure discord stub exists only when discord.py is not installed
+if "discord" not in sys.modules:
+    try:
+        import discord  # noqa: F401
+    except ImportError:
+        discord_mod = types.ModuleType("discord")
+
+        class _Permissions:
+            def __init__(self, **kwargs):
+                self.kwargs = kwargs
+
+        class _Color:
+            @staticmethod
+            def blurple():
+                return 0x5865F2
+
+            @staticmethod
+            def green():
+                return 0x57F287
+
+            @staticmethod
+            def red():
+                return 0xED4245
+
+        class _ButtonStyle:
+            primary = 1
+            secondary = 2
+            success = 3
+            danger = 4
+            link = 5
+
+        class _InteractionType:
+            component = 3
+
+        class _HTTPException(Exception):
+            pass
+
+        class _Forbidden(_HTTPException):
+            pass
+
+        class _NotFound(_HTTPException):
+            pass
+
+        discord_mod.Member = MagicMock
+        discord_mod.Role = MagicMock
+        discord_mod.TextChannel = MagicMock
+        discord_mod.Guild = MagicMock
+        discord_mod.Message = MagicMock
+        discord_mod.Interaction = MagicMock
+        discord_mod.RawReactionActionEvent = MagicMock
+        discord_mod.Permissions = _Permissions
+        discord_mod.Color = _Color
+        discord_mod.ButtonStyle = _ButtonStyle
+        discord_mod.InteractionType = _InteractionType
+        discord_mod.HTTPException = _HTTPException
+        discord_mod.Forbidden = _Forbidden
+        discord_mod.NotFound = _NotFound
+        discord_mod.abc = types.SimpleNamespace(User=object)
+
+        ui_mod = types.ModuleType("discord.ui")
+
+        class _LayoutView:
+            def __init__(self, *args, **kwargs):
+                self._items = []
+
+            def clear_items(self):
+                self._items.clear()
+
+            def add_item(self, item):
+                self._items.append(item)
+
+        class _Modal:
+            def __init__(self, *args, **kwargs):
+                self._items = []
+
+            def add_item(self, item):
+                self._items.append(item)
+
+        class _Button:
+            def __init__(self, *args, **kwargs):
+                self.kwargs = kwargs
+
+        ui_mod.LayoutView = _LayoutView
+        ui_mod.Modal = _Modal
+        ui_mod.Button = _Button
+        ui_mod.TextInput = MagicMock
+        ui_mod.TextDisplay = MagicMock
+        ui_mod.Separator = MagicMock
+        ui_mod.Section = MagicMock
+        ui_mod.Thumbnail = MagicMock
+        ui_mod.Container = MagicMock
+        ui_mod.ActionRow = MagicMock
+        ui_mod.Item = object
+
+        app_commands_mod = types.ModuleType("discord.app_commands")
+
+        class _Group:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def command(self, *args, **kwargs):
+                return lambda fn: fn
+
+        class _RangeMeta(type):
+            def __getitem__(cls, item):
+                return int
+
+        class _Range(metaclass=_RangeMeta):
+            pass
+
+        app_commands_mod.Group = _Group
+        app_commands_mod.Range = _Range
+        app_commands_mod.describe = lambda **kwargs: (lambda fn: fn)
+        app_commands_mod.command = lambda **kwargs: (lambda fn: fn)
+        app_commands_mod.guild_only = lambda: (lambda fn: fn)
+        app_commands_mod.default_permissions = lambda **kwargs: (lambda fn: fn)
+        app_commands_mod.choices = lambda **kwargs: (lambda fn: fn)
+        app_commands_mod.Choice = MagicMock
+
+        ext_mod = types.ModuleType("discord.ext")
+        commands_mod = types.ModuleType("discord.ext.commands")
+
+        class _Cog:
+            @staticmethod
+            def listener(*args, **kwargs):
+                return lambda fn: fn
+
+        commands_mod.Cog = _Cog
+        commands_mod.Bot = MagicMock
+
+        tasks_mod = types.ModuleType("discord.ext.tasks")
+
+        class _Loop:
+            def __init__(self, fn):
+                self._fn = fn
+                self._running = False
+
+            def is_running(self):
+                return self._running
+
+            def start(self):
+                self._running = True
+
+            def cancel(self):
+                self._running = False
+
+            def before_loop(self, fn):
+                return fn
+
+        tasks_mod.loop = lambda **kwargs: (lambda fn: _Loop(fn))
+
+        discord_mod.ui = ui_mod
+        discord_mod.app_commands = app_commands_mod
+        ext_mod.commands = commands_mod
+        ext_mod.tasks = tasks_mod
+
+        sys.modules["discord"] = discord_mod
+        sys.modules["discord.ui"] = ui_mod
+        sys.modules["discord.app_commands"] = app_commands_mod
+        sys.modules["discord.ext"] = ext_mod
+        sys.modules["discord.ext.commands"] = commands_mod
+        sys.modules["discord.ext.tasks"] = tasks_mod
+
+# Ensure discord.ext.tasks is available even if another test file stubbed discord without tasks
+if "discord.ext.tasks" not in sys.modules:
+    tasks_mod = types.ModuleType("discord.ext.tasks")
+
+    class _Loop:
+        def __init__(self, fn):
+            self._fn = fn
+            self._running = False
+
+        def is_running(self):
+            return self._running
+
+        def start(self):
+            self._running = True
+
+        def cancel(self):
+            self._running = False
+
+        def before_loop(self, fn):
+            return fn
+
+    tasks_mod.loop = lambda **kwargs: (lambda fn: _Loop(fn))
+    sys.modules["discord.ext.tasks"] = tasks_mod
+    if "discord.ext" in sys.modules:
+        sys.modules["discord.ext"].tasks = tasks_mod
+
+# Ensure ButtonStyle.link and InteractionType exist on any pre-existing discord stub
+if not hasattr(sys.modules["discord"].ButtonStyle, "link"):
+    sys.modules["discord"].ButtonStyle.link = 5
+if not hasattr(sys.modules["discord"], "InteractionType"):
+    sys.modules["discord"].InteractionType = types.SimpleNamespace(component=3)
+if not hasattr(sys.modules["discord"], "NotFound"):
+    sys.modules["discord"].NotFound = type("NotFound", (Exception,), {})
+if not hasattr(sys.modules["discord"], "TextChannel"):
+    sys.modules["discord"].TextChannel = MagicMock
+if not hasattr(sys.modules["discord"], "RawReactionActionEvent"):
+    sys.modules["discord"].RawReactionActionEvent = MagicMock
+
+
+class _InMemoryDB:
+    """Minimal async in-memory DB stub matching core.db_manager.db interface."""
+
+    def __init__(self):
+        self.enabled = False
+        self.pool = None
+        self._data: Dict[str, Any] = {}
+
+    async def get_global_data(self, key: str):
+        return self._data.get(key)
+
+    async def save_global_data(self, key: str, value: Any):
+        self._data[key] = value
+
+
+# Stub core.db_manager, locales, and ui_templates only if not already loaded
+if "core.db_manager" not in sys.modules:
+    if "core" not in sys.modules:
+        core_pkg = types.ModuleType("core")
+        core_pkg.__path__ = [str(NITEBOT_ROOT / "core")]
+        sys.modules["core"] = core_pkg
+    db_mod = types.ModuleType("core.db_manager")
+    db_mod.db = _InMemoryDB()
+    sys.modules["core.db_manager"] = db_mod
+
+if "locales" not in sys.modules:
+    locales_mod = types.ModuleType("locales")
+    locales_mod.get_string = lambda key, lang="en", **kwargs: f"{key}:{kwargs}" if kwargs else key
+    locales_mod.resolve_locale = AsyncMock(return_value="en")
+    sys.modules["locales"] = locales_mod
+
+if "ui_templates" not in sys.modules:
+    ui_tpl_mod = types.ModuleType("ui_templates")
+    ui_tpl_mod.template = types.SimpleNamespace(
+        success=lambda title, message, **kw: ("success", title, message),
+        error=lambda title, message, **kw: ("error", title, message),
+        warning=lambda title, message, **kw: ("warning", title, message),
+        message=lambda title="", message="", **kw: ("message", title, message),
+    )
+    sys.modules["ui_templates"] = ui_tpl_mod
+
+import giveaways  # noqa: E402
+import starboard  # noqa: E402
+
+
+class TestStarboardLogic(unittest.IsolatedAsyncioTestCase):
+    def test_normalize_starboard_config_defaults_and_clamping(self):
+        cfg = starboard.normalize_starboard_config(None)
+        self.assertEqual(cfg, starboard.DEFAULT_STARBOARD_CONFIG)
+
+        clamped = starboard.normalize_starboard_config(
+            {
+                "enabled": True,
+                "channel_id": "123456",
+                "emoji": "🌟",
+                "threshold": 999,
+                "self_star": True,
+                "ignored_channel_ids": ["111", "111", "bad", 222],
+            }
+        )
+        self.assertTrue(clamped["enabled"])
+        self.assertEqual(clamped["channel_id"], 123456)
+        self.assertEqual(clamped["emoji"], "🌟")
+        self.assertEqual(clamped["threshold"], 50)
+        self.assertTrue(clamped["self_star"])
+        self.assertEqual(clamped["ignored_channel_ids"], [111, 222])
+
+    def test_channel_eligibility_and_reaction_matching(self):
+        cfg = starboard.normalize_starboard_config(
+            {"enabled": True, "channel_id": 500, "ignored_channel_ids": [600]}
+        )
+        self.assertTrue(starboard.is_channel_eligible(cfg, 700))
+        self.assertFalse(starboard.is_channel_eligible(cfg, 500))  # starboard channel itself
+        self.assertFalse(starboard.is_channel_eligible(cfg, 600))  # ignored channel
+
+        disabled = dict(cfg, enabled=False)
+        self.assertFalse(starboard.is_channel_eligible(disabled, 700))
+
+        self.assertTrue(starboard.reaction_matches_emoji("⭐", "⭐"))
+        self.assertFalse(starboard.reaction_matches_emoji("🔥", "⭐"))
+        custom = types.SimpleNamespace(id=987654321, name="goldstar")
+        self.assertTrue(starboard.reaction_matches_emoji(custom, "<:goldstar:987654321>"))
+        self.assertTrue(starboard.reaction_matches_emoji(custom, "987654321"))
+        self.assertFalse(starboard.reaction_matches_emoji(custom, "<:other:111111>"))
+
+    def test_count_valid_star_reactors_self_star_and_bots(self):
+        reactors = [10, 20, 30, 20, 99]
+        bots = {99}
+        # Self-star disabled: author (10) and bot (99) excluded, duplicate (20) deduped -> {20, 30}
+        self.assertEqual(
+            starboard.count_valid_star_reactors(reactors, author_id=10, bot_ids=bots, self_star=False),
+            2,
+        )
+        # Self-star enabled: author (10) included -> {10, 20, 30}
+        self.assertEqual(
+            starboard.count_valid_star_reactors(reactors, author_id=10, bot_ids=bots, self_star=True),
+            3,
+        )
+
+    async def test_starboard_store_and_guild_summary(self):
+        mem_db = _InMemoryDB()
+        store = starboard.StarboardStore(mem_db)
+
+        self.assertEqual(await store.get_guild_summary(1), {"total_entries": 0, "top_stars": 0})
+
+        await store.upsert_entry(1, orig_msg_id=100, starboard_msg_id=200, channel_id=50, author_id=7, star_count=4)
+        await store.upsert_entry(1, orig_msg_id=101, starboard_msg_id=201, channel_id=50, author_id=8, star_count=9)
+        # Update existing entry (dedup)
+        await store.upsert_entry(1, orig_msg_id=100, starboard_msg_id=200, channel_id=50, author_id=7, star_count=6)
+
+        entry = await store.get_entry(1, 100)
+        self.assertEqual(entry["star_count"], 6)
+
+        top = await store.get_top_entries(1, limit=5)
+        self.assertEqual([e["orig_msg_id"] for e in top], [101, 100])
+
+        summary = await store.get_guild_summary(1)
+        self.assertEqual(summary, {"total_entries": 2, "top_stars": 9})
+
+        # Verify module-level helper delegates to starboard_store
+        orig_store = starboard.starboard_store
+        try:
+            starboard.starboard_store = store
+            helper_summary = await starboard.get_guild_starboard_summary(1)
+            self.assertEqual(helper_summary, {"total_entries": 2, "top_stars": 9})
+        finally:
+            starboard.starboard_store = orig_store
+
+    def test_starboard_settings_registry(self):
+        try:
+            from core.settings_registry import get_setting
+        except ImportError:
+            self.skipTest("core.settings_registry not available")
+
+        starboard.register_starboard_settings()
+        expected_keys = [
+            "starboard.enabled",
+            "starboard.channel_id",
+            "starboard.emoji",
+            "starboard.threshold",
+            "starboard.self_star",
+            "starboard.ignored_channel_ids",
+        ]
+        for key in expected_keys:
+            spec = get_setting(key)
+            self.assertIsNotNone(spec, f"Missing setting registration: {key}")
+            self.assertEqual(spec.category, "starboard")
+
+
+class TestGiveawaysLogic(unittest.IsolatedAsyncioTestCase):
+    def test_parse_duration(self):
+        self.assertEqual(giveaways.parse_duration("30s"), 30)
+        self.assertEqual(giveaways.parse_duration("10m"), 600)
+        self.assertEqual(giveaways.parse_duration("2h30m"), 9000)
+        self.assertEqual(giveaways.parse_duration("1d"), 86400)
+        self.assertIsNone(giveaways.parse_duration("5s"))
+        self.assertIsNone(giveaways.parse_duration("99d"))
+        self.assertIsNone(giveaways.parse_duration("invalid"))
+        self.assertIsNone(giveaways.parse_duration(""))
+
+    def test_entry_eligibility_role_and_level_gates(self):
+        ok, reason = giveaways.check_entry_eligibility({10, 20}, user_level=5, required_role_id=10, min_level=3)
+        self.assertTrue(ok)
+        self.assertIsNone(reason)
+
+        ok, reason = giveaways.check_entry_eligibility({20}, user_level=5, required_role_id=10, min_level=3)
+        self.assertFalse(ok)
+        self.assertEqual(reason, "role")
+
+        ok, reason = giveaways.check_entry_eligibility({10}, user_level=2, required_role_id=10, min_level=3)
+        self.assertFalse(ok)
+        self.assertEqual(reason, "level")
+
+    def test_draw_winners_and_reroll(self):
+        rng = random.Random(42)
+        entrants = [1, 2, 3, 4, 5]
+        winners = giveaways.draw_winners(entrants, 2, rng=rng)
+        self.assertEqual(len(winners), 2)
+        self.assertEqual(len(set(winners)), 2)
+
+        rerolled = giveaways.draw_winners(entrants, 2, exclude=set(winners), rng=rng)
+        self.assertEqual(len(rerolled), 2)
+        self.assertTrue(set(rerolled).isdisjoint(set(winners)))
+
+        # Zero entrants
+        self.assertEqual(giveaways.draw_winners([], 3, rng=rng), [])
+
+    async def test_giveaway_store_and_list_active_helper(self):
+        mem_db = _InMemoryDB()
+        store = giveaways.GiveawayStore(mem_db)
+
+        rec = await store.create_giveaway(
+            guild_id=42,
+            channel_id=100,
+            host_id=999,
+            prize="Nitro Classic",
+            winner_count=2,
+            ends_at=1_900_000_000,
+            giveaway_id="gw1",
+        )
+        self.assertEqual(rec["id"], "gw1")
+
+        updated, joined = await store.toggle_entrant("gw1", 101)
+        self.assertTrue(joined)
+        self.assertEqual(updated["entrants"], [101])
+
+        updated, joined = await store.toggle_entrant("gw1", 102)
+        self.assertTrue(joined)
+        self.assertEqual(updated["entrants"], [101, 102])
+
+        # Toggle off
+        updated, joined = await store.toggle_entrant("gw1", 101)
+        self.assertFalse(joined)
+        self.assertEqual(updated["entrants"], [102])
+
+        orig_store = giveaways.giveaway_store
+        try:
+            giveaways.giveaway_store = store
+            active = await giveaways.list_active_giveaways(42)
+            self.assertEqual(len(active), 1)
+            self.assertEqual(
+                active[0],
+                {
+                    "id": "gw1",
+                    "prize": "Nitro Classic",
+                    "channel_id": 100,
+                    "ends_at": 1_900_000_000,
+                    "winner_count": 2,
+                    "entrant_count": 1,
+                    "host_id": 999,
+                },
+            )
+        finally:
+            giveaways.giveaway_store = orig_store
+
+        # Mark ended -> no longer active
+        await store.mark_ended("gw1", [102])
+        self.assertEqual(await store.list_active_for_guild(42), [])
+
+    async def test_finalize_giveaway_zero_entrants_and_winners(self):
+        mem_db = _InMemoryDB()
+        store = giveaways.GiveawayStore(mem_db)
+
+        channel = MagicMock()
+        channel.fetch_message = AsyncMock(return_value=MagicMock(edit=AsyncMock()))
+        channel.send = AsyncMock()
+        guild = MagicMock()
+        guild.id = 42
+        guild.get_channel = MagicMock(return_value=channel)
+
+        bot = MagicMock()
+        bot.get_guild = MagicMock(return_value=guild)
+        bot.server_settings = MagicMock()
+        bot.server_settings.get_settings = AsyncMock(return_value={"language": "en"})
+
+        cog = giveaways.GiveawaysCog(bot, store=store)
+
+        await store.create_giveaway(
+            guild_id=42,
+            channel_id=100,
+            host_id=999,
+            prize="Empty Prize",
+            winner_count=1,
+            ends_at=1000,
+            giveaway_id="gw_empty",
+        )
+        ended = await cog.finalize_giveaway("gw_empty")
+        self.assertTrue(ended["ended"])
+        self.assertEqual(ended["winners"], [])
+        channel.send.assert_awaited()
+
+
+class TestEngagementLocalesAndHygiene(unittest.TestCase):
+    @staticmethod
+    def _flatten_keys(obj: Dict[str, Any], prefix: str = "") -> set:
+        keys = set()
+        for k, v in obj.items():
+            full = f"{prefix}.{k}" if prefix else k
+            if isinstance(v, dict):
+                keys.update(TestEngagementLocalesAndHygiene._flatten_keys(v, full))
+            else:
+                keys.add(full)
+        return keys
+
+    def test_en_de_pl_locale_parity(self):
+        en = json.loads((PEBBLES_ROOT / "locales" / "en.json").read_text(encoding="utf-8"))
+        de = json.loads((PEBBLES_ROOT / "locales" / "de.json").read_text(encoding="utf-8"))
+        pl = json.loads((PEBBLES_ROOT / "locales" / "pl.json").read_text(encoding="utf-8"))
+
+        for section in ("starboard", "giveaways"):
+            en_keys = self._flatten_keys(en[section])
+            de_keys = self._flatten_keys(de[section])
+            pl_keys = self._flatten_keys(pl[section])
+            self.assertEqual(en_keys, de_keys, f"EN vs DE mismatch in {section}")
+            self.assertEqual(en_keys, pl_keys, f"EN vs PL mismatch in {section}")
+
+    def test_command_localizations_de_pl(self):
+        de_cmd = json.loads((PEBBLES_ROOT / "locales" / "commands" / "de.json").read_text(encoding="utf-8"))
+        pl_cmd = json.loads((PEBBLES_ROOT / "locales" / "commands" / "pl.json").read_text(encoding="utf-8"))
+        required = [
+            "starboard",
+            "starboard setup",
+            "starboard toggle",
+            "starboard settings",
+            "starboard top",
+            "giveaway",
+            "giveaway create",
+            "giveaway end",
+            "giveaway reroll",
+            "giveaway list",
+        ]
+        for key in required:
+            self.assertIn(key, de_cmd, f"Missing DE command localization: {key}")
+            self.assertIn(key, pl_cmd, f"Missing PL command localization: {key}")
+
+    def test_ast_syntax_and_zero_discord_embed(self):
+        for fname in ("starboard.py", "giveaways.py"):
+            src = (PEBBLES_ROOT / fname).read_text(encoding="utf-8")
+            ast.parse(src)
+            self.assertNotIn("discord.Embed", src, f"{fname} must not use discord.Embed")
+
+
+if __name__ == "__main__":
+    unittest.main()
