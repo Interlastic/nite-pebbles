@@ -91,8 +91,14 @@ def _install_mock_modules():
                 self.content = content
 
         class _Separator:
-            def __init__(self, visible=True):
+            def __init__(self, visible=True, spacing=None):
                 self.visible = visible
+                self.spacing = spacing
+
+        class _Section:
+            def __init__(self, *children, accessory=None):
+                self.children = list(children)
+                self.accessory = accessory
 
         class _ActionRow:
             def __init__(self, *children):
@@ -107,14 +113,24 @@ def _install_mock_modules():
                 self.callback = None
 
         class _RoleSelect:
-            def __init__(self, placeholder="", min_values=0, max_values=1):
+            def __init__(self, placeholder="", min_values=0, max_values=1, channel_types=None, disabled=False):
                 self.placeholder = placeholder
                 self.min_values = min_values
                 self.max_values = max_values
+                self.channel_types = channel_types
+                self.disabled = disabled
                 self.values = []
+                self.default_values = []
+                self.options = []
                 self.callback = None
 
+            def add_option(self, *args, **kwargs):
+                self.options.append((args, kwargs))
+
         class _ChannelSelect(_RoleSelect):
+            pass
+
+        class _Select(_RoleSelect):
             pass
 
         class _Modal:
@@ -126,19 +142,25 @@ def _install_mock_modules():
                 self.children.append(item)
 
         class _TextInput:
-            def __init__(self, label="", default="", max_length=None, required=True):
+            def __init__(self, label="", default="", max_length=None, required=True, style=None):
                 self.label = label
                 self.default = default
                 self.value = default
                 self.max_length = max_length
                 self.required = required
+                self.style = style
 
+        discord_mod.SeparatorSpacing = types.SimpleNamespace(small="small", large="large")
+        discord_mod.ChannelType = types.SimpleNamespace(text="text", voice="voice", category="category")
+        discord_mod.Object = lambda id: types.SimpleNamespace(id=id)
         ui_mod.LayoutView = _LayoutView
         ui_mod.Container = _Container
         ui_mod.TextDisplay = _TextDisplay
         ui_mod.Separator = _Separator
+        ui_mod.Section = _Section
         ui_mod.ActionRow = _ActionRow
         ui_mod.Button = _Button
+        ui_mod.Select = _Select
         ui_mod.RoleSelect = _RoleSelect
         ui_mod.ChannelSelect = _ChannelSelect
         ui_mod.Modal = _Modal
@@ -667,7 +689,24 @@ class TestUtilitiesHelpers(unittest.TestCase):
             for tab in utilities.UtilitiesDashboardView.TABS:
                 v = utilities.UtilitiesDashboardView(object(), _FakeSS(), guild, user, active_tab=tab)
                 await v.build()
-                self.assertGreaterEqual(len(v.children), 2)
+                self.assertEqual(len(v.children), 1)
+                container = v.children[0]
+                inner = getattr(container, "children", getattr(container, "args", ()))
+                self.assertGreaterEqual(len(inner), 5)
+
+            v_dash = utilities.UtilitiesDashboardView(
+                object(), _FakeSS(), guild, user, active_tab="afk_settings", from_dashboard=True
+            )
+            await v_dash.build()
+            v_standalone = utilities.UtilitiesDashboardView(
+                object(), _FakeSS(), guild, user, active_tab="afk_settings", from_dashboard=False
+            )
+            await v_standalone.build()
+            dash_inner = getattr(v_dash.children[0], "children", getattr(v_dash.children[0], "args", ()))
+            standalone_inner = getattr(
+                v_standalone.children[0], "children", getattr(v_standalone.children[0], "args", ())
+            )
+            self.assertEqual(len(dash_inner), len(standalone_inner) + 1)
 
         asyncio.run(_build_tabs())
 
