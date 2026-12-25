@@ -653,7 +653,7 @@ class RemindersListView(ui.LayoutView):
 
     def _build(self) -> None:
         self.clear_items()
-        title = get_string("reminders.list.title", self.lang)
+        title = f"<a:reminder:1586144452576153711> {get_string('reminders.list.title', self.lang)}"
         if not self.reminders:
             body = get_string("reminders.list.empty", self.lang)
             self.add_item(
@@ -1435,7 +1435,7 @@ class UtilitiesDashboardView(ui.LayoutView):
             rem_status=on_lbl if rem_cfg["enabled"] else off_lbl,
         )
         header_section = ui.Section(
-            ui.TextDisplay(content=f"# {get_string('utilities.dashboard.title', lang)}\n{subtitle}"),
+            ui.TextDisplay(content=f"# <a:afk:1586144459215872071> <a:reminder:1586144452576153711> {get_string('utilities.dashboard.title', lang)}\n{subtitle}"),
             accessory=master_btn,
         )
 
@@ -1794,7 +1794,7 @@ class Utilities(commands.Cog):
             msg = get_string("afk.set.no_reason", lang)
 
         view = template.success(
-            title=get_string("afk.set.title", lang),
+            title=f"<a:afk:1586144459215872071> {get_string('afk.set.title', lang)}",
             message=msg,
         )
         await interaction.response.send_message(view=view)
@@ -1916,7 +1916,7 @@ class Utilities(commands.Cog):
         desc = f"{desc}\n-# {' · '.join(meta_parts)}"
 
         view = template.success(
-            title=get_string("reminders.created.title", lang),
+            title=f"<a:reminder:1586144452576153711> {get_string('reminders.created.title', lang)}",
             message=desc,
         )
         await interaction.response.send_message(view=view, ephemeral=True)

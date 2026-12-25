@@ -258,7 +258,7 @@ class LoggingConfigView(ui.LayoutView):
             self.channel_id = settings.get("logging_channel")
 
             container_children = [
-                ui.TextDisplay(content=f"## {get_string('moderation.logging.header', lang)}")
+                ui.TextDisplay(content=f"## <a:logs:1586144462143361105> {get_string('moderation.logging.header', lang)}")
             ]
 
             en_btn = ui.Button(

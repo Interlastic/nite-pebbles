@@ -1235,7 +1235,7 @@ class RolesDashboardView(ui.LayoutView):
         )
 
         header_section = ui.Section(
-            ui.TextDisplay(content=f"# {get_string('autorole.dashboard.title', lang)}\n{subtitle}"),
+            ui.TextDisplay(content=f"# <a:roles:1586144449275232377> {get_string('autorole.dashboard.title', lang)}\n{subtitle}"),
             accessory=master_btn,
         )
 
@@ -1992,7 +1992,7 @@ class RolesDashboardView(ui.LayoutView):
         items.append(
             ui.TextDisplay(
                 content=(
-                    f"**{get_string('role_panels.dashboard.accent_color_label', lang)}**\n"
+                    f"**<a:color:1586144431835193436> {get_string('role_panels.dashboard.accent_color_label', lang)}**\n"
                     f"-# {get_string('role_panels.dashboard.accent_color_desc', lang, color=cur_color)}"
                 )
             )

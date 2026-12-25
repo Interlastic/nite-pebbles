@@ -1011,7 +1011,7 @@ class StarboardDashboardView(ui.LayoutView):
         )
 
         header_section = ui.Section(
-            ui.TextDisplay(content=f"# {cfg['emoji']} {get_string('starboard.dashboard.title', lang)}\n{subtitle}"),
+            ui.TextDisplay(content=f"# <a:star:1586144464941096960> {get_string('starboard.dashboard.title', lang)}\n{subtitle}"),
             accessory=master_btn,
         )
 
@@ -1901,7 +1901,7 @@ class StarboardCog(commands.Cog):
     async def starboard_top(self, interaction: discord.Interaction) -> None:
         lang = await resolve_locale(interaction)
         cfg = await get_starboard_config(self.bot.server_settings, interaction.guild.id)
-        top_title = f"{cfg['emoji']} {get_string('starboard.top.title', lang)}"
+        top_title = f"<a:star:1586144464941096960> {get_string('starboard.top.title', lang)}"
         entries = await self.store.get_top_entries(interaction.guild.id, limit=10)
         if not entries:
             await interaction.response.send_message(

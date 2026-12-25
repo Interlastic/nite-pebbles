@@ -859,7 +859,7 @@ class ModerationDashboardView(ui.LayoutView):
         )
 
         items = [
-            ui.TextDisplay(content=f"# {get_string('moderation.dashboard.title', lang)}\n{subtitle}"),
+            ui.TextDisplay(content=f"# <a:gavel:1586144441926688919> {get_string('moderation.dashboard.title', lang)}\n{subtitle}"),
             ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small),
             self._build_tab_navigation_row(lang),
             ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small),

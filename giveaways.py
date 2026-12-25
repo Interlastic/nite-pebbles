@@ -1530,7 +1530,7 @@ class GiveawayBuilderView(ui.LayoutView):
         items.append(
             ui.TextDisplay(
                 content=(
-                    f"**{get_string('giveaways.builder.color_label', lang)}** (`{cur_color}`)\n"
+                    f"**<a:color:1586144431835193436> {get_string('giveaways.builder.color_label', lang)}** (`{cur_color}`)\n"
                     f"-# {get_string('giveaways.builder.color_desc', lang)}"
                 )
             )

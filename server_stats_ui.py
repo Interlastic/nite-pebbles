@@ -173,7 +173,7 @@ class ServerStatsView(ui.LayoutView):
         edit_cat_btn.callback = edit_cat_callback
 
         settings_children = [
-            ui.TextDisplay(content=f"### {get_string('server_stats.menu.title', lang)}\n**Status:** {status_str}"),
+            ui.TextDisplay(content=f"### <a:stats:1586144438948724918> {get_string('server_stats.menu.title', lang)}\n**Status:** {status_str}"),
             ui.ActionRow(toggle_btn, preview_btn),
             ui.TextDisplay(content=f"\n**{get_string('server_stats.menu.server_name', lang)}**\n{server_name_display}"),
             ui.ActionRow(edit_server_btn, clear_server_btn),
