@@ -2626,13 +2626,13 @@
       "protection": {
         "header": "Schutzmodule",
         "phishing_label": "Anti-Phishing",
-        "phishing_desc": "Blockiert bekannte Scam- und Phishing-Domains in Echtzeit.",
+        "phishing_desc": "Blockiert bösartige Betrugs- und Phishing-Links automatisch.",
         "redirect_label": "Weiterleitungs-Check",
-        "redirect_desc": "Folgt bis zu 3 SSRF-sicheren HTTP-Weiterleitungen für verschleierte Links.",
-        "raid_label": "Duplikat-Raid-Schutz",
-        "raid_desc": "Erkennt identische Nachrichten über mehrere Kanäle hinweg.",
-        "burst_label": "Burst-Spam-Schutz",
-        "burst_desc": "Stoppt schnelle Serien von Nachrichten, URLs, Anhängen oder Erwähnungen.",
+        "redirect_desc": "Folgt gekürzten Links (z. B. bit.ly), um versteckte Betrugsseiten zu erkennen.",
+        "raid_label": "Duplikat-Raid",
+        "raid_desc": "Stoppt dieselbe Nachricht, wenn sie über mehrere Kanäle gespammt wird.",
+        "burst_label": "Burst-Spam",
+        "burst_desc": "Stoppt schnelle Fluten von Nachrichten, Links, Dateien oder Erwähnungen.",
         "log_channel_label": "Alarm-Log-Kanal",
         "log_channel_placeholder": "Kanal für Anti-Raid-Alarmkarten auswählen..."
       },
@@ -2661,18 +2661,24 @@
       },
       "actions": {
         "header": "Eskalationsmaßnahmen",
-        "max_action_label": "Maximale Eskalationsmaßnahme",
+        "max_action_label": "Maximale Maßnahme",
         "phishing_min_label": "Mindestmaßnahme bei Phishing",
         "raid_min_label": "Mindestmaßnahme bei Duplikat-Raid",
         "burst_min_label": "Mindestmaßnahme bei Burst-Spam",
-        "select_placeholder": "Maßnahme auswählen..."
+        "select_placeholder": "Maßnahme auswählen...",
+        "max_action_desc": "Stärkste Strafe, die Anti-Raid ausführen darf.",
+        "phishing_min_desc": "Startstrafe, wenn ein Betrugs- oder Phishing-Link erkannt wird.",
+        "raid_min_desc": "Startstrafe, wenn dieselbe Nachricht über mehrere Kanäle gespammt wird.",
+        "burst_min_desc": "Startstrafe, wenn eine schnelle Nachrichten-/Link-/Erwähnungsflut erkannt wird."
       },
       "exemptions": {
         "header": "Ausnahmen",
         "roles_label": "Ausgenommene Rollen",
         "roles_placeholder": "Rollen auswählen, die von Anti-Raid ausgenommen sind...",
         "channels_label": "Ausgenommene Kanäle",
-        "channels_placeholder": "Kanäle auswählen, die von Anti-Raid ausgenommen sind..."
+        "channels_placeholder": "Kanäle auswählen, die von Anti-Raid ausgenommen sind...",
+        "roles_desc": "Mitglieder mit diesen Rollen werden von Anti-Raid nie markiert.",
+        "channels_desc": "Nachrichten in diesen Kanälen werden von Anti-Raid ignoriert."
       }
     },
     "mod_log_entry": "**Auslöser:** {trigger}\n**Mitglied:** {user} (`{user_id}`)\n**Kanal:** {channel}\n**Details:** {details}\n**Maßnahme:** {action} | **Gelöscht:** {deleted_count}"
