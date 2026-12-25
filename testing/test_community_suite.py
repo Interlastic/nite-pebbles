@@ -99,10 +99,11 @@ def _install_mock_modules():
                 self.children = list(children)
 
         class _Button:
-            def __init__(self, label="", style=None, custom_id=None):
+            def __init__(self, label="", style=None, custom_id=None, disabled=False):
                 self.label = label
                 self.style = style
                 self.custom_id = custom_id
+                self.disabled = disabled
                 self.callback = None
 
         class _RoleSelect:
@@ -113,6 +114,25 @@ def _install_mock_modules():
                 self.values = []
                 self.callback = None
 
+        class _ChannelSelect(_RoleSelect):
+            pass
+
+        class _Modal:
+            def __init__(self, title=""):
+                self.title = title
+                self.children = []
+
+            def add_item(self, item):
+                self.children.append(item)
+
+        class _TextInput:
+            def __init__(self, label="", default="", max_length=None, required=True):
+                self.label = label
+                self.default = default
+                self.value = default
+                self.max_length = max_length
+                self.required = required
+
         ui_mod.LayoutView = _LayoutView
         ui_mod.Container = _Container
         ui_mod.TextDisplay = _TextDisplay
@@ -120,6 +140,9 @@ def _install_mock_modules():
         ui_mod.ActionRow = _ActionRow
         ui_mod.Button = _Button
         ui_mod.RoleSelect = _RoleSelect
+        ui_mod.ChannelSelect = _ChannelSelect
+        ui_mod.Modal = _Modal
+        ui_mod.TextInput = _TextInput
         discord_mod.ui = ui_mod
 
         # discord.app_commands
@@ -515,6 +538,138 @@ class TestUtilitiesHelpers(unittest.TestCase):
             patch.object(utilities, "get_string", lambda key, lang="en", **kwargs: key),
         ):
             asyncio.run(_run())
+
+    def test_parse_reminder_time_with_timeutils_and_fallback(self):
+        now = 2_000_000_000.0
+
+        # Mocked FUNC_timeUtils.parse_time_consume returning future timestamp
+        def _fake_parser(text, lang="en", tz_offset_mins=0):
+            if text == "tomorrow 6pm":
+                return (int(now + 3600), "")
+            if text == "yesterday":
+                return (int(now - 3600), "")
+            return (None, text)
+
+        due, err = utilities.parse_reminder_time("tomorrow 6pm", lang="en", now=now, time_parser=_fake_parser)
+        self.assertIsNone(err)
+        self.assertEqual(due, now + 3600)
+
+        due_past, err_past = utilities.parse_reminder_time("yesterday", lang="en", now=now, time_parser=_fake_parser)
+        self.assertIsNone(due_past)
+        self.assertEqual(err_past, "reminders.errors.in_past")
+
+        # Fallback Discord timestamp & compact duration when parser returns None
+        due_ts, err_ts = utilities.parse_reminder_time(f"<t:{int(now + 900)}:R>", now=now, time_parser=_fake_parser)
+        self.assertIsNone(err_ts)
+        self.assertEqual(due_ts, now + 900)
+
+        due_past_ts, err_past_ts = utilities.parse_reminder_time(f"<t:{int(now - 10)}:R>", now=now, time_parser=_fake_parser)
+        self.assertIsNone(due_past_ts)
+        self.assertEqual(err_past_ts, "reminders.errors.in_past")
+
+        due_dur, err_dur = utilities.parse_reminder_time("2h30m", now=now, time_parser=_fake_parser)
+        self.assertIsNone(err_dur)
+        self.assertEqual(due_dur, now + 9000)
+
+    def test_snooze_custom_id_and_repeat_rescheduling(self):
+        cid = utilities.make_snooze_custom_id("10m", "abc123def0")
+        self.assertEqual(cid, "nite_remind:snooze:10m:abc123def0")
+        self.assertEqual(utilities.parse_snooze_custom_id(cid), ("10m", "abc123def0"))
+
+        for bad in ("", "nite_remind:snooze:5m:abc", "nite_remind:snooze:10m:", "other:10m:abc"):
+            self.assertIsNone(utilities.parse_snooze_custom_id(bad))
+
+        base = 1_700_000_000.0
+        self.assertIsNone(utilities.compute_next_repeat(base, "none", now=base))
+        self.assertEqual(utilities.compute_next_repeat(base, "hourly", now=base), base + 3600)
+        self.assertEqual(utilities.compute_next_repeat(base, "daily", now=base), base + 86400)
+        self.assertEqual(utilities.compute_next_repeat(base, "weekly", now=base), base + 7 * 86400)
+        next_month = utilities.compute_next_repeat(base, "monthly", now=base)
+        self.assertIsNotNone(next_month)
+        self.assertGreater(next_month, base + 27 * 86400)
+
+    def test_afk_deep_helpers_grace_ignores_nick_and_templates(self):
+        cfg = utilities.normalize_afk_config({
+            "auto_clear_grace_seconds": 999,
+            "mention_cooldown_seconds": 1,
+            "max_reason_length": 5,
+            "nickname_prefix": "X" * 30,
+            "ignored_channel_ids": ["101", "<#202>", "101"],
+            "ignored_role_ids": ["<@&303>"],
+        })
+        self.assertEqual(cfg["auto_clear_grace_seconds"], 300)
+        self.assertEqual(cfg["mention_cooldown_seconds"], 5)
+        self.assertEqual(cfg["max_reason_length"], 20)
+        self.assertEqual(len(cfg["nickname_prefix"]), 16)
+        self.assertEqual(cfg["ignored_channel_ids"], [101, 202])
+        self.assertEqual(cfg["ignored_role_ids"], [303])
+
+        self.assertTrue(utilities.is_afk_ignored(101, [], cfg))
+        self.assertTrue(utilities.is_afk_ignored(999, [303], cfg))
+        self.assertFalse(utilities.is_afk_ignored(999, [404], cfg))
+
+        # Nickname prefix & restore helpers
+        self.assertEqual(utilities.compute_afk_nickname(None, "Alice", "[AFK] "), "[AFK] Alice")
+        self.assertIsNone(utilities.compute_afk_nickname("[AFK] Alice", "Alice", "[AFK] "))
+        self.assertEqual(len(utilities.compute_afk_nickname(None, "A" * 40, "[AFK] ")), 32)
+        self.assertEqual(utilities.strip_afk_nickname("[AFK] Alice", "[AFK] ", "Alice"), (True, "Alice"))
+        self.assertEqual(utilities.strip_afk_nickname("[AFK] Alice", "[AFK] ", None), (True, "Alice"))
+
+        # Custom template rendering
+        rendered = utilities.format_afk_template(
+            "{user} away ({reason}) for {duration} since {since}",
+            user="@Alice",
+            reason="lunch",
+            duration="5m",
+            since="<t:100:R>",
+        )
+        self.assertEqual(rendered, "@Alice away (lunch) for 5m since <t:100:R>")
+
+    def test_reminders_config_and_dashboard_and_registry(self):
+        from unittest.mock import patch
+
+        rcfg = utilities.normalize_reminders_config({
+            "default_delivery": "invalid",
+            "max_per_user": 500,
+            "min_seconds": 1,
+            "max_days": 9999,
+        })
+        self.assertEqual(rcfg["default_delivery"], "dm")
+        self.assertEqual(rcfg["max_per_user"], 100)
+        self.assertEqual(rcfg["min_seconds"], 10)
+        self.assertEqual(rcfg["max_days"], 730)
+
+        # Verify all 23 settings register cleanly in category="utilities"
+        registered = []
+        fake_reg = types.ModuleType("core.settings_registry")
+        fake_reg.register_setting = lambda **kw: registered.append(kw)
+        with patch.dict(sys.modules, {"core.settings_registry": fake_reg}):
+            utilities._register_utilities_settings()
+        keys = {item["key"] for item in registered}
+        self.assertEqual(len(keys), 23)
+        self.assertTrue(all(item["category"] == "utilities" for item in registered))
+        self.assertIn("afk.nickname_prefix", keys)
+        self.assertIn("afk.auto_clear_grace_seconds", keys)
+        self.assertIn("reminders.default_delivery", keys)
+        self.assertIn("reminders.max_days", keys)
+
+        # Verify UtilitiesDashboardView builds all 4 tabs cleanly
+        class _FakeSS:
+            async def get_settings(self, _gid):
+                return {}
+
+            async def update_settings(self, _gid, _s):
+                pass
+
+        guild = types.SimpleNamespace(id=111)
+        user = types.SimpleNamespace(id=222)
+        async def _build_tabs():
+            for tab in utilities.UtilitiesDashboardView.TABS:
+                v = utilities.UtilitiesDashboardView(object(), _FakeSS(), guild, user, active_tab=tab)
+                await v.build()
+                self.assertGreaterEqual(len(v.children), 2)
+
+        asyncio.run(_build_tabs())
 
 
 class TestRolePanelsHelpers(unittest.TestCase):
