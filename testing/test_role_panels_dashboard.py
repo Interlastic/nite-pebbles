@@ -816,25 +816,26 @@ class TestRolePanelsDashboardBuilder(unittest.IsolatedAsyncioTestCase):
                 {"name": "Plain", "hex": "#000000", "description": ""},
             ],
         )
-        self.assertIn("width: 520px;", html_1)
+        self.assertIn("width: 280px;", html_1)
         self.assertIn("repeat(1, minmax(0, 1fr))", html_1)
         self.assertIn("Colors &lt;Test&gt;", html_1)
         self.assertIn("Red &amp; &lt;Bold&gt;", html_1)
         self.assertIn("Hot &lt;script&gt;", html_1)
         self.assertIn("#E74C3C", html_1)
+        self.assertIn("231, 76, 60", html_1)
         self.assertIn("Default", html_1)
         self.assertIn("#99AAB5", html_1)
 
         # 2-col (5..12)
         rows_6 = [{"name": f"R{i}", "hex": "#5865F2", "description": ""} for i in range(6)]
         html_2 = role_panels.render_color_panel_html("Six", rows_6)
-        self.assertIn("width: 720px;", html_2)
+        self.assertIn("width: 640px;", html_2)
         self.assertIn("repeat(2, minmax(0, 1fr))", html_2)
 
         # 3-col (13+)
         rows_14 = [{"name": f"R{i}", "hex": "#2ECC71", "description": ""} for i in range(14)]
         html_3 = role_panels.render_color_panel_html("Fourteen", rows_14)
-        self.assertIn("width: 920px;", html_3)
+        self.assertIn("width: 840px;", html_3)
         self.assertIn("repeat(3, minmax(0, 1fr))", html_3)
 
         # build_role_panel_view with has_color_image=True includes MediaGallery
