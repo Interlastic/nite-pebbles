@@ -2611,7 +2611,8 @@
       "created": "Rollen-Panel `{panel_id}` (**{title}**) erstellt.",
       "role_added": "{role} zu Rollen-Panel `{panel_id}` hinzugefügt.",
       "role_removed": "{role} aus Rollen-Panel `{panel_id}` entfernt.",
-      "deleted": "Rollen-Panel `{panel_id}` gelöscht."
+      "deleted": "Rollen-Panel `{panel_id}` gelöscht.",
+      "edited": "Rollen-Panel `{panel_id}` bearbeitet."
     },
     "errors": {
       "title": "Rollen-Panel-Fehler",
@@ -2630,7 +2631,15 @@
       "not_yours_title": "Nicht dein Menü",
       "not_yours_desc": "Nur der Administrator, der dieses Menü geöffnet hat, kann es bedienen.",
       "missing_perms_title": "Fehlende Berechtigungen",
-      "missing_perms_desc": "Du benötigst sowohl **Server verwalten** als auch **Rollen verwalten**."
+      "missing_perms_desc": "Du benötigst sowohl **Server verwalten** als auch **Rollen verwalten**.",
+      "required_role": "Du benötigst die Rolle {role}, um dieses Panel zu nutzen.",
+      "blocked_role": "Mitglieder mit der Rolle {role} können dieses Panel nicht nutzen.",
+      "unique_locked": "Dieses Panel ist im **Unique**-Modus — du kannst zu einer anderen Rolle wechseln, aber deine aktuelle Rolle nicht abwählen.",
+      "invalid_color": "Die Akzentfarbe muss ein gültiger 6-stelliger Hex-Code wie `#5865F2` sein."
+    },
+    "edit": {
+      "title": "Rollen-Panel aktualisiert",
+      "desc": "Das Rollen-Panel `{panel_id}` wurde aktualisiert. Nutze `/rolepanel post`, um die Nachricht zu erneuern."
     }
   },
   "autorole": {
@@ -2650,12 +2659,31 @@
       "btn_enable": "Auto-Rollen aktivieren",
       "btn_disable": "Auto-Rollen deaktivieren",
       "btn_toggle_bots": "Bots ignorieren umschalten",
-      "btn_back": "Zurück"
+      "btn_back": "Zurück",
+      "tab_autorole": "Auto-Rolle",
+      "tab_dm_timing": "DM & Verzögerung",
+      "tab_panels": "Panels",
+      "require_verified_line": "**Verifizierung beachten:** `{value}`",
+      "summary_dm_timing": "**Verzögerung:** `{delay}s`\n**DM bei Vergabe:** `{dm_on_grant}`\n**DM-Nachricht:** `{dm_message}`",
+      "default_dm": "Standard",
+      "btn_toggle_verified": "Verifizierung umschalten",
+      "btn_toggle_dm": "DM umschalten",
+      "btn_edit_dm_timing": "Verzögerung & DM bearbeiten",
+      "modal_title": "Auto-Rolle Verzögerung & DM",
+      "modal_delay_label": "Verzögerung in Sekunden (0-3600)",
+      "modal_dm_label": "DM-Nachricht ({user}, {server}, {roles})"
     },
     "logs": {
       "roles_updated": "Beitritts-Auto-Rollen aktualisiert: {roles}",
       "toggled_on": "Beitritts-Auto-Rollen aktiviert.",
       "toggled_off": "Beitritts-Auto-Rollen deaktiviert."
+    },
+    "dm": {
+      "title": "Willkommen auf {server}",
+      "default_body": "Dir wurden auf **{server}** automatisch folgende Rolle(n) zugewiesen: {roles}"
+    },
+    "errors": {
+      "invalid_delay": "Die Verzögerung muss eine ganze Zahl zwischen `0` und `3600` Sekunden sein."
     }
   },
   "starboard": {

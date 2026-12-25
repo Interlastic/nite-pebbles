@@ -12,8 +12,11 @@ Provides:
 
 from __future__ import annotations
 
+import asyncio
+import copy
+import re
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import discord
 from discord import app_commands, ui
@@ -31,6 +34,18 @@ ROLE_PANEL_CUSTOM_ID_PREFIX = "nite_rolepanel:"
 MAX_PANELS_PER_GUILD = 25
 MAX_ROLES_PER_PANEL = 25
 MAX_AUTOROLES = 10
+VALID_PANEL_MODES = ("multi", "single", "unique")
+HEX_COLOR_RE = re.compile(r"^#?([0-9a-fA-F]{6})$")
+
+DEFAULT_AUTOROLE_CONFIG: Dict[str, Any] = {
+    "enabled": False,
+    "role_ids": [],
+    "ignore_bots": True,
+    "delay_seconds": 0,
+    "require_verified": True,
+    "dm_on_grant": False,
+    "dm_message": "",
+}
 
 STYLE_MAP = {
     "primary": discord.ButtonStyle.primary,
@@ -43,6 +58,110 @@ STYLE_MAP = {
 # ---------------------------------------------------------------------------
 # Pure Helpers (Unit-Testable)
 # ---------------------------------------------------------------------------
+
+def normalize_hex_color(raw: Optional[str], default: str = "#5865F2") -> str:
+    """Normalize a hex color string to '#RRGGBB', or return `default` if invalid."""
+    if not isinstance(raw, str):
+        return default
+    m = HEX_COLOR_RE.match(raw.strip())
+    if not m:
+        return default
+    return f"#{m.group(1).upper()}"
+
+
+def parse_hex_color(raw: Optional[str], default: str = "#5865F2") -> discord.Color:
+    """Convert a hex color string into a discord.Color."""
+    normalized = normalize_hex_color(raw, default=default)
+    return discord.Color(int(normalized[1:], 16))
+
+
+def normalize_autorole_config(raw: Any) -> Dict[str, Any]:
+    """Merge raw autorole config with safe defaults and clamping."""
+    cfg = copy.deepcopy(DEFAULT_AUTOROLE_CONFIG)
+    if not isinstance(raw, dict):
+        return cfg
+
+    cfg["enabled"] = bool(raw.get("enabled", cfg["enabled"]))
+    cfg["ignore_bots"] = bool(raw.get("ignore_bots", cfg["ignore_bots"]))
+    cfg["require_verified"] = bool(raw.get("require_verified", cfg["require_verified"]))
+    cfg["dm_on_grant"] = bool(raw.get("dm_on_grant", cfg["dm_on_grant"]))
+
+    try:
+        cfg["delay_seconds"] = max(0, min(3600, int(raw.get("delay_seconds", cfg["delay_seconds"]))))
+    except (TypeError, ValueError):
+        cfg["delay_seconds"] = 0
+
+    dm_msg = raw.get("dm_message")
+    if isinstance(dm_msg, str):
+        cfg["dm_message"] = dm_msg.strip()[:500]
+
+    raw_ids = raw.get("role_ids")
+    if isinstance(raw_ids, list):
+        cleaned: List[str] = []
+        for item in raw_ids:
+            text = str(item).strip()
+            if text.isdigit() and text not in cleaned:
+                cleaned.append(text)
+            if len(cleaned) >= MAX_AUTOROLES:
+                break
+        cfg["role_ids"] = cleaned
+
+    return cfg
+
+
+def normalize_panel_config(raw: Dict[str, Any]) -> Dict[str, Any]:
+    """Ensure a role panel dict has all modern fields with safe defaults."""
+    panel = dict(raw) if isinstance(raw, dict) else {}
+    mode = str(panel.get("mode") or "multi").lower().strip()
+    panel["mode"] = mode if mode in VALID_PANEL_MODES else "multi"
+    panel["accent_color"] = normalize_hex_color(panel.get("accent_color"), default="#5865F2")
+
+    req = panel.get("required_role_id")
+    panel["required_role_id"] = int(req) if req is not None and str(req).isdigit() else None
+
+    blk = panel.get("blocked_role_id")
+    panel["blocked_role_id"] = int(blk) if blk is not None and str(blk).isdigit() else None
+
+    panel["ephemeral_feedback"] = bool(panel.get("ephemeral_feedback", True))
+    panel["footer_text"] = str(panel.get("footer_text") or "").strip()[:200]
+    return panel
+
+
+def evaluate_role_panel_click(
+    panel: Dict[str, Any],
+    member_role_ids: Set[int],
+    clicked_role_id: int,
+) -> Tuple[bool, Optional[str], List[int], List[int]]:
+    """Evaluate a role panel button click against mode and role gates.
+
+    Returns `(allowed, error_locale_key, role_ids_to_add, role_ids_to_remove)`.
+    """
+    norm = normalize_panel_config(panel)
+    current = {int(r) for r in member_role_ids}
+    target = int(clicked_role_id)
+
+    blocked = norm["blocked_role_id"]
+    if blocked is not None and blocked in current:
+        return False, "role_panels.errors.blocked_role", [], []
+
+    required = norm["required_role_id"]
+    if required is not None and required not in current:
+        return False, "role_panels.errors.required_role", [], []
+
+    panel_role_ids = {int(r["role_id"]) for r in (norm.get("roles") or []) if "role_id" in r}
+    mode = norm["mode"]
+
+    if target in current:
+        if mode == "unique":
+            return False, "role_panels.errors.unique_locked", [], []
+        return True, None, [], [target]
+
+    if mode in ("single", "unique"):
+        siblings_to_remove = sorted(rid for rid in panel_role_ids if rid != target and rid in current)
+        return True, None, [target], siblings_to_remove
+
+    return True, None, [target], []
+
 
 def make_role_panel_custom_id(panel_id: str, role_id: int) -> str:
     """Build a deterministic custom_id for a persistent role panel button."""
@@ -170,11 +289,12 @@ def build_role_panel_view(
     panel: Dict[str, Any], guild: Optional[discord.Guild], lang: str
 ) -> ui.LayoutView:
     """Build a persistent Components V2 LayoutView for a role panel."""
+    norm = normalize_panel_config(panel)
     view = ui.LayoutView(timeout=None)
-    title = str(panel.get("title") or get_string("role_panels.panel.default_title", lang))
-    description = str(panel.get("description") or "").strip()
-    roles_entries: List[Dict[str, Any]] = list(panel.get("roles") or [])
-    panel_id = str(panel.get("id", ""))
+    title = str(norm.get("title") or get_string("role_panels.panel.default_title", lang))
+    description = str(norm.get("description") or "").strip()
+    roles_entries: List[Dict[str, Any]] = list(norm.get("roles") or [])
+    panel_id = str(norm.get("id", ""))
 
     children: List[Any] = [ui.TextDisplay(content=f"## {title}")]
     if description:
@@ -193,11 +313,20 @@ def build_role_panel_view(
             ui.TextDisplay(content=get_string("role_panels.panel.no_roles_hint", lang))
         )
 
-    children.append(
-        ui.TextDisplay(content=f"-# {get_string('role_panels.panel.footer', lang, panel_id=panel_id)}")
+    custom_footer = norm["footer_text"]
+    footer_line = (
+        custom_footer
+        if custom_footer
+        else get_string("role_panels.panel.footer", lang, panel_id=panel_id)
     )
+    children.append(ui.TextDisplay(content=f"-# {footer_line}"))
 
-    view.add_item(ui.Container(*children, accent_colour=discord.Color.blurple()))
+    view.add_item(
+        ui.Container(
+            *children,
+            accent_colour=parse_hex_color(norm["accent_color"], default="#5865F2"),
+        )
+    )
 
     # Add up to 25 buttons (5 per ActionRow) with deterministic custom_ids
     for row_start in range(0, min(len(roles_entries), MAX_ROLES_PER_PANEL), 5):
@@ -225,15 +354,70 @@ def build_role_panel_view(
 # /dashboard Integration (V2 LayoutView + Launcher Button)
 # ---------------------------------------------------------------------------
 
-class RolesDashboardView(ui.LayoutView):
-    """Components V2 sub-dashboard for managing Auto-Role and viewing Role Panels."""
+class AutoRoleTimingModal(ui.Modal):
+    """Modal for editing auto-role delay and DM message."""
 
-    def __init__(self, bot: commands.Bot, server_settings: Any, guild: discord.Guild, user: discord.abc.User):
+    def __init__(self, dashboard_view: "RolesDashboardView", cfg: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("autorole.dashboard.modal_title", lang))
+        self.dashboard_view = dashboard_view
+        self.lang = lang
+
+        self.delay_input = ui.TextInput(
+            label=get_string("autorole.dashboard.modal_delay_label", lang),
+            default=str(cfg["delay_seconds"]),
+            max_length=4,
+            required=True,
+        )
+        self.dm_input = ui.TextInput(
+            label=get_string("autorole.dashboard.modal_dm_label", lang),
+            default=str(cfg["dm_message"]),
+            placeholder="Welcome {user} to {server}! You received: {roles}",
+            style=discord.TextStyle.paragraph,
+            max_length=500,
+            required=False,
+        )
+        self.add_item(self.delay_input)
+        self.add_item(self.dm_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        raw_delay = self.delay_input.value.strip()
+        if not raw_delay.isdigit() or not (0 <= int(raw_delay) <= 3600):
+            await interaction.response.send_message(
+                view=template.error(
+                    title=get_string("role_panels.errors.title", self.lang),
+                    message=get_string("autorole.errors.invalid_delay", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cur_settings = await self.dashboard_view.server_settings.get_settings(self.dashboard_view.guild.id)
+        cur_cfg = normalize_autorole_config(cur_settings.get("autorole"))
+        cur_cfg["delay_seconds"] = int(raw_delay)
+        cur_cfg["dm_message"] = (self.dm_input.value or "").strip()[:500]
+        cur_settings["autorole"] = cur_cfg
+        await self.dashboard_view.server_settings.update_settings(self.dashboard_view.guild.id, cur_settings)
+        await self.dashboard_view.build()
+        await interaction.response.edit_message(view=self.dashboard_view)
+
+
+class RolesDashboardView(ui.LayoutView):
+    """Tabbed Components V2 sub-dashboard for managing Auto-Role and viewing Role Panels."""
+
+    def __init__(
+        self,
+        bot: commands.Bot,
+        server_settings: Any,
+        guild: discord.Guild,
+        user: discord.abc.User,
+        tab: str = "autorole",
+    ):
         super().__init__(timeout=300)
         self.bot = bot
         self.server_settings = server_settings
         self.guild = guild
         self.user = user
+        self.active_tab = tab if tab in ("autorole", "dm_timing", "panels") else "autorole"
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         lang = await resolve_locale(interaction)
@@ -258,10 +442,10 @@ class RolesDashboardView(ui.LayoutView):
         settings = await self.server_settings.get_settings(self.guild.id)
         lang = settings.get("language", "en")
 
-        autorole_cfg = settings.get("autorole") if isinstance(settings.get("autorole"), dict) else {}
-        enabled = bool(autorole_cfg.get("enabled", False))
-        ignore_bots = bool(autorole_cfg.get("ignore_bots", True))
-        role_ids: List[str] = [str(r) for r in (autorole_cfg.get("role_ids") or [])]
+        autorole_cfg = normalize_autorole_config(settings.get("autorole"))
+        enabled = autorole_cfg["enabled"]
+        ignore_bots = autorole_cfg["ignore_bots"]
+        role_ids: List[str] = autorole_cfg["role_ids"]
         panels: Dict[str, Any] = settings.get("role_panels") if isinstance(settings.get("role_panels"), dict) else {}
 
         status_text = get_string(
@@ -272,109 +456,76 @@ class RolesDashboardView(ui.LayoutView):
             "autorole.dashboard.ignore_bots_yes" if ignore_bots else "autorole.dashboard.ignore_bots_no",
             lang,
         )
+        req_ver_text = get_string(
+            "autorole.dashboard.ignore_bots_yes" if autorole_cfg["require_verified"] else "autorole.dashboard.ignore_bots_no",
+            lang,
+        )
+        dm_grant_text = get_string(
+            "autorole.dashboard.ignore_bots_yes" if autorole_cfg["dm_on_grant"] else "autorole.dashboard.ignore_bots_no",
+            lang,
+        )
         roles_display = ", ".join(f"<@&{rid}>" for rid in role_ids) if role_ids else get_string("autorole.dashboard.no_roles", lang)
         panels_summary = get_string("autorole.dashboard.panels_count", lang, count=len(panels))
+
+        if self.active_tab == "autorole":
+            body_text = (
+                f"{get_string('autorole.dashboard.status_line', lang, status=status_text)}\n"
+                f"{get_string('autorole.dashboard.ignore_bots_line', lang, value=bots_text)}\n"
+                f"{get_string('autorole.dashboard.require_verified_line', lang, value=req_ver_text)}\n"
+                f"{get_string('autorole.dashboard.roles_line', lang, roles=roles_display)}"
+            )
+        elif self.active_tab == "dm_timing":
+            body_text = get_string(
+                "autorole.dashboard.summary_dm_timing",
+                lang,
+                delay=autorole_cfg["delay_seconds"],
+                dm_on_grant=dm_grant_text,
+                dm_message=autorole_cfg["dm_message"] or get_string("autorole.dashboard.default_dm", lang),
+            )
+        else:
+            if panels:
+                panel_lines = [panels_summary]
+                for pid, p in list(panels.items())[:10]:
+                    if isinstance(p, dict):
+                        norm_p = normalize_panel_config(p)
+                        panel_lines.append(
+                            f"- `{pid}` **{norm_p.get('title', pid)}** "
+                            f"(`{norm_p['mode']}`, {len(norm_p.get('roles') or [])} roles)"
+                        )
+                body_text = "\n".join(panel_lines)
+            else:
+                body_text = f"{panels_summary}\n{get_string('role_panels.list.empty', lang)}"
 
         self.add_item(
             ui.Container(
                 ui.TextDisplay(content=f"# {get_string('autorole.dashboard.title', lang)}"),
                 ui.Separator(visible=True),
-                ui.TextDisplay(
-                    content=(
-                        f"{get_string('autorole.dashboard.status_line', lang, status=status_text)}\n"
-                        f"{get_string('autorole.dashboard.ignore_bots_line', lang, value=bots_text)}\n"
-                        f"{get_string('autorole.dashboard.roles_line', lang, roles=roles_display)}\n"
-                        f"{panels_summary}"
-                    )
-                ),
+                ui.TextDisplay(content=body_text),
                 accent_colour=discord.Color.green() if enabled else discord.Color.red(),
             )
         )
 
-        # Row 1: Role selector for auto-roles
-        role_select = ui.RoleSelect(
-            placeholder=get_string("autorole.dashboard.select_placeholder", lang),
-            min_values=0,
-            max_values=min(MAX_AUTOROLES, 10),
-        )
-
-        async def _on_roles_select(interaction: discord.Interaction):
-            chosen_ids: List[str] = []
-            for r in role_select.values:
-                ok, err_key = validate_assignable_role(r, self.guild.me, interaction.user)
-                if not ok:
-                    err_lang = await resolve_locale(interaction)
-                    err_view = template.error(
-                        title=get_string("role_panels.errors.title", err_lang),
-                        message=get_string(err_key or "role_panels.errors.bot_hierarchy", err_lang),
-                    )
-                    await interaction.response.send_message(view=err_view, ephemeral=True)
-                    return
-                chosen_ids.append(str(r.id))
-            cur_settings = await self.server_settings.get_settings(self.guild.id)
-            cur_cfg = dict(cur_settings.get("autorole") or {})
-            cur_cfg["role_ids"] = chosen_ids
-            cur_settings["autorole"] = cur_cfg
-            await self.server_settings.update_settings(self.guild.id, cur_settings)
-            await _emit_mod_log(
-                self.bot,
-                self.guild.id,
-                "autorole_update",
-                get_string(
-                    "autorole.logs.roles_updated",
-                    lang,
-                    roles=", ".join(f"<@&{rid}>" for rid in chosen_ids) or "-",
-                ),
-                action_by=interaction.user,
+        # Tab navigation row
+        tab_buttons = []
+        for tab_key, label_key in (
+            ("autorole", "autorole.dashboard.tab_autorole"),
+            ("dm_timing", "autorole.dashboard.tab_dm_timing"),
+            ("panels", "autorole.dashboard.tab_panels"),
+        ):
+            btn = ui.Button(
+                label=get_string(label_key, lang),
+                style=discord.ButtonStyle.primary if self.active_tab == tab_key else discord.ButtonStyle.secondary,
             )
-            await self.build()
-            await interaction.response.edit_message(view=self)
 
-        role_select.callback = _on_roles_select
-        self.add_item(ui.ActionRow(role_select))
+            def _make_tab_cb(target: str):
+                async def _cb(interaction: discord.Interaction):
+                    self.active_tab = target
+                    await self.build()
+                    await interaction.response.edit_message(view=self)
+                return _cb
 
-        # Row 2: Toggle buttons + Back
-        toggle_btn = ui.Button(
-            label=get_string("autorole.dashboard.btn_disable" if enabled else "autorole.dashboard.btn_enable", lang),
-            style=discord.ButtonStyle.danger if enabled else discord.ButtonStyle.success,
-        )
-
-        async def _toggle_cb(interaction: discord.Interaction):
-            cur_settings = await self.server_settings.get_settings(self.guild.id)
-            cur_cfg = dict(cur_settings.get("autorole") or {})
-            cur_cfg["enabled"] = not enabled
-            cur_settings["autorole"] = cur_cfg
-            await self.server_settings.update_settings(self.guild.id, cur_settings)
-            await _emit_mod_log(
-                self.bot,
-                self.guild.id,
-                "autorole_update",
-                get_string(
-                    "autorole.logs.toggled_on" if cur_cfg["enabled"] else "autorole.logs.toggled_off",
-                    lang,
-                ),
-                action_by=interaction.user,
-            )
-            await self.build()
-            await interaction.response.edit_message(view=self)
-
-        toggle_btn.callback = _toggle_cb
-
-        bots_btn = ui.Button(
-            label=get_string("autorole.dashboard.btn_toggle_bots", lang),
-            style=discord.ButtonStyle.secondary,
-        )
-
-        async def _bots_cb(interaction: discord.Interaction):
-            cur_settings = await self.server_settings.get_settings(self.guild.id)
-            cur_cfg = dict(cur_settings.get("autorole") or {})
-            cur_cfg["ignore_bots"] = not ignore_bots
-            cur_settings["autorole"] = cur_cfg
-            await self.server_settings.update_settings(self.guild.id, cur_settings)
-            await self.build()
-            await interaction.response.edit_message(view=self)
-
-        bots_btn.callback = _bots_cb
+            btn.callback = _make_tab_cb(tab_key)
+            tab_buttons.append(btn)
 
         back_btn = ui.Button(
             label=get_string("autorole.dashboard.btn_back", lang),
@@ -388,8 +539,138 @@ class RolesDashboardView(ui.LayoutView):
             await updateDashboard(interaction.message, self.server_settings, self.bot)
 
         back_btn.callback = _back_cb
+        self.add_item(ui.ActionRow(*tab_buttons, back_btn))
 
-        self.add_item(ui.ActionRow(toggle_btn, bots_btn, back_btn))
+        if self.active_tab == "autorole":
+            role_select = ui.RoleSelect(
+                placeholder=get_string("autorole.dashboard.select_placeholder", lang),
+                min_values=0,
+                max_values=min(MAX_AUTOROLES, 10),
+            )
+
+            async def _on_roles_select(interaction: discord.Interaction):
+                chosen_ids: List[str] = []
+                for r in role_select.values:
+                    ok, err_key = validate_assignable_role(r, self.guild.me, interaction.user)
+                    if not ok:
+                        err_lang = await resolve_locale(interaction)
+                        err_view = template.error(
+                            title=get_string("role_panels.errors.title", err_lang),
+                            message=get_string(err_key or "role_panels.errors.bot_hierarchy", err_lang),
+                        )
+                        await interaction.response.send_message(view=err_view, ephemeral=True)
+                        return
+                    chosen_ids.append(str(r.id))
+                cur_settings = await self.server_settings.get_settings(self.guild.id)
+                cur_cfg = normalize_autorole_config(cur_settings.get("autorole"))
+                cur_cfg["role_ids"] = chosen_ids
+                cur_settings["autorole"] = cur_cfg
+                await self.server_settings.update_settings(self.guild.id, cur_settings)
+                await _emit_mod_log(
+                    self.bot,
+                    self.guild.id,
+                    "autorole_update",
+                    get_string(
+                        "autorole.logs.roles_updated",
+                        lang,
+                        roles=", ".join(f"<@&{rid}>" for rid in chosen_ids) or "-",
+                    ),
+                    action_by=interaction.user,
+                )
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            role_select.callback = _on_roles_select
+            self.add_item(ui.ActionRow(role_select))
+
+            toggle_btn = ui.Button(
+                label=get_string("autorole.dashboard.btn_disable" if enabled else "autorole.dashboard.btn_enable", lang),
+                style=discord.ButtonStyle.danger if enabled else discord.ButtonStyle.success,
+            )
+
+            async def _toggle_cb(interaction: discord.Interaction):
+                cur_settings = await self.server_settings.get_settings(self.guild.id)
+                cur_cfg = normalize_autorole_config(cur_settings.get("autorole"))
+                cur_cfg["enabled"] = not enabled
+                cur_settings["autorole"] = cur_cfg
+                await self.server_settings.update_settings(self.guild.id, cur_settings)
+                await _emit_mod_log(
+                    self.bot,
+                    self.guild.id,
+                    "autorole_update",
+                    get_string(
+                        "autorole.logs.toggled_on" if cur_cfg["enabled"] else "autorole.logs.toggled_off",
+                        lang,
+                    ),
+                    action_by=interaction.user,
+                )
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            toggle_btn.callback = _toggle_cb
+
+            bots_btn = ui.Button(
+                label=get_string("autorole.dashboard.btn_toggle_bots", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def _bots_cb(interaction: discord.Interaction):
+                cur_settings = await self.server_settings.get_settings(self.guild.id)
+                cur_cfg = normalize_autorole_config(cur_settings.get("autorole"))
+                cur_cfg["ignore_bots"] = not ignore_bots
+                cur_settings["autorole"] = cur_cfg
+                await self.server_settings.update_settings(self.guild.id, cur_settings)
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            bots_btn.callback = _bots_cb
+
+            ver_btn = ui.Button(
+                label=get_string("autorole.dashboard.btn_toggle_verified", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def _ver_cb(interaction: discord.Interaction):
+                cur_settings = await self.server_settings.get_settings(self.guild.id)
+                cur_cfg = normalize_autorole_config(cur_settings.get("autorole"))
+                cur_cfg["require_verified"] = not cur_cfg["require_verified"]
+                cur_settings["autorole"] = cur_cfg
+                await self.server_settings.update_settings(self.guild.id, cur_settings)
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            ver_btn.callback = _ver_cb
+            self.add_item(ui.ActionRow(toggle_btn, bots_btn, ver_btn))
+
+        elif self.active_tab == "dm_timing":
+            dm_btn = ui.Button(
+                label=get_string("autorole.dashboard.btn_toggle_dm", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def _dm_cb(interaction: discord.Interaction):
+                cur_settings = await self.server_settings.get_settings(self.guild.id)
+                cur_cfg = normalize_autorole_config(cur_settings.get("autorole"))
+                cur_cfg["dm_on_grant"] = not cur_cfg["dm_on_grant"]
+                cur_settings["autorole"] = cur_cfg
+                await self.server_settings.update_settings(self.guild.id, cur_settings)
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            dm_btn.callback = _dm_cb
+
+            edit_dm_btn = ui.Button(
+                label=get_string("autorole.dashboard.btn_edit_dm_timing", lang),
+                style=discord.ButtonStyle.primary,
+            )
+
+            async def _edit_dm_cb(interaction: discord.Interaction):
+                cur_settings = await self.server_settings.get_settings(self.guild.id)
+                cur_cfg = normalize_autorole_config(cur_settings.get("autorole"))
+                await interaction.response.send_modal(AutoRoleTimingModal(self, cur_cfg, lang))
+
+            edit_dm_btn.callback = _edit_dm_cb
+            self.add_item(ui.ActionRow(dm_btn, edit_dm_btn))
 
 
 class RolesDashButton(ui.Button):
@@ -468,22 +749,30 @@ class RolePanels(commands.Cog):
         if not isinstance(settings, dict):
             return
 
-        # Avoid clashing with unverified members if verification is enabled
-        if is_verification_enabled(settings):
+        autorole_cfg = normalize_autorole_config(settings.get("autorole"))
+        if not autorole_cfg["enabled"]:
             return
 
-        autorole_cfg = settings.get("autorole")
-        if not isinstance(autorole_cfg, dict) or not autorole_cfg.get("enabled", False):
+        # Avoid clashing with unverified members if verification is enabled and require_verified is True
+        if autorole_cfg["require_verified"] and is_verification_enabled(settings):
             return
 
-        if member.bot and autorole_cfg.get("ignore_bots", True):
+        if member.bot and autorole_cfg["ignore_bots"]:
             return
+
+        delay = autorole_cfg["delay_seconds"]
+        if delay > 0:
+            await asyncio.sleep(delay)
+            refreshed = guild.get_member(member.id)
+            if refreshed is None:
+                return
+            member = refreshed
 
         me = guild.me
         if me is None or not me.guild_permissions.manage_roles:
             return
 
-        role_ids = autorole_cfg.get("role_ids") or []
+        role_ids = autorole_cfg["role_ids"]
         roles_to_add: List[discord.Role] = []
         for raw_id in role_ids:
             try:
@@ -501,7 +790,34 @@ class RolePanels(commands.Cog):
             try:
                 await member.add_roles(*roles_to_add, reason="NiteBot Auto-Role")
             except (discord.Forbidden, discord.HTTPException):
-                pass
+                return
+
+            if autorole_cfg["dm_on_grant"] and not member.bot:
+                lang = settings.get("language", "en")
+                role_names = ", ".join(r.name for r in roles_to_add)
+                raw_dm = autorole_cfg["dm_message"]
+                if raw_dm:
+                    dm_text = (
+                        raw_dm.replace("{user}", member.mention)
+                        .replace("{server}", guild.name)
+                        .replace("{roles}", role_names)
+                    )
+                else:
+                    dm_text = get_string(
+                        "autorole.dm.default_body",
+                        lang,
+                        server=guild.name,
+                        roles=role_names,
+                    )
+                try:
+                    await member.send(
+                        view=template.message(
+                            title=get_string("autorole.dm.title", lang, server=guild.name),
+                            message=dm_text,
+                        )
+                    )
+                except (discord.Forbidden, discord.HTTPException):
+                    pass
 
     # -- Persistent Button Interaction Handler ------------------------------
 
@@ -536,13 +852,16 @@ class RolePanels(commands.Cog):
             await interaction.response.send_message(view=view, ephemeral=True)
             return
 
-        configured_ids = {int(r["role_id"]) for r in (panel.get("roles") or []) if "role_id" in r}
+        norm_panel = normalize_panel_config(panel)
+        ephemeral = norm_panel["ephemeral_feedback"]
+
+        configured_ids = {int(r["role_id"]) for r in (norm_panel.get("roles") or []) if "role_id" in r}
         if role_id not in configured_ids:
             view = template.error(
                 title=get_string("role_panels.errors.title", lang),
                 message=get_string("role_panels.errors.role_not_in_panel", lang),
             )
-            await interaction.response.send_message(view=view, ephemeral=True)
+            await interaction.response.send_message(view=view, ephemeral=ephemeral)
             return
 
         role = interaction.guild.get_role(role_id)
@@ -552,22 +871,52 @@ class RolePanels(commands.Cog):
                 title=get_string("role_panels.errors.title", lang),
                 message=get_string(err_key or "role_panels.errors.bot_hierarchy", lang),
             )
-            await interaction.response.send_message(view=view, ephemeral=True)
+            await interaction.response.send_message(view=view, ephemeral=ephemeral)
             return
 
         member: discord.Member = interaction.user
+        member_role_ids = {int(r.id) for r in member.roles}
+        allowed, gate_err_key, to_add_ids, to_remove_ids = evaluate_role_panel_click(
+            norm_panel, member_role_ids, role_id
+        )
+        if not allowed:
+            err_kwargs: Dict[str, Any] = {}
+            if gate_err_key == "role_panels.errors.required_role" and norm_panel["required_role_id"]:
+                err_kwargs["role"] = f"<@&{norm_panel['required_role_id']}>"
+            elif gate_err_key == "role_panels.errors.blocked_role" and norm_panel["blocked_role_id"]:
+                err_kwargs["role"] = f"<@&{norm_panel['blocked_role_id']}>"
+            view = template.error(
+                title=get_string("role_panels.errors.title", lang),
+                message=get_string(gate_err_key or "role_panels.errors.bot_hierarchy", lang, **err_kwargs),
+            )
+            await interaction.response.send_message(view=view, ephemeral=ephemeral)
+            return
+
         try:
-            if role in member.roles:
-                await member.remove_roles(role, reason=f"Role panel {panel_id}")
-                view = template.success(
-                    title=get_string("role_panels.toggle.removed_title", lang),
-                    message=get_string("role_panels.toggle.removed_desc", lang, role=role.mention),
-                )
-            else:
-                await member.add_roles(role, reason=f"Role panel {panel_id}")
+            if to_remove_ids:
+                rem_roles = [
+                    r for rid in to_remove_ids
+                    if (r := interaction.guild.get_role(rid)) is not None and r in member.roles
+                ]
+                if rem_roles:
+                    await member.remove_roles(*rem_roles, reason=f"Role panel {panel_id}")
+            if to_add_ids:
+                add_roles = [
+                    r for rid in to_add_ids
+                    if (r := interaction.guild.get_role(rid)) is not None and r not in member.roles
+                ]
+                if add_roles:
+                    await member.add_roles(*add_roles, reason=f"Role panel {panel_id}")
+
+            if to_add_ids:
                 view = template.success(
                     title=get_string("role_panels.toggle.added_title", lang),
                     message=get_string("role_panels.toggle.added_desc", lang, role=role.mention),
+                )
+            else:
+                view = template.success(
+                    title=get_string("role_panels.toggle.removed_title", lang),
+                    message=get_string("role_panels.toggle.removed_desc", lang, role=role.mention),
                 )
         except (discord.Forbidden, discord.HTTPException):
             view = template.error(
@@ -575,7 +924,7 @@ class RolePanels(commands.Cog):
                 message=get_string("role_panels.errors.bot_hierarchy", lang),
             )
 
-        await interaction.response.send_message(view=view, ephemeral=True)
+        await interaction.response.send_message(view=view, ephemeral=ephemeral)
 
     # -- /rolepanel Slash Commands ------------------------------------------
 
@@ -584,6 +933,14 @@ class RolePanels(commands.Cog):
         title="Title displayed on the role panel",
         description="Optional description text",
         channel="Optional default channel for posting this panel",
+        mode="Selection mode: multi (default), single (at most 1), or unique (pick 1, cannot unselect)",
+    )
+    @app_commands.choices(
+        mode=[
+            app_commands.Choice(name="Multi (pick any)", value="multi"),
+            app_commands.Choice(name="Single (at most 1)", value="single"),
+            app_commands.Choice(name="Unique (pick 1, swap only)", value="unique"),
+        ]
     )
     async def rolepanel_create(
         self,
@@ -591,6 +948,7 @@ class RolePanels(commands.Cog):
         title: str,
         description: Optional[str] = None,
         channel: Optional[discord.TextChannel] = None,
+        mode: Optional[app_commands.Choice[str]] = None,
     ) -> None:
         lang = await resolve_locale(interaction)
         settings, panels = await self._get_panels(interaction.guild.id)
@@ -604,14 +962,17 @@ class RolePanels(commands.Cog):
             return
 
         panel_id = uuid.uuid4().hex[:8]
-        panels[panel_id] = {
-            "id": panel_id,
-            "title": title.strip()[:100],
-            "description": (description or "").strip()[:500],
-            "channel_id": channel.id if channel else None,
-            "message_id": None,
-            "roles": [],
-        }
+        panels[panel_id] = normalize_panel_config(
+            {
+                "id": panel_id,
+                "title": title.strip()[:100],
+                "description": (description or "").strip()[:500],
+                "channel_id": channel.id if channel else None,
+                "message_id": None,
+                "roles": [],
+                "mode": mode.value if mode else "multi",
+            }
+        )
         await self.bot.server_settings.update_settings(interaction.guild.id, settings)
 
         await _emit_mod_log(
@@ -625,6 +986,88 @@ class RolePanels(commands.Cog):
         view = template.success(
             title=get_string("role_panels.create.title", lang),
             message=get_string("role_panels.create.desc", lang, panel_id=panel_id, title=title.strip()),
+        )
+        await interaction.response.send_message(view=view, ephemeral=True)
+
+    @rolepanel_group.command(name="edit", description="Edit a role panel's title, mode, style, or role gates")
+    @app_commands.describe(
+        panel_id="The ID of the role panel to edit",
+        title="New title for the panel",
+        description="New description text",
+        mode="Selection mode (multi, single, unique)",
+        accent_color="Hex accent color (#RRGGBB)",
+        required_role="Role required to use this panel",
+        blocked_role="Role blocked from using this panel",
+        footer="Custom footer text",
+    )
+    @app_commands.choices(
+        mode=[
+            app_commands.Choice(name="Multi (pick any)", value="multi"),
+            app_commands.Choice(name="Single (at most 1)", value="single"),
+            app_commands.Choice(name="Unique (pick 1, swap only)", value="unique"),
+        ]
+    )
+    async def rolepanel_edit(
+        self,
+        interaction: discord.Interaction,
+        panel_id: str,
+        title: Optional[str] = None,
+        description: Optional[str] = None,
+        mode: Optional[app_commands.Choice[str]] = None,
+        accent_color: Optional[str] = None,
+        required_role: Optional[discord.Role] = None,
+        blocked_role: Optional[discord.Role] = None,
+        footer: Optional[str] = None,
+    ) -> None:
+        lang = await resolve_locale(interaction)
+        settings, panels = await self._get_panels(interaction.guild.id)
+        panel = panels.get(panel_id)
+        if not isinstance(panel, dict):
+            view = template.error(
+                title=get_string("role_panels.errors.title", lang),
+                message=get_string("role_panels.errors.panel_not_found", lang, panel_id=panel_id),
+            )
+            await interaction.response.send_message(view=view, ephemeral=True)
+            return
+
+        if accent_color is not None and not HEX_COLOR_RE.match(accent_color.strip()):
+            view = template.error(
+                title=get_string("role_panels.errors.title", lang),
+                message=get_string("role_panels.errors.invalid_color", lang),
+            )
+            await interaction.response.send_message(view=view, ephemeral=True)
+            return
+
+        updated = normalize_panel_config(panel)
+        if title is not None:
+            updated["title"] = title.strip()[:100]
+        if description is not None:
+            updated["description"] = description.strip()[:500]
+        if mode is not None:
+            updated["mode"] = mode.value
+        if accent_color is not None:
+            updated["accent_color"] = normalize_hex_color(accent_color)
+        if required_role is not None:
+            updated["required_role_id"] = required_role.id
+        if blocked_role is not None:
+            updated["blocked_role_id"] = blocked_role.id
+        if footer is not None:
+            updated["footer_text"] = footer.strip()[:200]
+
+        panels[panel_id] = updated
+        await self.bot.server_settings.update_settings(interaction.guild.id, settings)
+
+        await _emit_mod_log(
+            self.bot,
+            interaction.guild.id,
+            "rolepanel_update",
+            get_string("role_panels.logs.edited", lang, panel_id=panel_id),
+            action_by=interaction.user,
+        )
+
+        view = template.success(
+            title=get_string("role_panels.edit.title", lang),
+            message=get_string("role_panels.edit.desc", lang, panel_id=panel_id),
         )
         await interaction.response.send_message(view=view, ephemeral=True)
 
@@ -927,6 +1370,44 @@ def _register_role_panel_settings() -> None:
         default=True,
         category="roles",
         storage_path=("autorole", "ignore_bots"),
+        source="role_panels",
+    )
+    register_setting(
+        key="autorole.delay_seconds",
+        description="Seconds to wait after a member joins before granting auto-roles (0-3600).",
+        value_type="int",
+        default=0,
+        min_value=0,
+        max_value=3600,
+        category="roles",
+        storage_path=("autorole", "delay_seconds"),
+        source="role_panels",
+    )
+    register_setting(
+        key="autorole.require_verified",
+        description="If true, skip join auto-roles while server verification is enabled.",
+        value_type="bool",
+        default=True,
+        category="roles",
+        storage_path=("autorole", "require_verified"),
+        source="role_panels",
+    )
+    register_setting(
+        key="autorole.dm_on_grant",
+        description="Send a DM to new members when auto-roles are granted.",
+        value_type="bool",
+        default=False,
+        category="roles",
+        storage_path=("autorole", "dm_on_grant"),
+        source="role_panels",
+    )
+    register_setting(
+        key="autorole.dm_message",
+        description="Custom DM message template when auto-roles are granted ({user}, {server}, {roles}).",
+        value_type="str",
+        default="",
+        category="roles",
+        storage_path=("autorole", "dm_message"),
         source="role_panels",
     )
 
