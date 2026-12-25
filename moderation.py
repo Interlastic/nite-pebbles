@@ -24,6 +24,8 @@ class DMMessageEditModal(ui.Modal):
         self.guild_id = guild_id
         self.lang = lang
         self.parent_view = parent_view
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("moderation.dm_modal.help", lang)))
         self.msg_input = ui.TextInput(
             label=get_string("moderation.dm_modal.label", lang)[:45],
             placeholder=get_string("moderation.dm_modal.placeholder", lang)[:100],
@@ -48,9 +50,15 @@ class DMMessageEditModal(ui.Modal):
         if self.parent_view is not None:
             await self.parent_view.build()
             if not interaction.response.is_done():
-                await interaction.response.edit_message(view=self.parent_view)
+                await interaction.response.edit_message(
+                    view=self.parent_view,
+                    allowed_mentions=discord.AllowedMentions.none(),
+                )
             else:
-                await interaction.edit_original_response(view=self.parent_view)
+                await interaction.edit_original_response(
+                    view=self.parent_view,
+                    allowed_mentions=discord.AllowedMentions.none(),
+                )
             return
         await interaction.response.send_message(
             get_string("moderation.dm_modal.success", self.lang),
@@ -712,7 +720,7 @@ class ModerationDashboardView(ui.LayoutView):
         settings[key] = not bool(settings.get(key, True))
         await self.server_settings.update_settings(self.guild.id, settings)
         await self.build()
-        await interaction.response.edit_message(view=self)
+        await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
     def _build_tab_navigation_row(self, lang: str) -> ui.ActionRow:
         tab_keys = (
@@ -731,7 +739,7 @@ class ModerationDashboardView(ui.LayoutView):
             async def _switch_tab(interaction: discord.Interaction, target: int = idx):
                 self.page = target
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
             btn.callback = _switch_tab
             buttons.append(btn)

@@ -94,6 +94,7 @@ if "discord" not in sys.modules:
                 self.emoji = emoji
 
         discord_mod.SelectOption = _SelectOption
+        discord_mod.AllowedMentions = types.SimpleNamespace(none=staticmethod(lambda: "ALLOWED_MENTIONS_NONE"))
         discord_mod.Object = lambda id: types.SimpleNamespace(id=id)
         discord_mod.HTTPException = _HTTPException
         discord_mod.Forbidden = _Forbidden

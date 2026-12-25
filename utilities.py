@@ -734,7 +734,7 @@ class RemindersListView(ui.LayoutView):
                     return
                 self.reminders = await self.cog.get_user_reminders(self.user_id)
                 self._build()
-                await interaction.response.edit_message(view=self)
+                await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
             btn.callback = _cancel_cb
             cancel_buttons.append(btn)
@@ -753,7 +753,7 @@ class RemindersListView(ui.LayoutView):
             async def _prev_cb(interaction: discord.Interaction):
                 self.page = max(0, self.page - 1)
                 self._build()
-                await interaction.response.edit_message(view=self)
+                await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
             prev_btn.callback = _prev_cb
             nav_buttons.append(prev_btn)
@@ -767,7 +767,7 @@ class RemindersListView(ui.LayoutView):
             async def _next_cb(interaction: discord.Interaction):
                 self.page = min(total_pages - 1, self.page + 1)
                 self._build()
-                await interaction.response.edit_message(view=self)
+                await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
             next_btn.callback = _next_cb
             nav_buttons.append(next_btn)
@@ -782,7 +782,7 @@ class RemindersListView(ui.LayoutView):
             self.reminders = []
             self.page = 0
             self._build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         clear_all_btn.callback = _clear_all_cb
         nav_buttons.append(clear_all_btn)
@@ -798,6 +798,8 @@ class _AfkTimersModal(ui.Modal):
         super().__init__(title=get_string("utilities.dashboard.modal_afk_timers_title", lang))
         self.dash_view = dash_view
         self.lang = lang
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("utilities.dashboard.modal_afk_timers_help", lang)))
         self.grace_input = ui.TextInput(
             label=get_string("utilities.dashboard.field_grace_seconds", lang),
             default=str(afk_cfg["auto_clear_grace_seconds"]),
@@ -848,7 +850,7 @@ class _AfkTimersModal(ui.Modal):
         settings["afk"] = afk_cfg
         await self.dash_view.server_settings.update_settings(self.dash_view.guild.id, settings)
         await self.dash_view.build()
-        await interaction.response.edit_message(view=self.dash_view)
+        await interaction.response.edit_message(view=self.dash_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 class _AfkMessagesModal(ui.Modal):
@@ -856,6 +858,8 @@ class _AfkMessagesModal(ui.Modal):
         super().__init__(title=get_string("utilities.dashboard.modal_afk_messages_title", lang))
         self.dash_view = dash_view
         self.lang = lang
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("utilities.dashboard.modal_afk_messages_help", lang)))
         self.prefix_input = ui.TextInput(
             label=get_string("utilities.dashboard.field_nickname_prefix", lang),
             default=afk_cfg["nickname_prefix"],
@@ -898,7 +902,7 @@ class _AfkMessagesModal(ui.Modal):
         settings["afk"] = afk_cfg
         await self.dash_view.server_settings.update_settings(self.dash_view.guild.id, settings)
         await self.dash_view.build()
-        await interaction.response.edit_message(view=self.dash_view)
+        await interaction.response.edit_message(view=self.dash_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 class _RemindersLimitsModal(ui.Modal):
@@ -906,6 +910,8 @@ class _RemindersLimitsModal(ui.Modal):
         super().__init__(title=get_string("utilities.dashboard.modal_rem_limits_title", lang))
         self.dash_view = dash_view
         self.lang = lang
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("utilities.dashboard.modal_rem_limits_help", lang)))
         self.max_per_user_input = ui.TextInput(
             label=get_string("utilities.dashboard.field_max_per_user", lang),
             default=str(rem_cfg["max_per_user"]),
@@ -936,7 +942,7 @@ class _RemindersLimitsModal(ui.Modal):
         settings["reminders"] = rem_cfg
         await self.dash_view.server_settings.update_settings(self.dash_view.guild.id, settings)
         await self.dash_view.build()
-        await interaction.response.edit_message(view=self.dash_view)
+        await interaction.response.edit_message(view=self.dash_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 class _AfkSingleFieldModal(ui.Modal):
@@ -957,6 +963,13 @@ class _AfkSingleFieldModal(ui.Modal):
         self.field = field
         self.max_length = max_length
         self.lang = lang
+        if hasattr(ui, "TextDisplay"):
+            help_key = (
+                "utilities.dashboard.modal_afk_prefix_help"
+                if field == "nickname_prefix"
+                else "utilities.dashboard.modal_afk_messages_help"
+            )
+            self.add_item(ui.TextDisplay(content=get_string(help_key, lang)))
         self.value_input = ui.TextInput(
             label=label[:45],
             default=str(afk_cfg.get(field) or ""),
@@ -977,7 +990,7 @@ class _AfkSingleFieldModal(ui.Modal):
         settings["afk"] = afk_cfg
         await self.dash_view.server_settings.update_settings(self.dash_view.guild.id, settings)
         await self.dash_view.build()
-        await interaction.response.edit_message(view=self.dash_view)
+        await interaction.response.edit_message(view=self.dash_view, allowed_mentions=discord.AllowedMentions.none())
 
 
 class UtilitiesDashboardView(ui.LayoutView):
@@ -1023,7 +1036,7 @@ class UtilitiesDashboardView(ui.LayoutView):
         settings["afk"] = afk_cfg
         await self.server_settings.update_settings(self.guild.id, settings)
         await self.build()
-        await interaction.response.edit_message(view=self)
+        await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
     async def _toggle_rem_bool(self, interaction: discord.Interaction, field: str) -> None:
         settings = await self.server_settings.get_settings(self.guild.id)
@@ -1032,7 +1045,7 @@ class UtilitiesDashboardView(ui.LayoutView):
         settings["reminders"] = rem_cfg
         await self.server_settings.update_settings(self.guild.id, settings)
         await self.build()
-        await interaction.response.edit_message(view=self)
+        await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
     def _make_toggle_section(
         self, title: str, desc: str, enabled: bool, lang: str, callback
@@ -1070,7 +1083,7 @@ class UtilitiesDashboardView(ui.LayoutView):
             async def _tab_cb(interaction: discord.Interaction, target_tab: str = tab):
                 self.active_tab = target_tab
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
             t_btn.callback = _tab_cb
             buttons.append(t_btn)
@@ -1237,7 +1250,7 @@ class UtilitiesDashboardView(ui.LayoutView):
             cur["afk"] = cur_afk
             await self.server_settings.update_settings(self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         reset_btn.callback = _reset_msgs_cb
         items.append(ui.ActionRow(reset_btn))
@@ -1314,7 +1327,7 @@ class UtilitiesDashboardView(ui.LayoutView):
             cur["reminders"] = cur_rem
             await self.server_settings.update_settings(self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         deliv_select.callback = _deliv_cb
         items.append(ui.ActionRow(deliv_select))
@@ -1346,7 +1359,7 @@ class UtilitiesDashboardView(ui.LayoutView):
                 cur["afk"] = cur_afk
                 await self.server_settings.update_settings(self.guild.id, cur)
                 await self.build()
-                await interaction.response.edit_message(view=self)
+                await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
             ch_select.callback = _ch_cb
             items.append(ui.ActionRow(ch_select))
@@ -1376,7 +1389,7 @@ class UtilitiesDashboardView(ui.LayoutView):
             cur["afk"] = cur_afk
             await self.server_settings.update_settings(self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         role_select.callback = _role_cb
         items.append(ui.ActionRow(role_select))
@@ -1394,7 +1407,7 @@ class UtilitiesDashboardView(ui.LayoutView):
             cur["afk"] = cur_afk
             await self.server_settings.update_settings(self.guild.id, cur)
             await self.build()
-            await interaction.response.edit_message(view=self)
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
         clear_ign_btn.callback = _clear_ign_cb
         items.append(ui.ActionRow(clear_ign_btn))
