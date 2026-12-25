@@ -85,6 +85,10 @@ if "discord" not in sys.modules:
             def __init__(self, *args, **kwargs):
                 self._items = []
 
+            @property
+            def children(self):
+                return list(self._items)
+
             def clear_items(self):
                 self._items.clear()
 
@@ -98,20 +102,36 @@ if "discord" not in sys.modules:
             def add_item(self, item):
                 self._items.append(item)
 
-        class _Button:
+        class _StubComponent:
             def __init__(self, *args, **kwargs):
+                self.args = args
                 self.kwargs = kwargs
+                self.values = []
+                self.default_values = []
+                self.options = []
+
+            def add_option(self, **kwargs):
+                self.options.append(kwargs)
+
+        discord_mod.Colour = _Color
+        discord_mod.Colour.gold = staticmethod(lambda: 0xF1C40F)
+        discord_mod.Object = lambda id: types.SimpleNamespace(id=id)
+        discord_mod.ChannelType = types.SimpleNamespace(text=0, news=5, forum=15)
+        discord_mod.SeparatorSpacing = types.SimpleNamespace(small=1, large=2)
 
         ui_mod.LayoutView = _LayoutView
         ui_mod.Modal = _Modal
-        ui_mod.Button = _Button
-        ui_mod.TextInput = MagicMock
-        ui_mod.TextDisplay = MagicMock
-        ui_mod.Separator = MagicMock
-        ui_mod.Section = MagicMock
-        ui_mod.Thumbnail = MagicMock
-        ui_mod.Container = MagicMock
-        ui_mod.ActionRow = MagicMock
+        ui_mod.Button = _StubComponent
+        ui_mod.TextInput = _StubComponent
+        ui_mod.TextDisplay = _StubComponent
+        ui_mod.Separator = _StubComponent
+        ui_mod.Section = _StubComponent
+        ui_mod.Thumbnail = _StubComponent
+        ui_mod.Container = _StubComponent
+        ui_mod.ActionRow = _StubComponent
+        ui_mod.ChannelSelect = _StubComponent
+        ui_mod.RoleSelect = _StubComponent
+        ui_mod.Select = _StubComponent
         ui_mod.Item = object
 
         app_commands_mod = types.ModuleType("discord.app_commands")
@@ -751,5 +771,63 @@ class TestGiveawaysPolish(unittest.TestCase):
         self.assertEqual(len(set(winners)), 2)
 
 
+class _DummyServerSettings:
+    def __init__(self, initial: dict | None = None):
+        self._data = dict(initial or {"language": "en"})
+
+    async def get_settings(self, guild_id: int) -> dict:
+        return dict(self._data)
+
+    async def update_settings(self, guild_id: int, new_settings: dict) -> None:
+        self._data = dict(new_settings)
+
+
+class TestEngagementDashboardViews(unittest.IsolatedAsyncioTestCase):
+    async def test_starboard_dashboard_tabs_and_from_dashboard(self):
+        guild = types.SimpleNamespace(id=1001)
+        user = types.SimpleNamespace(id=2002)
+        ss = _DummyServerSettings({"language": "en", "starboard": {"enabled": True, "channel_id": 555}})
+        for tab in ("general", "filters", "appearance"):
+            for from_dash in (False, True):
+                view = starboard.StarboardDashboardView(None, ss, guild, user, tab=tab, from_dashboard=from_dash)
+                await view.build()
+                self.assertEqual(len(view.children), 1)
+
+    async def test_roles_dashboard_tabs_and_from_dashboard(self):
+        import role_panels as rp_mod
+
+        guild = types.SimpleNamespace(id=1001)
+        user = types.SimpleNamespace(id=2002)
+        ss = _DummyServerSettings({"language": "en", "autorole": {"enabled": True, "role_ids": ["333"]}})
+        for tab in ("autorole", "dm_timing", "panels"):
+            for from_dash in (False, True):
+                view = rp_mod.RolesDashboardView(None, ss, guild, user, tab=tab, from_dashboard=from_dash)
+                await view.build()
+                self.assertEqual(len(view.children), 1)
+
+    async def test_giveaways_dashboard_tabs_and_no_raw_bonus_modal(self):
+        guild = types.SimpleNamespace(id=1001)
+        user = types.SimpleNamespace(id=2002)
+        ss = _DummyServerSettings(
+            {
+                "language": "en",
+                "giveaways": {
+                    "enabled": True,
+                    "default_channel_id": 777,
+                    "bonus_role_entries": {"888": 2},
+                },
+            }
+        )
+        # Ensure raw role_id:bonus modal is eliminated
+        self.assertFalse(hasattr(giveaways, "GiveawaysEligibilityModal"))
+        self.assertTrue(hasattr(giveaways, "GiveawaysMinAgeModal"))
+        for tab in ("general", "eligibility", "style"):
+            for from_dash in (False, True):
+                view = giveaways.GiveawaysDashboardView(None, ss, guild, user, tab=tab, from_dashboard=from_dash)
+                await view.build()
+                self.assertEqual(len(view.children), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
+
