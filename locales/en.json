@@ -487,7 +487,7 @@
       "button_label": "Moderation",
       "title": "Moderation Settings",
       "overview": "**Ban:** {ban} | **Softban:** {softban} | **Unban:** {unban}\n**Kick:** {kick} | **Timeout:** {timeout} | **Untimeout:** {untimeout}\n**DM Message:** {dm_message}",
-      "footer": "Use /moderation settings to edit the custom DM message.",
+      "footer": "Page {page}/{total} • Changes save automatically.",
       "menu_not_for_you": "This menu is not for you.",
       "no_permission": "You need the **Manage Server** permission to manage moderation settings.",
       "toggle_ban": "Ban",
@@ -498,7 +498,33 @@
       "toggle_untimeout": "Untimeout",
       "state_enabled": "Enabled",
       "state_disabled": "Disabled",
-      "dm_not_set": "Not set"
+      "dm_not_set": "Not set",
+      "subtitle": "Commands enabled: **{enabled}/{total}** | Custom DM: **{dm_status}**",
+      "dm_set": "Configured",
+      "on_short": "ON",
+      "off_short": "OFF",
+      "edit_btn": "Edit",
+      "open_logs_btn": "Open Logs",
+      "tabs": {
+        "commands": "Commands",
+        "messages_logs": "Messages & Logs"
+      },
+      "commands": {
+        "header": "Moderation Commands",
+        "ban_desc": "Allow moderators to use /moderation ban.",
+        "unban_desc": "Allow moderators to use /moderation unban.",
+        "kick_desc": "Allow moderators to use /moderation kick.",
+        "softban_desc": "Allow moderators to use /moderation softban.",
+        "timeout_desc": "Allow moderators to use /moderation timeout.",
+        "untimeout_desc": "Allow moderators to use /moderation untimeout."
+      },
+      "messages": {
+        "header": "Messages & Logging",
+        "dm_title": "Custom Moderation DM Message",
+        "dm_desc": "Appended to DMs sent to users when they are banned, kicked, or timed out.",
+        "logs_title": "Moderation Logs",
+        "logs_desc": "Configure the log channel and which server events are recorded."
+      }
     },
     "common": {
       "menu_not_for_you": "This menu is not for you.",
@@ -2536,7 +2562,7 @@
       "button_label": "Anti-Raid",
       "title": "Anti-Raid & Anti-Phishing",
       "overview": "**Status:** {status}\n**Phishing Protection:** {phishing}\n**Redirect Check:** {redirect_check}\n**Duplicate Raid Guard:** {duplicate_raid} ({duplicate_channels} ch / {duplicate_window}s)\n**Burst Protection:** {burst} ({burst_window}s window)\n**Max Action:** {max_action} | **Timeout:** {timeout_minutes}m\n**Log Channel:** {log_channel}",
-      "footer": "Use /antiraid setup for thresholds, exemptions, and log channel.",
+      "footer": "Page {page}/{total} • Changes save automatically.",
       "toggle_enabled": "Enable",
       "toggle_disabled": "Disable",
       "toggle_phishing": "Phishing",
@@ -2544,7 +2570,69 @@
       "toggle_raid": "Raid Guard",
       "toggle_burst": "Burst Guard",
       "menu_not_for_you": "This menu is not for you.",
-      "no_permission": "You need the **Manage Server** permission to manage Anti-Raid settings."
+      "no_permission": "You need the **Manage Server** permission to manage Anti-Raid settings.",
+      "subtitle": "Status: **{status}** | Log Channel: {log_channel} | Max Action: **{max_action}**",
+      "on_short": "ON",
+      "off_short": "OFF",
+      "edit_btn": "Edit",
+      "invalid_number": "Please enter valid whole numbers within the allowed range.",
+      "tabs": {
+        "protection": "Protection",
+        "thresholds": "Thresholds",
+        "actions": "Actions",
+        "exemptions": "Exemptions"
+      },
+      "protection": {
+        "header": "Protection Modules",
+        "phishing_label": "Anti-Phishing",
+        "phishing_desc": "Block known scam and phishing domains in real time.",
+        "redirect_label": "Redirect Check",
+        "redirect_desc": "Follow up to 3 SSRF-safe HTTP redirects to catch obfuscated links.",
+        "raid_label": "Duplicate Raid Guard",
+        "raid_desc": "Catch identical payloads posted across multiple channels.",
+        "burst_label": "Burst Spam Guard",
+        "burst_desc": "Stop rapid bursts of messages, URLs, attachments, or mentions.",
+        "log_channel_label": "Alert Log Channel",
+        "log_channel_placeholder": "Select a channel for Anti-Raid alert cards..."
+      },
+      "thresholds": {
+        "header": "Detection Thresholds",
+        "dup_label": "Duplicate Raid Window & Channels",
+        "dup_desc": "Current: **{window}s** window / **{channels}** distinct channels",
+        "burst_win_label": "Burst Window & Messages",
+        "burst_win_desc": "Current: **{window}s** window / **{messages}** messages",
+        "burst_lim_label": "Burst URLs / Attachments / Mentions",
+        "burst_lim_desc": "Current: **{urls}** URLs / **{attachments}** attachments / **{mentions}** mentions",
+        "timeout_label": "Timeout Duration",
+        "timeout_desc": "Current: **{minutes} minutes**",
+        "modal_dup_title": "Duplicate Raid Thresholds",
+        "modal_dup_window": "Window in seconds (3-30)",
+        "modal_dup_channels": "Distinct channels required (2-10)",
+        "modal_burst_win_title": "Burst Window & Messages",
+        "modal_burst_window": "Window in seconds (3-30)",
+        "modal_burst_messages": "Messages per window (2-25)",
+        "modal_burst_lim_title": "Burst Content Limits",
+        "modal_burst_urls": "URLs per window (2-25)",
+        "modal_burst_attachments": "Attachments per window (2-25)",
+        "modal_burst_mentions": "Mentions per window (2-50)",
+        "modal_timeout_title": "Timeout Duration",
+        "modal_timeout_minutes": "Duration in minutes (1-10080)"
+      },
+      "actions": {
+        "header": "Escalation Actions",
+        "max_action_label": "Maximum Escalation Action",
+        "phishing_min_label": "Phishing Minimum Action",
+        "raid_min_label": "Duplicate Raid Minimum Action",
+        "burst_min_label": "Burst Spam Minimum Action",
+        "select_placeholder": "Select action..."
+      },
+      "exemptions": {
+        "header": "Exemptions",
+        "roles_label": "Exempt Roles",
+        "roles_placeholder": "Select roles exempt from Anti-Raid checks...",
+        "channels_label": "Exempt Channels",
+        "channels_placeholder": "Select channels exempt from Anti-Raid checks..."
+      }
     },
     "mod_log_entry": "**Trigger:** {trigger}\n**Member:** {user} (`{user_id}`)\n**Channel:** {channel}\n**Details:** {details}\n**Action:** {action} | **Deleted:** {deleted_count}"
   },
