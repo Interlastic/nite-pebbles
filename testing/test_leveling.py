@@ -80,8 +80,12 @@ if "discord" not in sys.modules:
         discord_mod.Interaction = MagicMock
         discord_mod.Permissions = _Permissions
         discord_mod.Color = _Color
+        discord_mod.Colour = _Color
         discord_mod.ButtonStyle = _ButtonStyle
         discord_mod.TextStyle = _TextStyle
+        discord_mod.SeparatorSpacing = types.SimpleNamespace(small="small", large="large")
+        discord_mod.ChannelType = types.SimpleNamespace(text="text", voice="voice", category="category")
+        discord_mod.Object = lambda id: types.SimpleNamespace(id=id)
         discord_mod.HTTPException = _HTTPException
         discord_mod.Forbidden = _Forbidden
         discord_mod.abc = types.SimpleNamespace(User=object)
@@ -117,6 +121,11 @@ if "discord" not in sys.modules:
             def __init__(self, *args, **kwargs):
                 self.args = args
                 self.kwargs = kwargs
+                self.options = []
+                self.values = []
+
+            def add_option(self, *args, **kwargs):
+                self.options.append((args, kwargs))
 
         ui_mod.LayoutView = _LayoutView
         ui_mod.Modal = _Modal
@@ -128,6 +137,7 @@ if "discord" not in sys.modules:
         ui_mod.Thumbnail = _DummyComponent
         ui_mod.Container = _DummyComponent
         ui_mod.ActionRow = _DummyComponent
+        ui_mod.Select = _DummyComponent
         ui_mod.RoleSelect = _DummyComponent
         ui_mod.ChannelSelect = _DummyComponent
         ui_mod.Item = object
@@ -186,7 +196,19 @@ if "core.db_manager" not in sys.modules:
 
 if "ui_templates" not in sys.modules:
     ui_tpl_mod = types.ModuleType("ui_templates")
-    ui_tpl_mod.template = MagicMock()
+    _tpl_mock = MagicMock()
+
+    def _populate_panel(view, items, accent_colour=None, footer=None):
+        view.clear_items()
+        panel_items = list(items)
+        if footer:
+            panel_items.append(sys.modules["discord.ui"].TextDisplay(content=f"-# {footer}"))
+        container = sys.modules["discord.ui"].Container(*panel_items, accent_colour=accent_colour)
+        view.add_item(container)
+        return view
+
+    _tpl_mock.populate_panel = _populate_panel
+    ui_tpl_mod.template = _tpl_mock
     sys.modules["ui_templates"] = ui_tpl_mod
 
 if "locales" not in sys.modules:
@@ -616,7 +638,18 @@ class TestLevelingStore(unittest.IsolatedAsyncioTestCase):
         for tab in leveling.LevelingDashboardView.TABS:
             view = leveling.LevelingDashboardView(bot, server_settings, guild, user, active_tab=tab)
             await view.build()
-            self.assertGreaterEqual(len(view._items), 3)
+            self.assertEqual(len(view._items), 1)
+            self.assertGreaterEqual(len(view._items[0].args), 5)
+
+        dash_view = leveling.LevelingDashboardView(
+            bot, server_settings, guild, user, active_tab="general", from_dashboard=True
+        )
+        await dash_view.build()
+        standalone_view = leveling.LevelingDashboardView(
+            bot, server_settings, guild, user, active_tab="general", from_dashboard=False
+        )
+        await standalone_view.build()
+        self.assertEqual(len(dash_view._items[0].args), len(standalone_view._items[0].args) + 1)
 
 
 class TestLocalesAndStaticCompliance(unittest.TestCase):
