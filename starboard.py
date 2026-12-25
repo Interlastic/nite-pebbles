@@ -652,40 +652,50 @@ class StarboardCardView(ui.LayoutView):
 # /dashboard Integration (Components V2)
 # ---------------------------------------------------------------------------
 
+def _render_dashboard_panel(
+    view: ui.LayoutView,
+    items: List[Any],
+    *,
+    accent_colour: discord.Colour,
+    footer: str,
+) -> None:
+    """Populate a single unified V2 container via template.populate_panel with safe fallback."""
+    if hasattr(template, "populate_panel"):
+        template.populate_panel(view, items, accent_colour=accent_colour, footer=footer)
+    else:
+        children = list(items)
+        if footer:
+            children.append(ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small))
+            children.append(ui.TextDisplay(content=f"-# {footer}"))
+        view.add_item(ui.Container(*children, accent_colour=accent_colour))
+
+
 class StarboardConfigModal(ui.Modal):
-    """Modal for editing starboard threshold, reaction trigger emoji, and pebbles reward."""
+    """Modal for editing starboard threshold and reaction trigger emoji."""
 
     def __init__(self, dashboard_view: "StarboardDashboardView", cfg: Dict[str, Any], lang: str):
-        super().__init__(title=get_string("starboard.dashboard.modal_title", lang))
+        super().__init__(title=get_string("starboard.dashboard.modal_title", lang)[:45])
         self.dashboard_view = dashboard_view
         self.lang = lang
 
         self.threshold_input = ui.TextInput(
-            label=get_string("starboard.dashboard.modal_threshold_label", lang),
+            label=get_string("starboard.dashboard.modal_threshold_label", lang)[:45],
             default=str(cfg["threshold"]),
             max_length=3,
             required=True,
         )
         self.emoji_input = ui.TextInput(
-            label=get_string("starboard.dashboard.modal_emoji_label", lang),
+            label=get_string("starboard.dashboard.modal_emoji_label", lang)[:45],
             default=str(cfg["emoji"]),
             max_length=64,
             required=True,
         )
-        self.pebbles_input = ui.TextInput(
-            label=get_string("starboard.dashboard.modal_pebbles_label", lang),
-            default=str(cfg["pebbles_reward_author"]),
-            max_length=6,
-            required=False,
-        )
         self.add_item(self.threshold_input)
         self.add_item(self.emoji_input)
-        self.add_item(self.pebbles_input)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         raw_threshold = self.threshold_input.value.strip()
         raw_emoji = self.emoji_input.value.strip()
-        raw_pebbles = (self.pebbles_input.value or "0").strip()
         if not raw_threshold.isdigit() or not (1 <= int(raw_threshold) <= 50):
             await interaction.response.send_message(
                 view=template.error(
@@ -695,21 +705,11 @@ class StarboardConfigModal(ui.Modal):
                 ephemeral=True,
             )
             return
-        if not raw_pebbles.isdigit() or not (0 <= int(raw_pebbles) <= 10000):
-            await interaction.response.send_message(
-                view=template.error(
-                    get_string("starboard.errors.invalid_pebbles_title", self.lang),
-                    get_string("starboard.errors.invalid_pebbles_desc", self.lang),
-                ),
-                ephemeral=True,
-            )
-            return
 
         cfg = await get_starboard_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id)
         cfg["threshold"] = int(raw_threshold)
         if raw_emoji:
             cfg["emoji"] = raw_emoji
-        cfg["pebbles_reward_author"] = int(raw_pebbles)
         saved = await save_starboard_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id, cfg)
 
         await _emit_modlog(
@@ -730,16 +730,51 @@ class StarboardConfigModal(ui.Modal):
         await interaction.response.edit_message(view=self.dashboard_view)
 
 
+class StarboardPebblesModal(ui.Modal):
+    """Modal for editing author pebbles reward."""
+
+    def __init__(self, dashboard_view: "StarboardDashboardView", cfg: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("starboard.dashboard.modal_pebbles_title", lang)[:45])
+        self.dashboard_view = dashboard_view
+        self.lang = lang
+
+        self.pebbles_input = ui.TextInput(
+            label=get_string("starboard.dashboard.modal_pebbles_label", lang)[:45],
+            default=str(cfg["pebbles_reward_author"]),
+            max_length=6,
+            required=True,
+        )
+        self.add_item(self.pebbles_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        raw_pebbles = (self.pebbles_input.value or "0").strip()
+        if not raw_pebbles.isdigit() or not (0 <= int(raw_pebbles) <= 10000):
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("starboard.errors.invalid_pebbles_title", self.lang),
+                    get_string("starboard.errors.invalid_pebbles_desc", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cfg = await get_starboard_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id)
+        cfg["pebbles_reward_author"] = int(raw_pebbles)
+        await save_starboard_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id, cfg)
+        await self.dashboard_view.build()
+        await interaction.response.edit_message(view=self.dashboard_view)
+
+
 class StarboardFiltersModal(ui.Modal):
     """Modal for editing starboard min account age filter."""
 
     def __init__(self, dashboard_view: "StarboardDashboardView", cfg: Dict[str, Any], lang: str):
-        super().__init__(title=get_string("starboard.dashboard.modal_filters_title", lang))
+        super().__init__(title=get_string("starboard.dashboard.modal_filters_title", lang)[:45])
         self.dashboard_view = dashboard_view
         self.lang = lang
 
         self.min_age_input = ui.TextInput(
-            label=get_string("starboard.dashboard.modal_min_age_label", lang),
+            label=get_string("starboard.dashboard.modal_min_age_label", lang)[:45],
             default=str(cfg["min_account_age_days"]),
             max_length=4,
             required=True,
@@ -766,35 +801,27 @@ class StarboardFiltersModal(ui.Modal):
 
 
 class StarboardAppearanceModal(ui.Modal):
-    """Modal for editing starboard card accent color, header template, and jump button label."""
+    """Modal for editing starboard card accent color and jump button label."""
 
     def __init__(self, dashboard_view: "StarboardDashboardView", cfg: Dict[str, Any], lang: str):
-        super().__init__(title=get_string("starboard.dashboard.modal_appearance_title", lang))
+        super().__init__(title=get_string("starboard.dashboard.modal_appearance_title", lang)[:45])
         self.dashboard_view = dashboard_view
         self.lang = lang
 
         self.color_input = ui.TextInput(
-            label=get_string("starboard.dashboard.modal_color_label", lang),
+            label=get_string("starboard.dashboard.modal_color_label", lang)[:45],
             default=str(cfg["card_accent_color"]),
             placeholder="#F1C40F",
             max_length=7,
             required=True,
         )
-        self.header_input = ui.TextInput(
-            label=get_string("starboard.dashboard.modal_header_label", lang),
-            default=str(cfg["custom_header_template"]),
-            placeholder="{emoji} {count} | {channel}",
-            max_length=200,
-            required=False,
-        )
         self.jump_input = ui.TextInput(
-            label=get_string("starboard.dashboard.modal_jump_label", lang),
+            label=get_string("starboard.dashboard.modal_jump_label", lang)[:45],
             default=str(cfg["jump_button_label"]),
             max_length=80,
             required=False,
         )
         self.add_item(self.color_input)
-        self.add_item(self.header_input)
         self.add_item(self.jump_input)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
@@ -811,8 +838,32 @@ class StarboardAppearanceModal(ui.Modal):
 
         cfg = await get_starboard_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id)
         cfg["card_accent_color"] = normalize_hex_color(raw_color)
-        cfg["custom_header_template"] = (self.header_input.value or "").strip()[:200]
         cfg["jump_button_label"] = (self.jump_input.value or "").strip()[:80]
+        await save_starboard_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id, cfg)
+        await self.dashboard_view.build()
+        await interaction.response.edit_message(view=self.dashboard_view)
+
+
+class StarboardHeaderTemplateModal(ui.Modal):
+    """Modal for editing starboard custom header template."""
+
+    def __init__(self, dashboard_view: "StarboardDashboardView", cfg: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("starboard.dashboard.modal_header_title", lang)[:45])
+        self.dashboard_view = dashboard_view
+        self.lang = lang
+
+        self.header_input = ui.TextInput(
+            label=get_string("starboard.dashboard.modal_header_label", lang)[:45],
+            default=str(cfg["custom_header_template"]),
+            placeholder="{emoji} {count} | {channel}",
+            max_length=200,
+            required=False,
+        )
+        self.add_item(self.header_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        cfg = await get_starboard_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id)
+        cfg["custom_header_template"] = (self.header_input.value or "").strip()[:200]
         await save_starboard_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id, cfg)
         await self.dashboard_view.build()
         await interaction.response.edit_message(view=self.dashboard_view)
@@ -821,13 +872,28 @@ class StarboardAppearanceModal(ui.Modal):
 class StarboardDashboardView(ui.LayoutView):
     """Interactive tabbed Components V2 configuration view for Starboard."""
 
-    def __init__(self, bot, server_settings, guild: discord.Guild, user: discord.abc.User, tab: str = "general"):
+    _TABS = (
+        ("general", "starboard.dashboard.tab_general"),
+        ("filters", "starboard.dashboard.tab_filters"),
+        ("appearance", "starboard.dashboard.tab_appearance"),
+    )
+
+    def __init__(
+        self,
+        bot,
+        server_settings,
+        guild: discord.Guild,
+        user: discord.abc.User,
+        tab: str = "general",
+        from_dashboard: bool = False,
+    ):
         super().__init__(timeout=None)
         self.bot = bot
         self.server_settings = server_settings
         self.guild = guild
         self.user = user
         self.active_tab = tab if tab in ("general", "filters", "appearance") else "general"
+        self.from_dashboard = from_dashboard
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         lang = await resolve_locale(interaction)
@@ -851,90 +917,33 @@ class StarboardDashboardView(ui.LayoutView):
             return False
         return True
 
-    def _yn(self, val: bool, lang: str) -> str:
-        return get_string("starboard.dashboard.yes" if val else "starboard.dashboard.no", lang)
-
-    async def build(self) -> None:
-        self.clear_items()
-        settings = await self.server_settings.get_settings(self.guild.id)
-        lang = settings.get("language", "en")
-        cfg = normalize_starboard_config(settings.get("starboard"))
-        enabled = cfg["enabled"]
-
-        status_text = (
-            f"{EMOJI_SUCCESS} {get_string('starboard.dashboard.enabled', lang)}"
-            if enabled
-            else f"{EMOJI_ERROR} {get_string('starboard.dashboard.disabled', lang)}"
-        )
-        channel_text = (
-            f"<#{cfg['channel_id']}>"
-            if cfg["channel_id"]
-            else get_string("starboard.dashboard.not_set", lang)
-        )
-        ignored_ch_text = (
-            ", ".join(f"<#{cid}>" for cid in cfg["ignored_channel_ids"])
-            if cfg["ignored_channel_ids"]
-            else get_string("starboard.dashboard.none", lang)
-        )
-        ignored_role_text = (
-            ", ".join(f"<@&{rid}>" for rid in cfg["ignored_role_ids"])
-            if cfg["ignored_role_ids"]
-            else get_string("starboard.dashboard.none", lang)
-        )
-
-        if self.active_tab == "general":
-            body_text = get_string(
-                "starboard.dashboard.summary_general",
+    def _on_off_button(self, enabled: bool, lang: str, callback) -> ui.Button:
+        btn = ui.Button(
+            label=get_string(
+                "starboard.dashboard.on_short" if enabled else "starboard.dashboard.off_short",
                 lang,
-                status=status_text,
-                channel=channel_text,
-                emoji=cfg["emoji"],
-                threshold=cfg["threshold"],
-                self_star=self._yn(cfg["self_star"], lang),
-                remove_below=self._yn(cfg["remove_below_threshold"], lang),
-                pebbles_reward=cfg["pebbles_reward_author"],
-            )
-        elif self.active_tab == "filters":
-            body_text = get_string(
-                "starboard.dashboard.summary_filters",
-                lang,
-                allow_bots=self._yn(cfg["allow_bots"], lang),
-                allow_nsfw=self._yn(cfg["allow_nsfw"], lang),
-                allow_threads=self._yn(cfg["allow_threads"], lang),
-                min_age=cfg["min_account_age_days"],
-                ignored_channels=ignored_ch_text,
-                ignored_roles=ignored_role_text,
-            )
-        else:
-            body_text = get_string(
-                "starboard.dashboard.summary_appearance",
-                lang,
-                accent_color=cfg["card_accent_color"],
-                show_avatar=self._yn(cfg["show_author_avatar"], lang),
-                show_channel=self._yn(cfg["show_channel_link"], lang),
-                jump_label=cfg["jump_button_label"] or get_string("starboard.dashboard.default_value", lang),
-                header_template=cfg["custom_header_template"] or get_string("starboard.dashboard.default_value", lang),
-            )
-
-        self.add_item(
-            ui.Container(
-                ui.TextDisplay(content=f"# {EMOJI_CONFIG} {get_string('starboard.dashboard.title', lang)}"),
-                ui.Separator(visible=True),
-                ui.TextDisplay(content=body_text),
-                accent_colour=discord.Color.green() if enabled else discord.Color.red(),
-            )
+            )[:80],
+            style=discord.ButtonStyle.success if enabled else discord.ButtonStyle.secondary,
         )
+        btn.callback = callback
+        return btn
 
-        # Tab navigation row
-        tab_buttons = []
-        for tab_key, label_key in (
-            ("general", "starboard.dashboard.tab_general"),
-            ("filters", "starboard.dashboard.tab_filters"),
-            ("appearance", "starboard.dashboard.tab_appearance"),
-        ):
+    def _edit_button(self, lang: str, callback) -> ui.Button:
+        btn = ui.Button(
+            label=get_string("starboard.dashboard.btn_edit", lang)[:80],
+            style=discord.ButtonStyle.secondary,
+        )
+        btn.callback = callback
+        return btn
+
+    def _build_tab_navigation_row(self, lang: str) -> ui.ActionRow:
+        buttons: List[ui.Button] = []
+        for tab_key, label_key in self._TABS:
+            is_active = self.active_tab == tab_key
             btn = ui.Button(
-                label=get_string(label_key, lang),
-                style=discord.ButtonStyle.primary if self.active_tab == tab_key else discord.ButtonStyle.secondary,
+                label=get_string(label_key, lang)[:80],
+                style=discord.ButtonStyle.primary if is_active else discord.ButtonStyle.secondary,
+                disabled=is_active,
             )
 
             def _make_tab_cb(target: str):
@@ -945,191 +954,401 @@ class StarboardDashboardView(ui.LayoutView):
                 return _cb
 
             btn.callback = _make_tab_cb(tab_key)
-            tab_buttons.append(btn)
+            buttons.append(btn)
 
-        back_btn = ui.Button(
-            label=get_string("starboard.dashboard.btn_back", lang),
-            style=discord.ButtonStyle.secondary,
+        if self.from_dashboard:
+            back_btn = ui.Button(
+                label=get_string("starboard.dashboard.btn_back", lang)[:80],
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def back_cb(interaction: discord.Interaction):
+                from dashboard import updateDashboard
+
+                await interaction.response.defer()
+                await updateDashboard(interaction.message, self.server_settings, self.bot)
+
+            back_btn.callback = back_cb
+            buttons.append(back_btn)
+
+        return ui.ActionRow(*buttons)
+
+    async def build(self) -> None:
+        self.clear_items()
+        settings = await self.server_settings.get_settings(self.guild.id)
+        lang = settings.get("language", "en")
+        cfg = normalize_starboard_config(settings.get("starboard"))
+        enabled = cfg["enabled"]
+
+        async def _toggle_master(interaction: discord.Interaction):
+            cur = await get_starboard_config(self.server_settings, self.guild.id)
+            cur["enabled"] = not cur["enabled"]
+            await save_starboard_config(self.server_settings, self.guild.id, cur)
+            await _emit_modlog(
+                self.bot,
+                self.guild.id,
+                "starboard_toggled",
+                get_string(
+                    "starboard.modlog.toggled",
+                    lang,
+                    moderator=interaction.user.mention,
+                    state=get_string(
+                        "starboard.dashboard.enabled" if cur["enabled"] else "starboard.dashboard.disabled",
+                        lang,
+                    ),
+                ),
+                action_by=interaction.user,
+            )
+            await self.build()
+            await interaction.response.edit_message(view=self)
+
+        master_btn = self._on_off_button(enabled, lang, _toggle_master)
+        channel_text = (
+            f"<#{cfg['channel_id']}>"
+            if cfg["channel_id"]
+            else get_string("starboard.dashboard.not_set", lang)
+        )
+        status_label = get_string(
+            "starboard.dashboard.enabled" if enabled else "starboard.dashboard.disabled",
+            lang,
+        )
+        subtitle = get_string(
+            "starboard.dashboard.subtitle",
+            lang,
+            status=status_label,
+            channel=channel_text,
+            threshold=cfg["threshold"],
         )
 
-        async def back_cb(interaction: discord.Interaction):
-            from dashboard import updateDashboard
+        header_section = ui.Section(
+            ui.TextDisplay(content=f"# {get_string('starboard.dashboard.title', lang)}\n{subtitle}"),
+            accessory=master_btn,
+        )
 
-            await interaction.response.defer()
-            await updateDashboard(interaction.message, self.server_settings, self.bot)
+        items: List[Any] = [
+            header_section,
+            ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small),
+            self._build_tab_navigation_row(lang),
+            ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small),
+        ]
 
-        back_btn.callback = back_cb
-        self.add_item(ui.ActionRow(*tab_buttons, back_btn))
-
-        # Per-tab action row
         if self.active_tab == "general":
-            toggle_btn = ui.Button(
-                label=get_string(
-                    "starboard.dashboard.btn_disable" if enabled else "starboard.dashboard.btn_enable",
-                    lang,
-                ),
-                style=discord.ButtonStyle.danger if enabled else discord.ButtonStyle.success,
-            )
-
-            async def toggle_cb(interaction: discord.Interaction):
-                cur = await get_starboard_config(self.server_settings, self.guild.id)
-                cur["enabled"] = not cur["enabled"]
-                await save_starboard_config(self.server_settings, self.guild.id, cur)
-                await _emit_modlog(
-                    self.bot,
-                    self.guild.id,
-                    "starboard_toggled",
-                    get_string(
-                        "starboard.modlog.toggled",
-                        lang,
-                        moderator=interaction.user.mention,
-                        state=get_string(
-                            "starboard.dashboard.enabled" if cur["enabled"] else "starboard.dashboard.disabled",
-                            lang,
-                        ),
-                    ),
-                    action_by=interaction.user,
-                )
-                await self.build()
-                await interaction.response.edit_message(view=self)
-
-            toggle_btn.callback = toggle_cb
-
-            self_star_btn = ui.Button(
-                label=get_string("starboard.dashboard.btn_toggle_self_star", lang),
-                style=discord.ButtonStyle.secondary,
-            )
-
-            async def self_star_cb(interaction: discord.Interaction):
-                cur = await get_starboard_config(self.server_settings, self.guild.id)
-                cur["self_star"] = not cur["self_star"]
-                await save_starboard_config(self.server_settings, self.guild.id, cur)
-                await self.build()
-                await interaction.response.edit_message(view=self)
-
-            self_star_btn.callback = self_star_cb
-
-            remove_btn = ui.Button(
-                label=get_string("starboard.dashboard.btn_toggle_remove_below", lang),
-                style=discord.ButtonStyle.secondary,
-            )
-
-            async def remove_cb(interaction: discord.Interaction):
-                cur = await get_starboard_config(self.server_settings, self.guild.id)
-                cur["remove_below_threshold"] = not cur["remove_below_threshold"]
-                await save_starboard_config(self.server_settings, self.guild.id, cur)
-                await self.build()
-                await interaction.response.edit_message(view=self)
-
-            remove_btn.callback = remove_cb
-
-            edit_btn = ui.Button(
-                label=get_string("starboard.dashboard.btn_edit_rules", lang),
-                style=discord.ButtonStyle.primary,
-            )
-
-            async def edit_cb(interaction: discord.Interaction):
-                cur = await get_starboard_config(self.server_settings, self.guild.id)
-                await interaction.response.send_modal(StarboardConfigModal(self, cur, lang))
-
-            edit_btn.callback = edit_cb
-            self.add_item(ui.ActionRow(toggle_btn, self_star_btn, remove_btn, edit_btn))
-
+            self._build_tab_general(items, cfg, lang)
+            page_num = 1
         elif self.active_tab == "filters":
-            bots_btn = ui.Button(
-                label=get_string("starboard.dashboard.btn_toggle_bots", lang),
-                style=discord.ButtonStyle.secondary,
-            )
-
-            async def bots_cb(interaction: discord.Interaction):
-                cur = await get_starboard_config(self.server_settings, self.guild.id)
-                cur["allow_bots"] = not cur["allow_bots"]
-                await save_starboard_config(self.server_settings, self.guild.id, cur)
-                await self.build()
-                await interaction.response.edit_message(view=self)
-
-            bots_btn.callback = bots_cb
-
-            nsfw_btn = ui.Button(
-                label=get_string("starboard.dashboard.btn_toggle_nsfw", lang),
-                style=discord.ButtonStyle.secondary,
-            )
-
-            async def nsfw_cb(interaction: discord.Interaction):
-                cur = await get_starboard_config(self.server_settings, self.guild.id)
-                cur["allow_nsfw"] = not cur["allow_nsfw"]
-                await save_starboard_config(self.server_settings, self.guild.id, cur)
-                await self.build()
-                await interaction.response.edit_message(view=self)
-
-            nsfw_btn.callback = nsfw_cb
-
-            threads_btn = ui.Button(
-                label=get_string("starboard.dashboard.btn_toggle_threads", lang),
-                style=discord.ButtonStyle.secondary,
-            )
-
-            async def threads_cb(interaction: discord.Interaction):
-                cur = await get_starboard_config(self.server_settings, self.guild.id)
-                cur["allow_threads"] = not cur["allow_threads"]
-                await save_starboard_config(self.server_settings, self.guild.id, cur)
-                await self.build()
-                await interaction.response.edit_message(view=self)
-
-            threads_btn.callback = threads_cb
-
-            age_btn = ui.Button(
-                label=get_string("starboard.dashboard.btn_edit_min_age", lang),
-                style=discord.ButtonStyle.primary,
-            )
-
-            async def age_cb(interaction: discord.Interaction):
-                cur = await get_starboard_config(self.server_settings, self.guild.id)
-                await interaction.response.send_modal(StarboardFiltersModal(self, cur, lang))
-
-            age_btn.callback = age_cb
-            self.add_item(ui.ActionRow(bots_btn, nsfw_btn, threads_btn, age_btn))
-
+            self._build_tab_filters(items, cfg, lang)
+            page_num = 2
         else:
-            avatar_btn = ui.Button(
-                label=get_string("starboard.dashboard.btn_toggle_avatar", lang),
-                style=discord.ButtonStyle.secondary,
+            self._build_tab_appearance(items, cfg, lang)
+            page_num = 3
+
+        footer = get_string("starboard.dashboard.footer", lang, page=page_num, total=len(self._TABS))
+        if not enabled:
+            accent = discord.Colour.red()
+        elif cfg["channel_id"]:
+            accent = discord.Colour.green()
+        else:
+            accent = discord.Colour.gold()
+
+        _render_dashboard_panel(self, items, accent_colour=accent, footer=footer)
+
+    def _build_tab_general(self, items: List[Any], cfg: Dict[str, Any], lang: str) -> None:
+        # 1. Starboard channel selector
+        items.append(
+            ui.TextDisplay(content=f"**{get_string('starboard.dashboard.channel_label', lang)}**")
+        )
+        ch_select = ui.ChannelSelect(
+            placeholder=get_string("starboard.dashboard.channel_placeholder", lang)[:100],
+            channel_types=[discord.ChannelType.text, discord.ChannelType.news],
+            min_values=0,
+            max_values=1,
+        )
+        if cfg["channel_id"]:
+            ch_select.default_values = [discord.Object(id=int(cfg["channel_id"]))]
+
+        async def _ch_cb(interaction: discord.Interaction):
+            cur = await get_starboard_config(self.server_settings, self.guild.id)
+            cur["channel_id"] = int(ch_select.values[0].id) if ch_select.values else None
+            await save_starboard_config(self.server_settings, self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self)
+
+        ch_select.callback = _ch_cb
+        items.append(ui.ActionRow(ch_select))
+
+        # 2. Threshold & Emoji
+        async def _edit_rules_cb(interaction: discord.Interaction):
+            cur = await get_starboard_config(self.server_settings, self.guild.id)
+            await interaction.response.send_modal(StarboardConfigModal(self, cur, lang))
+
+        items.append(
+            ui.Section(
+                ui.TextDisplay(
+                    content=(
+                        f"**{get_string('starboard.dashboard.rules_label', lang)}**\n"
+                        f"-# {get_string('starboard.dashboard.rules_desc', lang, emoji=cfg['emoji'], threshold=cfg['threshold'])}"
+                    )
+                ),
+                accessory=self._edit_button(lang, _edit_rules_cb),
             )
+        )
 
-            async def avatar_cb(interaction: discord.Interaction):
-                cur = await get_starboard_config(self.server_settings, self.guild.id)
-                cur["show_author_avatar"] = not cur["show_author_avatar"]
-                await save_starboard_config(self.server_settings, self.guild.id, cur)
-                await self.build()
-                await interaction.response.edit_message(view=self)
+        # 3. Self-Star
+        async def _self_star_cb(interaction: discord.Interaction):
+            cur = await get_starboard_config(self.server_settings, self.guild.id)
+            cur["self_star"] = not cur["self_star"]
+            await save_starboard_config(self.server_settings, self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self)
 
-            avatar_btn.callback = avatar_cb
-
-            ch_link_btn = ui.Button(
-                label=get_string("starboard.dashboard.btn_toggle_channel_link", lang),
-                style=discord.ButtonStyle.secondary,
+        items.append(
+            ui.Section(
+                ui.TextDisplay(
+                    content=(
+                        f"**{get_string('starboard.dashboard.self_star_label', lang)}**\n"
+                        f"-# {get_string('starboard.dashboard.self_star_desc', lang)}"
+                    )
+                ),
+                accessory=self._on_off_button(cfg["self_star"], lang, _self_star_cb),
             )
+        )
 
-            async def ch_link_cb(interaction: discord.Interaction):
-                cur = await get_starboard_config(self.server_settings, self.guild.id)
-                cur["show_channel_link"] = not cur["show_channel_link"]
-                await save_starboard_config(self.server_settings, self.guild.id, cur)
-                await self.build()
-                await interaction.response.edit_message(view=self)
+        # 4. Remove Below Threshold
+        async def _remove_cb(interaction: discord.Interaction):
+            cur = await get_starboard_config(self.server_settings, self.guild.id)
+            cur["remove_below_threshold"] = not cur["remove_below_threshold"]
+            await save_starboard_config(self.server_settings, self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self)
 
-            ch_link_btn.callback = ch_link_cb
-
-            style_btn = ui.Button(
-                label=get_string("starboard.dashboard.btn_edit_appearance", lang),
-                style=discord.ButtonStyle.primary,
+        items.append(
+            ui.Section(
+                ui.TextDisplay(
+                    content=(
+                        f"**{get_string('starboard.dashboard.remove_below_label', lang)}**\n"
+                        f"-# {get_string('starboard.dashboard.remove_below_desc', lang)}"
+                    )
+                ),
+                accessory=self._on_off_button(cfg["remove_below_threshold"], lang, _remove_cb),
             )
+        )
 
-            async def style_cb(interaction: discord.Interaction):
-                cur = await get_starboard_config(self.server_settings, self.guild.id)
-                await interaction.response.send_modal(StarboardAppearanceModal(self, cur, lang))
+        # 5. Author Pebbles Reward
+        async def _pebbles_cb(interaction: discord.Interaction):
+            cur = await get_starboard_config(self.server_settings, self.guild.id)
+            await interaction.response.send_modal(StarboardPebblesModal(self, cur, lang))
 
-            style_btn.callback = style_cb
-            self.add_item(ui.ActionRow(avatar_btn, ch_link_btn, style_btn))
+        items.append(
+            ui.Section(
+                ui.TextDisplay(
+                    content=(
+                        f"**{get_string('starboard.dashboard.pebbles_label', lang)}**\n"
+                        f"-# {get_string('starboard.dashboard.pebbles_desc', lang, amount=cfg['pebbles_reward_author'])}"
+                    )
+                ),
+                accessory=self._edit_button(lang, _pebbles_cb),
+            )
+        )
+
+    def _build_tab_filters(self, items: List[Any], cfg: Dict[str, Any], lang: str) -> None:
+        # 1. Allow Bots
+        async def _bots_cb(interaction: discord.Interaction):
+            cur = await get_starboard_config(self.server_settings, self.guild.id)
+            cur["allow_bots"] = not cur["allow_bots"]
+            await save_starboard_config(self.server_settings, self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self)
+
+        items.append(
+            ui.Section(
+                ui.TextDisplay(
+                    content=(
+                        f"**{get_string('starboard.dashboard.allow_bots_label', lang)}**\n"
+                        f"-# {get_string('starboard.dashboard.allow_bots_desc', lang)}"
+                    )
+                ),
+                accessory=self._on_off_button(cfg["allow_bots"], lang, _bots_cb),
+            )
+        )
+
+        # 2. Allow NSFW
+        async def _nsfw_cb(interaction: discord.Interaction):
+            cur = await get_starboard_config(self.server_settings, self.guild.id)
+            cur["allow_nsfw"] = not cur["allow_nsfw"]
+            await save_starboard_config(self.server_settings, self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self)
+
+        items.append(
+            ui.Section(
+                ui.TextDisplay(
+                    content=(
+                        f"**{get_string('starboard.dashboard.allow_nsfw_label', lang)}**\n"
+                        f"-# {get_string('starboard.dashboard.allow_nsfw_desc', lang)}"
+                    )
+                ),
+                accessory=self._on_off_button(cfg["allow_nsfw"], lang, _nsfw_cb),
+            )
+        )
+
+        # 3. Allow Threads
+        async def _threads_cb(interaction: discord.Interaction):
+            cur = await get_starboard_config(self.server_settings, self.guild.id)
+            cur["allow_threads"] = not cur["allow_threads"]
+            await save_starboard_config(self.server_settings, self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self)
+
+        items.append(
+            ui.Section(
+                ui.TextDisplay(
+                    content=(
+                        f"**{get_string('starboard.dashboard.allow_threads_label', lang)}**\n"
+                        f"-# {get_string('starboard.dashboard.allow_threads_desc', lang)}"
+                    )
+                ),
+                accessory=self._on_off_button(cfg["allow_threads"], lang, _threads_cb),
+            )
+        )
+
+        # 4. Min Account Age
+        async def _age_cb(interaction: discord.Interaction):
+            cur = await get_starboard_config(self.server_settings, self.guild.id)
+            await interaction.response.send_modal(StarboardFiltersModal(self, cur, lang))
+
+        items.append(
+            ui.Section(
+                ui.TextDisplay(
+                    content=(
+                        f"**{get_string('starboard.dashboard.min_age_label', lang)}**\n"
+                        f"-# {get_string('starboard.dashboard.min_age_desc', lang, days=cfg['min_account_age_days'])}"
+                    )
+                ),
+                accessory=self._edit_button(lang, _age_cb),
+            )
+        )
+
+        # 5. Ignored Channels
+        items.append(
+            ui.TextDisplay(content=f"**{get_string('starboard.dashboard.ignored_channels_label', lang)}**")
+        )
+        ign_ch_select = ui.ChannelSelect(
+            placeholder=get_string("starboard.dashboard.ignored_channels_placeholder", lang)[:100],
+            channel_types=[discord.ChannelType.text, discord.ChannelType.news, discord.ChannelType.forum],
+            min_values=0,
+            max_values=10,
+        )
+        if cfg["ignored_channel_ids"]:
+            ign_ch_select.default_values = [discord.Object(id=int(cid)) for cid in cfg["ignored_channel_ids"][:10]]
+
+        async def _ign_ch_cb(interaction: discord.Interaction):
+            cur = await get_starboard_config(self.server_settings, self.guild.id)
+            cur["ignored_channel_ids"] = [int(ch.id) for ch in ign_ch_select.values]
+            await save_starboard_config(self.server_settings, self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self)
+
+        ign_ch_select.callback = _ign_ch_cb
+        items.append(ui.ActionRow(ign_ch_select))
+
+        # 6. Ignored Roles
+        items.append(
+            ui.TextDisplay(content=f"**{get_string('starboard.dashboard.ignored_roles_label', lang)}**")
+        )
+        ign_role_select = ui.RoleSelect(
+            placeholder=get_string("starboard.dashboard.ignored_roles_placeholder", lang)[:100],
+            min_values=0,
+            max_values=10,
+        )
+        if cfg["ignored_role_ids"]:
+            ign_role_select.default_values = [discord.Object(id=int(rid)) for rid in cfg["ignored_role_ids"][:10]]
+
+        async def _ign_role_cb(interaction: discord.Interaction):
+            cur = await get_starboard_config(self.server_settings, self.guild.id)
+            cur["ignored_role_ids"] = [int(r.id) for r in ign_role_select.values if int(r.id) != self.guild.id]
+            await save_starboard_config(self.server_settings, self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self)
+
+        ign_role_select.callback = _ign_role_cb
+        items.append(ui.ActionRow(ign_role_select))
+
+    def _build_tab_appearance(self, items: List[Any], cfg: Dict[str, Any], lang: str) -> None:
+        # 1. Show Author Avatar
+        async def _avatar_cb(interaction: discord.Interaction):
+            cur = await get_starboard_config(self.server_settings, self.guild.id)
+            cur["show_author_avatar"] = not cur["show_author_avatar"]
+            await save_starboard_config(self.server_settings, self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self)
+
+        items.append(
+            ui.Section(
+                ui.TextDisplay(
+                    content=(
+                        f"**{get_string('starboard.dashboard.show_avatar_label', lang)}**\n"
+                        f"-# {get_string('starboard.dashboard.show_avatar_desc', lang)}"
+                    )
+                ),
+                accessory=self._on_off_button(cfg["show_author_avatar"], lang, _avatar_cb),
+            )
+        )
+
+        # 2. Show Channel Link
+        async def _ch_link_cb(interaction: discord.Interaction):
+            cur = await get_starboard_config(self.server_settings, self.guild.id)
+            cur["show_channel_link"] = not cur["show_channel_link"]
+            await save_starboard_config(self.server_settings, self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self)
+
+        items.append(
+            ui.Section(
+                ui.TextDisplay(
+                    content=(
+                        f"**{get_string('starboard.dashboard.show_channel_label', lang)}**\n"
+                        f"-# {get_string('starboard.dashboard.show_channel_desc', lang)}"
+                    )
+                ),
+                accessory=self._on_off_button(cfg["show_channel_link"], lang, _ch_link_cb),
+            )
+        )
+
+        # 3. Accent Color & Jump Button Label
+        async def _style_cb(interaction: discord.Interaction):
+            cur = await get_starboard_config(self.server_settings, self.guild.id)
+            await interaction.response.send_modal(StarboardAppearanceModal(self, cur, lang))
+
+        jump_display = cfg["jump_button_label"] or get_string("starboard.dashboard.default_value", lang)
+        items.append(
+            ui.Section(
+                ui.TextDisplay(
+                    content=(
+                        f"**{get_string('starboard.dashboard.style_label', lang)}**\n"
+                        f"-# {get_string('starboard.dashboard.style_desc', lang, color=cfg['card_accent_color'], jump=jump_display)}"
+                    )
+                ),
+                accessory=self._edit_button(lang, _style_cb),
+            )
+        )
+
+        # 4. Custom Header Template
+        async def _header_cb(interaction: discord.Interaction):
+            cur = await get_starboard_config(self.server_settings, self.guild.id)
+            await interaction.response.send_modal(StarboardHeaderTemplateModal(self, cur, lang))
+
+        header_display = cfg["custom_header_template"] or get_string("starboard.dashboard.default_value", lang)
+        items.append(
+            ui.Section(
+                ui.TextDisplay(
+                    content=(
+                        f"**{get_string('starboard.dashboard.header_tpl_label', lang)}**\n"
+                        f"-# {get_string('starboard.dashboard.header_tpl_desc', lang, template=header_display)}"
+                    )
+                ),
+                accessory=self._edit_button(lang, _header_cb),
+            )
+        )
 
 
 class StarboardDashButton(ui.Button):
@@ -1158,7 +1377,13 @@ class StarboardDashButton(ui.Button):
             return
 
         await interaction.response.defer(ephemeral=True)
-        view = StarboardDashboardView(self.bot, self.server_settings, interaction.guild, interaction.user)
+        view = StarboardDashboardView(
+            self.bot,
+            self.server_settings,
+            interaction.guild,
+            interaction.user,
+            from_dashboard=True,
+        )
         await view.build()
         await interaction.followup.send(view=view, ephemeral=True)
 
