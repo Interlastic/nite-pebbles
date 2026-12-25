@@ -299,7 +299,18 @@ class RolesDashboardView(ui.LayoutView):
         )
 
         async def _on_roles_select(interaction: discord.Interaction):
-            chosen_ids = [str(r.id) for r in role_select.values if not r.is_default() and not r.managed]
+            chosen_ids: List[str] = []
+            for r in role_select.values:
+                ok, err_key = validate_assignable_role(r, self.guild.me, interaction.user)
+                if not ok:
+                    err_lang = await resolve_locale(interaction)
+                    err_view = template.error(
+                        title=get_string("role_panels.errors.title", err_lang),
+                        message=get_string(err_key or "role_panels.errors.bot_hierarchy", err_lang),
+                    )
+                    await interaction.response.send_message(view=err_view, ephemeral=True)
+                    return
+                chosen_ids.append(str(r.id))
             cur_settings = await self.server_settings.get_settings(self.guild.id)
             cur_cfg = dict(cur_settings.get("autorole") or {})
             cur_cfg["role_ids"] = chosen_ids
