@@ -26,6 +26,7 @@ from ui_templates import template
 EMOJI_SUCCESS = "<:ch:1481722599590334565>"
 EMOJI_ERROR = "<:cr:1481722596327297177>"
 EMOJI_WARN = "<:wn:1520360511039082537>"
+EMOJI_LEVELS = "<a:levels:1586136999243284530>"
 
 ANNOUNCE_MODES: Tuple[str, ...] = ("current", "channel", "dm", "off")
 COMMAND_PREFIXES: Tuple[str, ...] = ("/", "!", "?", ".")
@@ -736,7 +737,7 @@ class RankCardView(ui.LayoutView):
         )
         avatar_url = member.display_avatar.url if getattr(member, "display_avatar", None) else None
         children: List[ui.Item] = [
-            ui.TextDisplay(content=f"## {title}"),
+            ui.TextDisplay(content=f"## {EMOJI_LEVELS} {title}"),
             ui.Separator(visible=True),
         ]
         if avatar_url:
@@ -867,7 +868,7 @@ class LeaderboardView(ui.LayoutView):
 
         self.add_item(
             ui.Container(
-                ui.TextDisplay(content=f"## {title}"),
+                ui.TextDisplay(content=f"## {EMOJI_LEVELS} {title}"),
                 ui.Separator(visible=True),
                 ui.TextDisplay(content=body_text),
                 ui.Separator(visible=True),
@@ -2058,7 +2059,7 @@ class LevelingDashboardView(ui.LayoutView):
             global_mult=f"{cfg['global_multiplier']:g}x",
         )
         header_section = ui.Section(
-            ui.TextDisplay(content=f"# {get_string('leveling.settings.title', lang)}\n{subtitle}"),
+            ui.TextDisplay(content=f"# {EMOJI_LEVELS} {get_string('leveling.settings.title', lang)}\n{subtitle}"),
             accessory=master_btn,
         )
 
@@ -2498,7 +2499,7 @@ class LevelingCog(commands.Cog):
         if mode == "off":
             return
 
-        title = get_string("leveling.level_up.title", lang)
+        title = f"{EMOJI_LEVELS} {get_string('leveling.level_up.title', lang)}"
         custom_tpl = (config.get("level_up_message") or "").strip()
         if custom_tpl:
             body = render_level_up_message(
