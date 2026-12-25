@@ -2389,5 +2389,149 @@
       "audit_reason": "NiteBot Anti-Raid ({trigger})",
       "footer": "Deterministyczny Anti-Raid • ID serwera {guild_id}"
     }
+  },
+  "afk": {
+    "set": {
+      "title": "Status AFK ustawiony",
+      "with_reason": "Jesteś teraz oznaczony jako AFK: **{reason}**",
+      "no_reason": "Jesteś teraz oznaczony jako AFK."
+    },
+    "cleared": {
+      "title": "Witamy z powrotem",
+      "with_duration": "{user}, twój status AFK został usunięty. Nie było cię przez **{duration}**.",
+      "simple": "{user}, twój status AFK został usunięty."
+    },
+    "mention": {
+      "title": "Informacja AFK",
+      "with_reason_and_time": "**{user}** jest obecnie AFK ({since}): {reason}",
+      "with_reason": "**{user}** jest obecnie AFK: {reason}",
+      "with_time": "**{user}** jest obecnie AFK ({since}).",
+      "simple": "**{user}** jest obecnie AFK."
+    },
+    "errors": {
+      "guild_only_title": "Tylko na serwerze",
+      "guild_only_desc": "Status AFK można ustawić tylko na serwerze.",
+      "disabled_title": "AFK wyłączone",
+      "disabled_desc": "System AFK jest obecnie wyłączony na tym serwerze."
+    }
+  },
+  "reminders": {
+    "created": {
+      "title": "Przypomnienie zaplanowane",
+      "desc": "Przypomnę ci {relative} ({full_time}):\n> {message}"
+    },
+    "delivery": {
+      "title": "Przypomnienie",
+      "desc": "Poprosiłeś o przypomnienie {created}:\n> {message}"
+    },
+    "list": {
+      "title": "Twoje aktywne przypomnienia",
+      "empty": "Nie masz żadnych aktywnych przypomnień.",
+      "entry": "**{index}.** {timestamp} ({full_time}) — {message}",
+      "footer": "{count}/{limit} aktywnych przypomnień",
+      "cancel_btn": "Anuluj #{index}"
+    },
+    "errors": {
+      "title": "Nieprawidłowe przypomnienie",
+      "invalid_duration": "Nie udało się rozpoznać tego czasu. Użyj formatów takich jak `10m`, `2h30m`, `1d` lub `45s`.",
+      "too_short": "Przypomnienia muszą być ustawione co najmniej 30 sekund naprzód.",
+      "too_long": "Przypomnienia nie mogą być ustawione na więcej niż 365 dni naprzód.",
+      "empty_message": "Podaj treść przypomnienia.",
+      "limit_title": "Osiągnięto limit przypomnień",
+      "limit_desc": "Możesz mieć maksymalnie **{limit}** aktywnych przypomnień naraz. Najpierw usuń jedno przez `/reminders`.",
+      "not_yours_title": "Nie twoje menu",
+      "not_yours_desc": "Tylko użytkownik, który otworzył tę listę przypomnień, może z niej korzystać.",
+      "already_gone_title": "Już usunięte",
+      "already_gone_desc": "To przypomnienie zostało już dostarczone lub anulowane."
+    }
+  },
+  "role_panels": {
+    "panel": {
+      "default_title": "Role do samodzielnego wyboru",
+      "no_roles_hint": "Do tego panelu nie dodano jeszcze żadnych ról.",
+      "footer": "ID panelu: {panel_id}"
+    },
+    "create": {
+      "title": "Panel ról utworzony",
+      "desc": "Utworzono panel ról **{title}** (`{panel_id}`). Dodaj role za pomocą `/rolepanel add-role` i opublikuj go przez `/rolepanel post`."
+    },
+    "add_role": {
+      "title": "Dodano rolę",
+      "desc": "Dodano {role} do panelu `{panel_id}`. Użyj `/rolepanel post`, aby zaktualizować wiadomość."
+    },
+    "remove_role": {
+      "title": "Usunięto rolę",
+      "desc": "Usunięto {role} z panelu `{panel_id}`. Użyj `/rolepanel post`, aby zaktualizować wiadomość."
+    },
+    "post": {
+      "title": "Panel ról opublikowany",
+      "posted": "Wysłano panel ról `{panel_id}` na kanał {channel}.",
+      "updated": "Odświeżono panel ról `{panel_id}` na kanale {channel}."
+    },
+    "list": {
+      "title": "Skonfigurowane panele ról",
+      "empty": "Na tym serwerze nie skonfigurowano jeszcze żadnych paneli ról.",
+      "entry": "- `{panel_id}` — **{title}** ({count} ról)"
+    },
+    "delete": {
+      "title": "Panel ról usunięty",
+      "desc": "Usunięto panel ról `{panel_id}`."
+    },
+    "toggle": {
+      "added_title": "Dodano rolę",
+      "added_desc": "Otrzymałeś rolę {role}.",
+      "removed_title": "Usunięto rolę",
+      "removed_desc": "Rola {role} została ci odebrana."
+    },
+    "logs": {
+      "created": "Utworzono panel ról `{panel_id}` (**{title}**).",
+      "role_added": "Dodano {role} do panelu ról `{panel_id}`.",
+      "role_removed": "Usunięto {role} z panelu ról `{panel_id}`.",
+      "deleted": "Usunięto panel ról `{panel_id}`."
+    },
+    "errors": {
+      "title": "Błąd panelu ról",
+      "guild_only": "Panele ról mogą być używane tylko na serwerze.",
+      "panel_not_found": "Nie znaleziono panelu ról o ID `{panel_id}`.",
+      "panel_limit": "Ten serwer osiągnął limit **{limit}** paneli ról.",
+      "role_not_found": "Ta rola już nie istnieje.",
+      "everyone_role": "Nie można przypisać roli `@everyone`.",
+      "managed_role": "Nie można przypisać roli zarządzanej przez integrację lub bota.",
+      "bot_hierarchy": "Nie mogę zarządzać tą rolą, ponieważ jest równa lub wyższa od mojej najwyższej roli.",
+      "user_hierarchy": "Nie możesz dodać roli równej lub wyższej od twojej najwyższej roli.",
+      "role_duplicate": "{role} znajduje się już w tym panelu.",
+      "role_limit": "Panel ról może mieć maksymalnie **{limit}** ról.",
+      "role_not_in_panel": "Ta rola nie jest skonfigurowana w tym panelu.",
+      "send_failed": "Nie mam uprawnień do wysyłania wiadomości na tym kanale.",
+      "not_yours_title": "Nie twoje menu",
+      "not_yours_desc": "Tylko administrator, który otworzył to menu, może z niego korzystać.",
+      "missing_perms_title": "Brak uprawnień",
+      "missing_perms_desc": "Potrzebujesz uprawnień **Zarządzanie serwerem** oraz **Zarządzanie rolami**."
+    }
+  },
+  "autorole": {
+    "dashboard": {
+      "launcher_label": "Role i panele",
+      "title": "Auto-Role i panele ról",
+      "status_enabled": "Włączone",
+      "status_disabled": "Wyłączone",
+      "status_line": "Status Auto-Role: **{status}**",
+      "ignore_bots_yes": "Tak",
+      "ignore_bots_no": "Nie",
+      "ignore_bots_line": "Ignoruj boty: **{value}**",
+      "roles_line": "Auto-Role przy dołączeniu: {roles}",
+      "no_roles": "Brak skonfigurowanych",
+      "panels_count": "Skonfigurowane panele ról: **{count}** (zarządzaj przez `/rolepanel`)",
+      "select_placeholder": "Wybierz role nadawane po dołączeniu...",
+      "btn_enable": "Włącz Auto-Role",
+      "btn_disable": "Wyłącz Auto-Role",
+      "btn_toggle_bots": "Przełącz ignorowanie botów",
+      "btn_back": "Wstecz"
+    },
+    "logs": {
+      "roles_updated": "Zaktualizowano auto-role przy dołączeniu: {roles}",
+      "toggled_on": "Włączono auto-role przy dołączeniu.",
+      "toggled_off": "Wyłączono auto-role przy dołączeniu."
+    }
   }
 }

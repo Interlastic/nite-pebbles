@@ -242,6 +242,36 @@
         ],
         "Contributers": []
       }
+    },
+    {
+      "extension_file": "utilities",
+      "name": "AFK & Persistent Reminders",
+      "description": "SQL-backed /afk status with auto-clear & mention notices, plus persistent /remind and /reminders.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
+    },
+    {
+      "extension_file": "role_panels",
+      "name": "Auto-Role & Role Panels",
+      "description": "Join auto-role with verification safety and persistent Components V2 button role panels.",
+      "dependencies": [],
+      "credits": {
+        "Creators": [
+          {
+            "id": "inter",
+            "contributions": "Initial creation"
+          }
+        ],
+        "Contributers": []
+      }
     }
   ]
 }

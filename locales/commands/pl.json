@@ -732,5 +732,122 @@
     "name": "szablony",
     "description": "Twórz, edytuj lub usuwaj szybkie odpowiedzi zespołu na tym serwerze",
     "parameters": {}
+  },
+  "afk": {
+    "name": "afk",
+    "description": "Ustaw swój status AFK na tym serwerze",
+    "parameters": {
+      "reason": {
+        "name": "powód",
+        "description": "Opcjonalny powód nieobecności"
+      }
+    }
+  },
+  "remind": {
+    "name": "przypomnij",
+    "description": "Ustaw trwałe przypomnienie",
+    "parameters": {
+      "when": {
+        "name": "kiedy",
+        "description": "Kiedy przypomnieć (np. 10m, 2h30m, 1d)"
+      },
+      "message": {
+        "name": "wiadomość",
+        "description": "O czym chcesz sobie przypomnieć"
+      }
+    }
+  },
+  "reminders": {
+    "name": "przypomnienia",
+    "description": "Wyświetl i zarządzaj swoimi aktywnymi przypomnieniami",
+    "parameters": {}
+  },
+  "rolepanel": {
+    "name": "panelról",
+    "description": "Twórz i zarządzaj trwałymi panelami ról",
+    "parameters": {}
+  },
+  "rolepanel create": {
+    "name": "utwórz",
+    "description": "Utwórz nowy trwały panel ról V2",
+    "parameters": {
+      "title": {
+        "name": "tytuł",
+        "description": "Tytuł wyświetlany na panelu ról"
+      },
+      "description": {
+        "name": "opis",
+        "description": "Opcjonalny opis panelu"
+      },
+      "channel": {
+        "name": "kanał",
+        "description": "Opcjonalny domyślny kanał do wysłania panelu"
+      }
+    }
+  },
+  "rolepanel add-role": {
+    "name": "dodaj-rolę",
+    "description": "Dodaj przycisk przełączania roli do panelu",
+    "parameters": {
+      "panel_id": {
+        "name": "panel_id",
+        "description": "ID panelu ról"
+      },
+      "role": {
+        "name": "rola",
+        "description": "Rola do nadawania lub odbierania"
+      },
+      "label": {
+        "name": "etykieta",
+        "description": "Opcjonalna własna etykieta przycisku"
+      },
+      "style": {
+        "name": "styl",
+        "description": "Kolor przycisku"
+      }
+    }
+  },
+  "rolepanel remove-role": {
+    "name": "usuń-rolę",
+    "description": "Usuń przycisk roli z panelu",
+    "parameters": {
+      "panel_id": {
+        "name": "panel_id",
+        "description": "ID panelu ról"
+      },
+      "role": {
+        "name": "rola",
+        "description": "Rola do usunięcia"
+      }
+    }
+  },
+  "rolepanel post": {
+    "name": "wyślij",
+    "description": "Wyślij lub odśwież wiadomość panelu ról",
+    "parameters": {
+      "panel_id": {
+        "name": "panel_id",
+        "description": "ID panelu ról"
+      },
+      "channel": {
+        "name": "kanał",
+        "description": "Kanał docelowy (domyślnie kanał panelu lub bieżący)"
+      }
+    }
+  },
+  "rolepanel list": {
+    "name": "lista",
+    "description": "Wyświetl wszystkie skonfigurowane panele ról na tym serwerze",
+    "parameters": {}
+  },
+  "rolepanel delete": {
+    "name": "usuń",
+    "description": "Usuń konfigurację panelu ról",
+    "parameters": {
+      "panel_id": {
+        "name": "panel_id",
+        "description": "ID panelu ról do usunięcia"
+      }
+    }
   }
 }

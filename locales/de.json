@@ -2389,5 +2389,149 @@
       "audit_reason": "NiteBot Anti-Raid ({trigger})",
       "footer": "Deterministischer Anti-Raid • Server-ID {guild_id}"
     }
+  },
+  "afk": {
+    "set": {
+      "title": "AFK-Status gesetzt",
+      "with_reason": "Du bist jetzt als AFK markiert: **{reason}**",
+      "no_reason": "Du bist jetzt als AFK markiert."
+    },
+    "cleared": {
+      "title": "Willkommen zurück",
+      "with_duration": "{user}, dein AFK-Status wurde entfernt. Du warst **{duration}** abwesend.",
+      "simple": "{user}, dein AFK-Status wurde entfernt."
+    },
+    "mention": {
+      "title": "AFK-Hinweis",
+      "with_reason_and_time": "**{user}** ist derzeit AFK ({since}): {reason}",
+      "with_reason": "**{user}** ist derzeit AFK: {reason}",
+      "with_time": "**{user}** ist derzeit AFK ({since}).",
+      "simple": "**{user}** ist derzeit AFK."
+    },
+    "errors": {
+      "guild_only_title": "Nur auf Servern",
+      "guild_only_desc": "Du kannst einen AFK-Status nur auf einem Server setzen.",
+      "disabled_title": "AFK deaktiviert",
+      "disabled_desc": "Das AFK-System ist auf diesem Server derzeit deaktiviert."
+    }
+  },
+  "reminders": {
+    "created": {
+      "title": "Erinnerung geplant",
+      "desc": "Ich erinnere dich {relative} ({full_time}):\n> {message}"
+    },
+    "delivery": {
+      "title": "Erinnerung",
+      "desc": "Du wolltest {created} erinnert werden:\n> {message}"
+    },
+    "list": {
+      "title": "Deine aktiven Erinnerungen",
+      "empty": "Du hast keine aktiven Erinnerungen.",
+      "entry": "**{index}.** {timestamp} ({full_time}) — {message}",
+      "footer": "{count}/{limit} aktive Erinnerungen",
+      "cancel_btn": "Abbrechen #{index}"
+    },
+    "errors": {
+      "title": "Ungültige Erinnerung",
+      "invalid_duration": "Diese Zeitangabe konnte nicht verstanden werden. Nutze Formate wie `10m`, `2h30m`, `1d` oder `45s`.",
+      "too_short": "Erinnerungen müssen mindestens 30 Sekunden in der Zukunft liegen.",
+      "too_long": "Erinnerungen dürfen höchstens 365 Tage in der Zukunft liegen.",
+      "empty_message": "Bitte gib eine Erinnerungsnachricht an.",
+      "limit_title": "Erinnerungslimit erreicht",
+      "limit_desc": "Du kannst höchstens **{limit}** aktive Erinnerungen gleichzeitig haben. Lösche zuerst eine über `/reminders`.",
+      "not_yours_title": "Nicht dein Menü",
+      "not_yours_desc": "Nur der Benutzer, der diese Erinnerungsliste geöffnet hat, kann sie bedienen.",
+      "already_gone_title": "Bereits entfernt",
+      "already_gone_desc": "Diese Erinnerung wurde bereits zugestellt oder abgebrochen."
+    }
+  },
+  "role_panels": {
+    "panel": {
+      "default_title": "Selbstzuweisbare Rollen",
+      "no_roles_hint": "Diesem Panel wurden noch keine Rollen hinzugefügt.",
+      "footer": "Panel-ID: {panel_id}"
+    },
+    "create": {
+      "title": "Rollen-Panel erstellt",
+      "desc": "Rollen-Panel **{title}** (`{panel_id}`) erstellt. Füge Rollen mit `/rolepanel add-role` hinzu und veröffentliche es mit `/rolepanel post`."
+    },
+    "add_role": {
+      "title": "Rolle hinzugefügt",
+      "desc": "{role} wurde zu Panel `{panel_id}` hinzugefügt. Nutze `/rolepanel post`, um die Nachricht zu aktualisieren."
+    },
+    "remove_role": {
+      "title": "Rolle entfernt",
+      "desc": "{role} wurde aus Panel `{panel_id}` entfernt. Nutze `/rolepanel post`, um die Nachricht zu aktualisieren."
+    },
+    "post": {
+      "title": "Rollen-Panel veröffentlicht",
+      "posted": "Rollen-Panel `{panel_id}` wurde in {channel} gesendet.",
+      "updated": "Rollen-Panel `{panel_id}` wurde in {channel} aktualisiert."
+    },
+    "list": {
+      "title": "Konfigurierte Rollen-Panels",
+      "empty": "Auf diesem Server wurden noch keine Rollen-Panels konfiguriert.",
+      "entry": "- `{panel_id}` — **{title}** ({count} Rollen)"
+    },
+    "delete": {
+      "title": "Rollen-Panel gelöscht",
+      "desc": "Rollen-Panel `{panel_id}` wurde gelöscht."
+    },
+    "toggle": {
+      "added_title": "Rolle hinzugefügt",
+      "added_desc": "Du hast die Rolle {role} erhalten.",
+      "removed_title": "Rolle entfernt",
+      "removed_desc": "Die Rolle {role} wurde dir entfernt."
+    },
+    "logs": {
+      "created": "Rollen-Panel `{panel_id}` (**{title}**) erstellt.",
+      "role_added": "{role} zu Rollen-Panel `{panel_id}` hinzugefügt.",
+      "role_removed": "{role} aus Rollen-Panel `{panel_id}` entfernt.",
+      "deleted": "Rollen-Panel `{panel_id}` gelöscht."
+    },
+    "errors": {
+      "title": "Rollen-Panel-Fehler",
+      "guild_only": "Rollen-Panels können nur auf einem Server verwendet werden.",
+      "panel_not_found": "Kein Rollen-Panel mit der ID `{panel_id}` gefunden.",
+      "panel_limit": "Dieser Server hat das Maximum von **{limit}** Rollen-Panels erreicht.",
+      "role_not_found": "Diese Rolle existiert nicht mehr.",
+      "everyone_role": "Die `@everyone`-Rolle kann nicht zugewiesen werden.",
+      "managed_role": "Verwaltete Integrations- oder Bot-Rollen können nicht zugewiesen werden.",
+      "bot_hierarchy": "Ich kann diese Rolle nicht verwalten, da sie auf oder über meiner höchsten Rolle liegt.",
+      "user_hierarchy": "Du kannst keine Rolle hinzufügen, die auf oder über deiner höchsten Rolle liegt.",
+      "role_duplicate": "{role} ist bereits in diesem Panel.",
+      "role_limit": "Ein Rollen-Panel kann höchstens **{limit}** Rollen enthalten.",
+      "role_not_in_panel": "Diese Rolle ist in diesem Panel nicht konfiguriert.",
+      "send_failed": "Ich habe keine Berechtigung, in diesem Kanal Nachrichten zu senden.",
+      "not_yours_title": "Nicht dein Menü",
+      "not_yours_desc": "Nur der Administrator, der dieses Menü geöffnet hat, kann es bedienen.",
+      "missing_perms_title": "Fehlende Berechtigungen",
+      "missing_perms_desc": "Du benötigst sowohl **Server verwalten** als auch **Rollen verwalten**."
+    }
+  },
+  "autorole": {
+    "dashboard": {
+      "launcher_label": "Rollen & Panels",
+      "title": "Auto-Rollen & Rollen-Panels",
+      "status_enabled": "Aktiviert",
+      "status_disabled": "Deaktiviert",
+      "status_line": "Auto-Rollen-Status: **{status}**",
+      "ignore_bots_yes": "Ja",
+      "ignore_bots_no": "Nein",
+      "ignore_bots_line": "Bots ignorieren: **{value}**",
+      "roles_line": "Beitritts-Auto-Rollen: {roles}",
+      "no_roles": "Keine konfiguriert",
+      "panels_count": "Konfigurierte Rollen-Panels: **{count}** (Verwaltung über `/rolepanel`)",
+      "select_placeholder": "Rollen auswählen, die beim Beitritt vergeben werden...",
+      "btn_enable": "Auto-Rollen aktivieren",
+      "btn_disable": "Auto-Rollen deaktivieren",
+      "btn_toggle_bots": "Bots ignorieren umschalten",
+      "btn_back": "Zurück"
+    },
+    "logs": {
+      "roles_updated": "Beitritts-Auto-Rollen aktualisiert: {roles}",
+      "toggled_on": "Beitritts-Auto-Rollen aktiviert.",
+      "toggled_off": "Beitritts-Auto-Rollen deaktiviert."
+    }
   }
 }
