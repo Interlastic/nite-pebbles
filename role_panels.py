@@ -302,19 +302,40 @@ async def _emit_mod_log(
 # ---------------------------------------------------------------------------
 
 def render_color_panel_html(panel_title: str, role_rows: List[Dict[str, str]]) -> str:
-    """Render a transparent, high-craft HTML/CSS color swatch card for a role panel."""
+    """Render a minimal transparent HTML/CSS color swatch board (Option 3B: Bare Swatch & Text with soft color glow)."""
     count = len(role_rows)
     if count <= 4:
         cols = 1
-        board_width = 520
+        board_width = 280
+        swatch_size = 20
+        swatch_radius = 6
+        name_size = 15
+        row_gap = 12
     elif count <= 12:
         cols = 2
-        board_width = 720
+        board_width = 640
+        swatch_size = 24
+        swatch_radius = 7
+        name_size = 16
+        row_gap = 16
     else:
         cols = 3
-        board_width = 920
+        board_width = 840
+        swatch_size = 22
+        swatch_radius = 6
+        name_size = 15
+        row_gap = 14
 
-    cards_html: List[str] = []
+    def _hex_to_rgb(hex_val: str) -> str:
+        h = hex_val.lstrip("#")
+        if len(h) != 6:
+            return "153, 170, 181"
+        try:
+            return f"{int(h[0:2], 16)}, {int(h[2:4], 16)}, {int(h[4:6], 16)}"
+        except ValueError:
+            return "153, 170, 181"
+
+    items_html: List[str] = []
     for row in role_rows:
         raw_name = str(row.get("name") or "Role").strip()[:64]
         raw_desc = str(row.get("description") or "").strip()[:140]
@@ -323,30 +344,26 @@ def render_color_panel_html(panel_title: str, role_rows: List[Dict[str, str]]) -
 
         if is_default or not HEX_COLOR_RE.match(raw_hex):
             swatch_hex = "#99AAB5"
-            badge_text = "Default"
+            default_sub = "Default"
         else:
             swatch_hex = normalize_hex_color(raw_hex, default="#99AAB5")
-            badge_text = swatch_hex
+            default_sub = ""
 
+        rgb = _hex_to_rgb(swatch_hex)
         safe_name = html.escape(raw_name)
-        safe_badge = html.escape(badge_text)
+        sub_text = raw_desc or default_sub
         desc_block = (
-            f'<div class="role-desc">{html.escape(raw_desc)}</div>'
-            if raw_desc
+            f'<div class="role-desc">{html.escape(sub_text)}</div>'
+            if sub_text
             else ""
         )
 
-        cards_html.append(
+        items_html.append(
             f"""
-            <div class="swatch-card" style="--accent: {swatch_hex};">
-                <div class="accent-bar"></div>
-                <div class="ambient-glow"></div>
-                <div class="swatch-box"></div>
+            <div class="swatch-item" style="--accent: {swatch_hex}; --accent-rgb: {rgb};">
+                <div class="swatch-dot"></div>
                 <div class="role-meta">
-                    <div class="role-header">
-                        <span class="role-name">{safe_name}</span>
-                        <span class="hex-pill">{safe_badge}</span>
-                    </div>
+                    <span class="role-name">{safe_name}</span>
                     {desc_block}
                 </div>
             </div>
@@ -377,109 +394,67 @@ def render_color_panel_html(panel_title: str, role_rows: List[Dict[str, str]]) -
   }}
   .swatch-board {{
     width: {board_width}px;
-    padding: 20px;
+    padding: 20px 22px 24px 22px;
     background: transparent;
   }}
   .board-title {{
-    font-size: 13px;
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.09em;
     text-transform: uppercase;
-    color: rgba(242, 243, 245, 0.72);
-    margin: 0 0 12px 4px;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    color: rgba(242, 243, 245, 0.68);
+    margin: 0 0 14px 2px;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
   }}
   .swatch-grid {{
     display: grid;
     grid-template-columns: repeat({cols}, minmax(0, 1fr));
-    gap: 12px;
+    column-gap: 24px;
+    row-gap: {row_gap}px;
   }}
-  .swatch-card {{
-    position: relative;
+  .swatch-item {{
     display: flex;
     align-items: center;
-    gap: 14px;
-    background: rgba(20, 22, 29, 0.86);
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    border-radius: 16px;
-    padding: 14px 16px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-    overflow: hidden;
+    gap: 12px;
+    background: transparent;
+    border: none;
+    padding: 2px 0;
   }}
-  .accent-bar {{
-    position: absolute;
-    left: 0;
-    top: 10px;
-    bottom: 10px;
-    width: 4px;
-    border-radius: 0 4px 4px 0;
-    background: var(--accent);
-    opacity: 0.92;
-  }}
-  .ambient-glow {{
-    position: absolute;
-    left: -18px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 96px;
-    height: 96px;
-    border-radius: 50%;
-    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 28%, transparent) 0%, transparent 70%);
-    pointer-events: none;
-  }}
-  .swatch-box {{
-    position: relative;
+  .swatch-dot {{
     flex-shrink: 0;
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
+    width: {swatch_size}px;
+    height: {swatch_size}px;
+    border-radius: {swatch_radius}px;
     background: var(--accent);
     box-shadow:
-      inset 0 1px 1px rgba(255, 255, 255, 0.35),
-      0 4px 14px color-mix(in srgb, var(--accent) 34%, transparent);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+      0 4px 14px rgba(var(--accent-rgb), 0.45),
+      0 2px 5px rgba(0, 0, 0, 0.35);
   }}
   .role-meta {{
-    position: relative;
     min-width: 0;
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-  }}
-  .role-header {{
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 2px;
   }}
   .role-name {{
-    font-size: 17px;
+    font-size: {name_size}px;
     font-weight: 700;
+    line-height: 1.2;
     color: #F2F3F5;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }}
-  .hex-pill {{
-    flex-shrink: 0;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 12px;
-    font-weight: 600;
-    color: rgba(242, 243, 245, 0.85);
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 999px;
-    padding: 2px 8px;
-  }}
   .role-desc {{
-    font-size: 13px;
-    line-height: 1.35;
-    color: #B5BAC1;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+    font-size: 12px;
+    line-height: 1.25;
+    color: rgba(181, 186, 193, 0.9);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
   }}
 </style>
 </head>
@@ -487,7 +462,7 @@ def render_color_panel_html(panel_title: str, role_rows: List[Dict[str, str]]) -
   <div class="swatch-board">
     {title_block}
     <div class="swatch-grid">
-      {"".join(cards_html)}
+      {"".join(items_html)}
     </div>
   </div>
 </body>
