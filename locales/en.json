@@ -2665,7 +2665,8 @@
       "attachment_only": "*({count} attachment(s))*",
       "empty_content": "*(No text content)*",
       "image_link": "[View Attachment]({url})",
-      "jump_button": "Jump to Message"
+      "jump_button": "Jump to Message",
+      "header_no_channel": "{count} Stars"
     },
     "dashboard": {
       "launcher_label": "Starboard",
@@ -2684,7 +2685,29 @@
       "btn_back": "Back",
       "modal_title": "Edit Starboard Rules",
       "modal_threshold_label": "Star Threshold (1-50)",
-      "modal_emoji_label": "Reaction Emoji"
+      "modal_emoji_label": "Reaction Emoji",
+      "default_value": "Default",
+      "tab_general": "General",
+      "tab_filters": "Filters",
+      "tab_appearance": "Appearance",
+      "summary_general": "**Status:** {status}\n**Channel:** {channel}\n**Trigger Emoji:** `{emoji}`\n**Threshold:** `{threshold}`\n**Allow Self-Star:** `{self_star}`\n**Remove Below Threshold:** `{remove_below}`\n**Author Pebbles Reward:** `{pebbles_reward}`",
+      "summary_filters": "**Allow Bot Messages:** `{allow_bots}`\n**Allow NSFW Channels:** `{allow_nsfw}`\n**Allow Threads:** `{allow_threads}`\n**Min Account Age (Days):** `{min_age}`\n**Ignored Channels:** {ignored_channels}\n**Ignored Roles:** {ignored_roles}",
+      "summary_appearance": "**Card Accent Color:** `{accent_color}`\n**Show Author Avatar:** `{show_avatar}`\n**Show Channel Link:** `{show_channel}`\n**Jump Button Label:** `{jump_label}`\n**Custom Header Template:** `{header_template}`",
+      "btn_toggle_remove_below": "Remove Below Threshold",
+      "btn_toggle_bots": "Allow Bots",
+      "btn_toggle_nsfw": "Allow NSFW",
+      "btn_toggle_threads": "Allow Threads",
+      "btn_edit_min_age": "Edit Min Account Age",
+      "btn_toggle_avatar": "Show Avatar",
+      "btn_toggle_channel_link": "Show Channel Link",
+      "btn_edit_appearance": "Edit Appearance",
+      "modal_pebbles_label": "Author Pebbles Reward (0-10000)",
+      "modal_filters_title": "Edit Starboard Filters",
+      "modal_min_age_label": "Minimum Account Age in Days (0-3650)",
+      "modal_appearance_title": "Edit Starboard Appearance",
+      "modal_color_label": "Card Accent Color (#RRGGBB)",
+      "modal_header_label": "Header Template ({count}, {emoji}, {channel}, {author})",
+      "modal_jump_label": "Jump Button Label (blank for default)"
     },
     "setup": {
       "title": "Starboard Configured",
@@ -2710,7 +2733,13 @@
       "no_permission_title": "Missing Permissions",
       "no_permission_desc": "You need the **Manage Server** permission to configure Starboard.",
       "invalid_threshold_title": "Invalid Threshold",
-      "invalid_threshold_desc": "Threshold must be a whole number between `1` and `50`."
+      "invalid_threshold_desc": "Threshold must be a whole number between `1` and `50`.",
+      "invalid_pebbles_title": "Invalid Pebbles Reward",
+      "invalid_pebbles_desc": "Pebbles reward must be a whole number between `0` and `10000`.",
+      "invalid_min_age_title": "Invalid Account Age",
+      "invalid_min_age_desc": "Minimum account age must be a whole number between `0` and `3650` days.",
+      "invalid_color_title": "Invalid Accent Color",
+      "invalid_color_desc": "Accent color must be a valid 6-digit hex color like `#F1C40F`."
     }
   },
   "giveaways": {
