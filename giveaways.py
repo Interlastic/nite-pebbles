@@ -1106,7 +1106,12 @@ class GiveawaysDashboardView(ui.LayoutView):
     def _build_tab_general(self, items: List[Any], cfg: Dict[str, Any], lang: str) -> None:
         # 1. Default Giveaway Channel
         items.append(
-            ui.TextDisplay(content=f"**{get_string('giveaways.dashboard.default_channel_label', lang)}**")
+            ui.TextDisplay(
+                content=(
+                    f"**{get_string('giveaways.dashboard.default_channel_label', lang)}**\n"
+                    f"-# {get_string('giveaways.dashboard.default_channel_desc', lang)}"
+                )
+            )
         )
         ch_select = ui.ChannelSelect(
             placeholder=get_string("giveaways.dashboard.default_channel_placeholder", lang)[:100],
@@ -1186,7 +1191,12 @@ class GiveawaysDashboardView(ui.LayoutView):
 
         # 5. Manager Roles
         items.append(
-            ui.TextDisplay(content=f"**{get_string('giveaways.dashboard.manager_roles_label', lang)}**")
+            ui.TextDisplay(
+                content=(
+                    f"**{get_string('giveaways.dashboard.manager_roles_label', lang)}**\n"
+                    f"-# {get_string('giveaways.dashboard.manager_roles_desc', lang)}"
+                )
+            )
         )
         mgr_select = ui.RoleSelect(
             placeholder=get_string("giveaways.dashboard.manager_roles_placeholder", lang)[:100],
@@ -1209,7 +1219,12 @@ class GiveawaysDashboardView(ui.LayoutView):
     def _build_tab_eligibility(self, items: List[Any], cfg: Dict[str, Any], lang: str) -> None:
         # 1. Blocked Roles
         items.append(
-            ui.TextDisplay(content=f"**{get_string('giveaways.dashboard.blocked_roles_label', lang)}**")
+            ui.TextDisplay(
+                content=(
+                    f"**{get_string('giveaways.dashboard.blocked_roles_label', lang)}**\n"
+                    f"-# {get_string('giveaways.dashboard.blocked_roles_desc', lang)}"
+                )
+            )
         )
         blocked_select = ui.RoleSelect(
             placeholder=get_string("giveaways.dashboard.blocked_roles_placeholder", lang)[:100],
@@ -1234,12 +1249,17 @@ class GiveawaysDashboardView(ui.LayoutView):
             cur = await get_giveaways_config(self.server_settings, self.guild.id)
             await interaction.response.send_modal(GiveawaysMinAgeModal(self, cur, lang))
 
+        min_age_val = (
+            get_string("giveaways.dashboard.days_value", lang, days=cfg["min_account_age_days"])
+            if cfg["min_account_age_days"] > 0
+            else get_string("giveaways.dashboard.off_value", lang)
+        )
         items.append(
             ui.Section(
                 ui.TextDisplay(
                     content=(
                         f"**{get_string('giveaways.dashboard.min_age_label', lang)}**\n"
-                        f"-# {get_string('giveaways.dashboard.min_age_desc', lang, days=cfg['min_account_age_days'])}"
+                        f"-# {get_string('giveaways.dashboard.min_age_desc', lang, value=min_age_val)}"
                     )
                 ),
                 accessory=self._edit_button(lang, _age_cb),
@@ -1249,18 +1269,33 @@ class GiveawaysDashboardView(ui.LayoutView):
         # 3. Interactive Bonus Entries Picker (ZERO raw role_id:bonus typing!)
         bonus_map: Dict[str, int] = cfg.get("bonus_role_entries") or {}
         if bonus_map:
-            bonus_lines = ", ".join(f"<@&{rid}> -> +{cnt}" for rid, cnt in bonus_map.items())
+            bonus_lines = ", ".join(f"<@&{rid}> (+{cnt})" for rid, cnt in bonus_map.items())
         else:
             bonus_lines = get_string("giveaways.dashboard.none", lang)
 
-        items.append(
-            ui.TextDisplay(
-                content=(
-                    f"**{get_string('giveaways.dashboard.bonus_picker_label', lang)}**\n"
-                    f"-# {get_string('giveaways.dashboard.bonus_active_desc', lang, bonuses=bonus_lines)}"
-                )
-            )
+        selected_role_obj = (
+            self.guild.get_role(int(self._selected_bonus_role_id))
+            if self._selected_bonus_role_id and hasattr(self.guild, "get_role")
+            else None
         )
+        selected_role_name = (
+            f"@{selected_role_obj.name}"
+            if selected_role_obj
+            else (f"<@&{self._selected_bonus_role_id}>" if self._selected_bonus_role_id else "")
+        )
+        selected_role_mention = f"<@&{self._selected_bonus_role_id}>" if self._selected_bonus_role_id else ""
+
+        bonus_header_lines = [
+            f"**{get_string('giveaways.dashboard.bonus_picker_label', lang)}**",
+            f"-# {get_string('giveaways.dashboard.bonus_steps_hint', lang)}",
+            f"-# {get_string('giveaways.dashboard.bonus_active_desc', lang, bonuses=bonus_lines)}",
+        ]
+        if self._selected_bonus_role_id:
+            bonus_header_lines.append(
+                f"-# {get_string('giveaways.dashboard.bonus_selected_hint', lang, role=selected_role_mention)}"
+            )
+
+        items.append(ui.TextDisplay(content="\n".join(bonus_header_lines)))
 
         bonus_role_select = ui.RoleSelect(
             placeholder=get_string("giveaways.dashboard.bonus_role_placeholder", lang)[:100],
@@ -1281,8 +1316,13 @@ class GiveawaysDashboardView(ui.LayoutView):
         bonus_role_select.callback = _bonus_role_cb
         items.append(ui.ActionRow(bonus_role_select))
 
+        amount_placeholder = (
+            get_string("giveaways.dashboard.bonus_amount_placeholder_for_role", lang, role=selected_role_name)
+            if self._selected_bonus_role_id
+            else get_string("giveaways.dashboard.bonus_amount_placeholder_locked", lang)
+        )
         bonus_amount_select = ui.Select(
-            placeholder=get_string("giveaways.dashboard.bonus_amount_placeholder", lang)[:100],
+            placeholder=amount_placeholder[:100],
             min_values=1,
             max_values=1,
             disabled=(self._selected_bonus_role_id is None),
