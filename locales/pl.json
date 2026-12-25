@@ -647,7 +647,11 @@
     },
     "level_up": {
       "title": "Nowy poziom!",
-      "message": "<:ch:1481722599590334565> {user} osiągnął właśnie **Poziom {level}**!"
+      "message": "<:ch:1481722599590334565> {user} osiągnął właśnie **Poziom {level}**!",
+      "reward_roles": "Odblokowane role: {roles}",
+      "reward_pebbles": "Otrzymano **{amount}** <:pebble:1568716663799676948>",
+      "reward_dm_title": "Odblokowano nagrode za poziom",
+      "reward_dm_body": "Gratulacje! Na serwerze **{guild}** osiagnales **Poziom {level}** i otrzymales:\n{rewards}"
     },
     "give_xp": {
       "title": "XP dodane",
@@ -745,14 +749,44 @@
       "formula_title": "Edytuj formułę poziomów",
       "formula_label": "Formuła (maks. 50 znaków, użyj 'level' jako zmiennej)",
       "formula_placeholder": "np. 100 * level ** 1.5",
-      "formula_fallback_warning": "<:wn:1520360511039082537> Formuła nie mogła zostać zweryfikowana — zostanie użyta domyślna krzywa (`100 * level ** 1.5`). Sprawdź, czy używasz tylko `level` jako zmiennej i standardowych operatorów matematycznych."
+      "formula_fallback_warning": "<:wn:1520360511039082537> Formuła nie mogła zostać zweryfikowana — zostanie użyta domyślna krzywa (`100 * level ** 1.5`). Sprawdź, czy używasz tylko `level` jako zmiennej i standardowych operatorów matematycznych.",
+      "global_multiplier_label": "Globalny mnoznik XP (0.25-5.0)",
+      "channel_multipliers_title": "Edytuj mnozniki XP kanalow",
+      "channel_multipliers_label": "Format: id_kanalu:mnoznik (po jednym w linii)",
+      "invalid_multipliers": "Nieprawidlowy format. Uzyj `id:mnoznik` (0.25 do 5.0), po jednym w linii.",
+      "template_title": "Wiadomosc awansu i auto-usuwanie",
+      "template_label": "Szablon ({user}, {level}, {xp}, {total_xp}, {rewards})",
+      "template_placeholder": "Zostaw puste dla domyslnej wiadomosci.",
+      "delete_after_label": "Auto-usuwanie po sekundach (0-300, 0 = wyl.)",
+      "accent_color_title": "Edytuj kolor akcentu kart",
+      "accent_color_label": "Kolor hex (#RRGGBB)",
+      "invalid_hex_color": "Podaj prawidlowy 6-cyfrowy kolor hex, np. `#5865F2`.",
+      "pebbles_reward_title": "Edytuj nagrode Pebbles",
+      "pebbles_reward_label": "Pebbles za kazdy zdobyty poziom (0-10000)"
     },
     "dashboard": {
       "button_label": "Poziomy",
       "summary": "**Status:** {status}\n**Zakres XP:** {xp_min}–{xp_max} XP / wiadomość\n**Czas oczekiwania:** {cooldown}s\n**Ogłoszenia:** {announce}\n**Nagrody ról:** {rewards_count} skonfigurowanych ({stack_mode})",
       "stack_yes": "Kumulowanie",
       "stack_no": "Zastąp najwyższą",
-      "toggle_stack_btn": "Przełącz kumulowanie/zastępowanie"
+      "toggle_stack_btn": "Przełącz kumulowanie/zastępowanie",
+      "tab_overview": "Przeglad",
+      "tab_xp": "XP i mnozniki",
+      "tab_announcements": "Powiadomienia",
+      "tab_rewards": "Nagrody i filtry",
+      "overview_body": "**Status:** {status}\n**Zakres XP:** {xp_min}-{xp_max} XP / wiadomosc\n**Cooldown:** {cooldown}s\n**Globalny mnoznik:** `{global_mult}`\n**Powiadomienia:** {announce}\n**Nagrody rol:** {rewards_count} skonfigurowanych ({stack_mode})\n**Pebbles za poziom:** {pebbles}\n**Reset po wyjsciu:** {reset_on_leave}",
+      "xp_body": "**Zakres XP:** {xp_min}-{xp_max} XP / wiadomosc\n**Cooldown:** {cooldown}s\n**Min. dlugosc wiadomosci:** {min_length} znakow\n**Ignoruj komendy:** {ignore_commands}\n**Globalny mnoznik:** `{global_mult}`\n**Mnozniki kanalow:** {channel_mults}\n**Mnozniki rol:** {role_mults}",
+      "announcements_body": "**Tryb:** {mode}\n**Wlasny kanal:** {channel}\n**Auto-usuwanie:** {delete_after}\n**Kolor akcentu:** `{accent_color}`\n**DM za nagrode:** {dm_on_reward}\n**Wlasna wiadomosc:**\n{template}",
+      "rewards_body": "**Nagrody rol:** {rewards_count} skonfigurowanych ({stack_mode})\n**Pebbles za poziom:** {pebbles}\n**Reset po wyjsciu:** {reset_on_leave}\n**Ignorowane kanaly:** {ignored_channels}\n**Ignorowane role:** {ignored_roles}",
+      "template_default": "*Domyslna zlokalizowana wiadomosc*",
+      "toggle_ignore_commands_btn": "Ignoruj komendy",
+      "edit_channel_mult_btn": "Mnozniki kanalow",
+      "edit_role_mult_btn": "Mnozniki rol",
+      "edit_template_btn": "Wiadomosc i auto-usuwanie",
+      "edit_color_btn": "Kolor akcentu",
+      "toggle_dm_reward_btn": "DM za nagrode",
+      "edit_pebbles_btn": "Pebbles za poziom",
+      "toggle_reset_leave_btn": "Reset po wyjsciu"
     },
     "admin": {
       "toggle_title": "Zaktualizowano system poziomów",
