@@ -2657,5 +2657,125 @@
       "toggled_on": "Włączono auto-role przy dołączeniu.",
       "toggled_off": "Wyłączono auto-role przy dołączeniu."
     }
+  },
+  "starboard": {
+    "card": {
+      "header": "{count} gwiazdek | {channel}",
+      "author": "**{name}** ({author})",
+      "attachment_only": "*({count} załącznik(ów))*",
+      "empty_content": "*(Brak treści tekstowej)*",
+      "image_link": "[Zobacz załącznik]({url})",
+      "jump_button": "Przejdź do wiadomości"
+    },
+    "dashboard": {
+      "launcher_label": "Starboard",
+      "title": "Ustawienia Starboard",
+      "enabled": "Włączony",
+      "disabled": "Wyłączony",
+      "not_set": "Nie ustawiono",
+      "yes": "Tak",
+      "no": "Nie",
+      "none": "Brak",
+      "summary": "**Status:** {status}\n**Kanał:** {channel}\n**Emoji wyzwalacza:** `{emoji}`\n**Próg:** `{threshold}`\n**Własne gwiazdki:** `{self_star}`\n**Ignorowane kanały:** {ignored}",
+      "btn_enable": "Włącz",
+      "btn_disable": "Wyłącz",
+      "btn_toggle_self_star": "Przełącz własne gwiazdki",
+      "btn_edit_rules": "Edytuj próg i emoji",
+      "btn_back": "Wstecz",
+      "modal_title": "Edytuj zasady Starboard",
+      "modal_threshold_label": "Próg gwiazdek (1-50)",
+      "modal_emoji_label": "Emoji reakcji"
+    },
+    "setup": {
+      "title": "Starboard skonfigurowany",
+      "desc": "Starboard jest teraz **włączony** na {channel} z progiem `{threshold}` i wyzwalaczem `{emoji}`."
+    },
+    "toggle": {
+      "title": "Starboard zaktualizowany",
+      "desc": "Starboard jest teraz **{state}**."
+    },
+    "top": {
+      "title": "Najwyżej oceniane wiadomości",
+      "empty": "Żadna wiadomość nie trafiła jeszcze na starboard.",
+      "row": "**#{rank}** — `{stars}` gwiazdek od {author} • [Przejdź]({url})"
+    },
+    "modlog": {
+      "setup": "{moderator} skonfigurował Starboard na {channel} (próg: `{threshold}`).",
+      "toggled": "{moderator} ustawił status Starboard na **{state}**.",
+      "config_updated": "{moderator} zaktualizował zasady Starboard (próg: `{threshold}`, emoji: `{emoji}`)."
+    },
+    "errors": {
+      "not_your_menu_title": "Menu zablokowane",
+      "not_your_menu_desc": "Tylko użytkownik, który otworzył to menu, może z niego korzystać.",
+      "no_permission_title": "Brak uprawnień",
+      "no_permission_desc": "Potrzebujesz uprawnienia **Zarządzanie serwerem**, aby skonfigurować Starboard.",
+      "invalid_threshold_title": "Nieprawidłowy próg",
+      "invalid_threshold_desc": "Próg musi być liczbą całkowitą od `1` do `50`."
+    }
+  },
+  "giveaways": {
+    "card": {
+      "active_title": "Konkurs: {prize}",
+      "ended_title": "Konkurs zakończony: {prize}",
+      "active_body": "**Organizator:** {host}\n**Zwycięzcy:** `{winners}`\n**Koniec:** {ends_at}\n**Uczestnicy:** `{entrants}`\n**ID:** `{giveaway_id}`",
+      "ended_body": "**Organizator:** {host}\n**Uczestnicy:** `{entrants}`\n**Zwycięzcy:** {winners}\n**ID:** `{giveaway_id}`",
+      "no_winners": "Brak (brak uprawnionych uczestników)",
+      "requirements": "**Wymagania:** {reqs}",
+      "req_role": "Rola {role}",
+      "req_level": "Poziom `{level}`+",
+      "btn_join": "Dołącz / Opuść ({count})",
+      "btn_ended": "Zakończony ({count})"
+    },
+    "announce": {
+      "winners_title": "Zwycięzcy konkursu!",
+      "winners_desc": "Gratulacje {winners}! Wygraliście **{prize}** (`{giveaway_id}`).",
+      "no_entrants_title": "Konkurs zakończony",
+      "no_entrants_desc": "Konkurs o **{prize}** (`{giveaway_id}`) zakończył się bez uczestników."
+    },
+    "entry": {
+      "joined_title": "Dołączono do konkursu",
+      "joined_desc": "Bierzesz udział w konkursie o **{prize}**!",
+      "left_title": "Opuszczono konkurs",
+      "left_desc": "Usunięto Cię z konkursu o **{prize}**."
+    },
+    "create": {
+      "title": "Konkurs rozpoczęty",
+      "desc": "Utworzono konkurs `{giveaway_id}` o **{prize}** na {channel}."
+    },
+    "end": {
+      "title": "Konkurs zakończony",
+      "desc": "Konkurs `{giveaway_id}` został zakończony i wylosowano zwycięzców."
+    },
+    "reroll": {
+      "title": "Ponowne losowanie",
+      "desc": "Nowi zwycięzcy dla **{prize}**: {winners}",
+      "empty_title": "Nie można wylosować",
+      "empty_desc": "Brak uczestników dostępnych do ponownego losowania."
+    },
+    "list": {
+      "title": "Aktywne konkursy",
+      "empty": "Na tym serwerze nie ma obecnie aktywnych konkursów.",
+      "row": "`{giveaway_id}` — **{prize}** na {channel} • Koniec {ends_at} • `{entrants}` uczestników"
+    },
+    "modlog": {
+      "created": "{moderator} rozpoczął konkurs `{giveaway_id}` o **{prize}** na {channel}.",
+      "ended": "{moderator} zakończył konkurs `{giveaway_id}` (**{prize}**, `{winner_count}` zwycięzców).",
+      "rerolled": "{moderator} ponownie wylosował konkurs `{giveaway_id}` (**{prize}**) — nowi zwycięzcy: {winners}."
+    },
+    "errors": {
+      "invalid_duration_title": "Nieprawidłowy czas trwania",
+      "invalid_duration_desc": "Podaj prawidłowy czas między `10s` a `30d` (np. `10m`, `2h`, `1d`).",
+      "send_failed_title": "Nie można wysłać konkursu",
+      "send_failed_desc": "Nie mam uprawnień do wysyłania wiadomości na {channel}.",
+      "not_found_title": "Nie znaleziono konkursu",
+      "not_found_desc": "Nie znaleziono konkursu o ID `{giveaway_id}`.",
+      "already_ended_title": "Konkurs już zakończony",
+      "already_ended_desc": "Ten konkurs został już zakończony.",
+      "not_ended_title": "Konkurs nadal trwa",
+      "not_ended_desc": "Ponowne losowanie jest możliwe dopiero po zakończeniu konkursu.",
+      "ineligible_title": "Nie możesz dołączyć",
+      "missing_role_desc": "Potrzebujesz roli {role}, aby wziąć udział w tym konkursie.",
+      "min_level_desc": "Potrzebujesz co najmniej poziomu `{level}` na serwerze (twój poziom: `{current}`)."
+    }
   }
 }

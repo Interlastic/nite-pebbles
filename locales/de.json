@@ -2657,5 +2657,125 @@
       "toggled_on": "Beitritts-Auto-Rollen aktiviert.",
       "toggled_off": "Beitritts-Auto-Rollen deaktiviert."
     }
+  },
+  "starboard": {
+    "card": {
+      "header": "{count} Sterne | {channel}",
+      "author": "**{name}** ({author})",
+      "attachment_only": "*({count} Anhang/Anhänge)*",
+      "empty_content": "*(Kein Textinhalt)*",
+      "image_link": "[Anhang ansehen]({url})",
+      "jump_button": "Zur Nachricht springen"
+    },
+    "dashboard": {
+      "launcher_label": "Starboard",
+      "title": "Starboard-Einstellungen",
+      "enabled": "Aktiviert",
+      "disabled": "Deaktiviert",
+      "not_set": "Nicht festgelegt",
+      "yes": "Ja",
+      "no": "Nein",
+      "none": "Keine",
+      "summary": "**Status:** {status}\n**Kanal:** {channel}\n**Auslöser-Emoji:** `{emoji}`\n**Schwellenwert:** `{threshold}`\n**Selbst-Sterne erlauben:** `{self_star}`\n**Ignorierte Kanäle:** {ignored}",
+      "btn_enable": "Aktivieren",
+      "btn_disable": "Deaktivieren",
+      "btn_toggle_self_star": "Selbst-Sterne umschalten",
+      "btn_edit_rules": "Schwelle & Emoji bearbeiten",
+      "btn_back": "Zurück",
+      "modal_title": "Starboard-Regeln bearbeiten",
+      "modal_threshold_label": "Sterne-Schwellenwert (1-50)",
+      "modal_emoji_label": "Reaktions-Emoji"
+    },
+    "setup": {
+      "title": "Starboard eingerichtet",
+      "desc": "Das Starboard ist jetzt in {channel} **aktiviert** (Schwellenwert: `{threshold}`, Auslöser: `{emoji}`)."
+    },
+    "toggle": {
+      "title": "Starboard aktualisiert",
+      "desc": "Das Starboard ist jetzt **{state}**."
+    },
+    "top": {
+      "title": "Meistbewertete Nachrichten",
+      "empty": "Es haben noch keine Nachrichten das Starboard erreicht.",
+      "row": "**#{rank}** — `{stars}` Sterne von {author} • [Springen]({url})"
+    },
+    "modlog": {
+      "setup": "{moderator} hat das Starboard in {channel} eingerichtet (Schwellenwert: `{threshold}`).",
+      "toggled": "{moderator} hat den Starboard-Status auf **{state}** gesetzt.",
+      "config_updated": "{moderator} hat die Starboard-Regeln aktualisiert (Schwellenwert: `{threshold}`, Emoji: `{emoji}`)."
+    },
+    "errors": {
+      "not_your_menu_title": "Menü gesperrt",
+      "not_your_menu_desc": "Nur die Person, die dieses Menü geöffnet hat, kann damit interagieren.",
+      "no_permission_title": "Fehlende Berechtigungen",
+      "no_permission_desc": "Du benötigst die Berechtigung **Server verwalten**, um das Starboard zu konfigurieren.",
+      "invalid_threshold_title": "Ungültiger Schwellenwert",
+      "invalid_threshold_desc": "Der Schwellenwert muss eine ganze Zahl zwischen `1` und `50` sein."
+    }
+  },
+  "giveaways": {
+    "card": {
+      "active_title": "Gewinnspiel: {prize}",
+      "ended_title": "Gewinnspiel beendet: {prize}",
+      "active_body": "**Veranstaltet von:** {host}\n**Gewinner:** `{winners}`\n**Endet:** {ends_at}\n**Teilnehmer:** `{entrants}`\n**ID:** `{giveaway_id}`",
+      "ended_body": "**Veranstaltet von:** {host}\n**Teilnehmer:** `{entrants}`\n**Gewinner:** {winners}\n**ID:** `{giveaway_id}`",
+      "no_winners": "Keine (keine gültigen Teilnehmer)",
+      "requirements": "**Voraussetzungen:** {reqs}",
+      "req_role": "Rolle {role}",
+      "req_level": "Level `{level}`+",
+      "btn_join": "Teilnehmen / Verlassen ({count})",
+      "btn_ended": "Beendet ({count})"
+    },
+    "announce": {
+      "winners_title": "Gewinnspiel-Gewinner!",
+      "winners_desc": "Herzlichen Glückwunsch {winners}! Ihr habt **{prize}** (`{giveaway_id}`) gewonnen.",
+      "no_entrants_title": "Gewinnspiel beendet",
+      "no_entrants_desc": "Das Gewinnspiel für **{prize}** (`{giveaway_id}`) endete ohne Teilnehmer."
+    },
+    "entry": {
+      "joined_title": "Teilgenommen",
+      "joined_desc": "Du nimmst jetzt am Gewinnspiel für **{prize}** teil!",
+      "left_title": "Teilnahme entfernt",
+      "left_desc": "Du wurdest aus dem Gewinnspiel für **{prize}** entfernt."
+    },
+    "create": {
+      "title": "Gewinnspiel gestartet",
+      "desc": "Gewinnspiel `{giveaway_id}` für **{prize}** wurde in {channel} erstellt."
+    },
+    "end": {
+      "title": "Gewinnspiel beendet",
+      "desc": "Gewinnspiel `{giveaway_id}` wurde beendet und die Gewinner wurden ausgelost."
+    },
+    "reroll": {
+      "title": "Neu ausgelost",
+      "desc": "Neue(r) Gewinner für **{prize}**: {winners}",
+      "empty_title": "Auslosung nicht möglich",
+      "empty_desc": "Es sind keine Teilnehmer für eine Neuauslosung vorhanden."
+    },
+    "list": {
+      "title": "Aktive Gewinnspiele",
+      "empty": "Auf diesem Server laufen derzeit keine aktiven Gewinnspiele.",
+      "row": "`{giveaway_id}` — **{prize}** in {channel} • Endet {ends_at} • `{entrants}` Teilnehmer"
+    },
+    "modlog": {
+      "created": "{moderator} hat das Gewinnspiel `{giveaway_id}` für **{prize}** in {channel} gestartet.",
+      "ended": "{moderator} hat das Gewinnspiel `{giveaway_id}` beendet (**{prize}**, `{winner_count}` Gewinner).",
+      "rerolled": "{moderator} hat das Gewinnspiel `{giveaway_id}` neu ausgelost (**{prize}**) — neue Gewinner: {winners}."
+    },
+    "errors": {
+      "invalid_duration_title": "Ungültige Dauer",
+      "invalid_duration_desc": "Gib eine gültige Dauer zwischen `10s` und `30d` an (z. B. `10m`, `2h`, `1d`).",
+      "send_failed_title": "Senden fehlgeschlagen",
+      "send_failed_desc": "Ich habe keine Berechtigung, Nachrichten in {channel} zu senden.",
+      "not_found_title": "Gewinnspiel nicht gefunden",
+      "not_found_desc": "Es wurde kein Gewinnspiel mit der ID `{giveaway_id}` gefunden.",
+      "already_ended_title": "Bereits beendet",
+      "already_ended_desc": "Dieses Gewinnspiel ist bereits beendet.",
+      "not_ended_title": "Noch aktiv",
+      "not_ended_desc": "Ein Gewinnspiel kann erst nach dem Ende neu ausgelost werden.",
+      "ineligible_title": "Teilnahme nicht möglich",
+      "missing_role_desc": "Du benötigst die Rolle {role}, um teilzunehmen.",
+      "min_level_desc": "Du benötigst mindestens Server-Level `{level}` (dein Level: `{current}`)."
+    }
   }
 }

@@ -2657,5 +2657,125 @@
       "toggled_on": "Enabled join auto-role.",
       "toggled_off": "Disabled join auto-role."
     }
+  },
+  "starboard": {
+    "card": {
+      "header": "{count} Stars | {channel}",
+      "author": "**{name}** ({author})",
+      "attachment_only": "*({count} attachment(s))*",
+      "empty_content": "*(No text content)*",
+      "image_link": "[View Attachment]({url})",
+      "jump_button": "Jump to Message"
+    },
+    "dashboard": {
+      "launcher_label": "Starboard",
+      "title": "Starboard Settings",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "not_set": "Not set",
+      "yes": "Yes",
+      "no": "No",
+      "none": "None",
+      "summary": "**Status:** {status}\n**Channel:** {channel}\n**Trigger Emoji:** `{emoji}`\n**Threshold:** `{threshold}`\n**Allow Self-Star:** `{self_star}`\n**Ignored Channels:** {ignored}",
+      "btn_enable": "Enable",
+      "btn_disable": "Disable",
+      "btn_toggle_self_star": "Toggle Self-Star",
+      "btn_edit_rules": "Edit Threshold & Emoji",
+      "btn_back": "Back",
+      "modal_title": "Edit Starboard Rules",
+      "modal_threshold_label": "Star Threshold (1-50)",
+      "modal_emoji_label": "Reaction Emoji"
+    },
+    "setup": {
+      "title": "Starboard Configured",
+      "desc": "Starboard is now **enabled** in {channel} with threshold `{threshold}` and trigger `{emoji}`."
+    },
+    "toggle": {
+      "title": "Starboard Updated",
+      "desc": "Starboard is now **{state}**."
+    },
+    "top": {
+      "title": "Top Starred Messages",
+      "empty": "No messages have reached the starboard yet.",
+      "row": "**#{rank}** — `{stars}` stars by {author} • [Jump]({url})"
+    },
+    "modlog": {
+      "setup": "{moderator} configured Starboard in {channel} (threshold: `{threshold}`).",
+      "toggled": "{moderator} set Starboard status to **{state}**.",
+      "config_updated": "{moderator} updated Starboard rules (threshold: `{threshold}`, emoji: `{emoji}`)."
+    },
+    "errors": {
+      "not_your_menu_title": "Menu Locked",
+      "not_your_menu_desc": "Only the user who opened this menu can interact with it.",
+      "no_permission_title": "Missing Permissions",
+      "no_permission_desc": "You need the **Manage Server** permission to configure Starboard.",
+      "invalid_threshold_title": "Invalid Threshold",
+      "invalid_threshold_desc": "Threshold must be a whole number between `1` and `50`."
+    }
+  },
+  "giveaways": {
+    "card": {
+      "active_title": "Giveaway: {prize}",
+      "ended_title": "Giveaway Ended: {prize}",
+      "active_body": "**Hosted by:** {host}\n**Winners:** `{winners}`\n**Ends:** {ends_at}\n**Entrants:** `{entrants}`\n**ID:** `{giveaway_id}`",
+      "ended_body": "**Hosted by:** {host}\n**Entrants:** `{entrants}`\n**Winners:** {winners}\n**ID:** `{giveaway_id}`",
+      "no_winners": "None (no valid entrants)",
+      "requirements": "**Requirements:** {reqs}",
+      "req_role": "Role {role}",
+      "req_level": "Level `{level}`+",
+      "btn_join": "Join / Leave ({count})",
+      "btn_ended": "Ended ({count})"
+    },
+    "announce": {
+      "winners_title": "Giveaway Winners!",
+      "winners_desc": "Congratulations {winners}! You won **{prize}** (`{giveaway_id}`).",
+      "no_entrants_title": "Giveaway Ended",
+      "no_entrants_desc": "The giveaway for **{prize}** (`{giveaway_id}`) ended with no entrants."
+    },
+    "entry": {
+      "joined_title": "Entered Giveaway",
+      "joined_desc": "You have entered the giveaway for **{prize}**!",
+      "left_title": "Left Giveaway",
+      "left_desc": "You have been removed from the giveaway for **{prize}**."
+    },
+    "create": {
+      "title": "Giveaway Started",
+      "desc": "Created giveaway `{giveaway_id}` for **{prize}** in {channel}."
+    },
+    "end": {
+      "title": "Giveaway Ended",
+      "desc": "Giveaway `{giveaway_id}` has been ended and winners have been drawn."
+    },
+    "reroll": {
+      "title": "Giveaway Rerolled",
+      "desc": "New winner(s) for **{prize}**: {winners}",
+      "empty_title": "Cannot Reroll",
+      "empty_desc": "There are no entrants available to reroll."
+    },
+    "list": {
+      "title": "Active Giveaways",
+      "empty": "There are currently no active giveaways in this server.",
+      "row": "`{giveaway_id}` — **{prize}** in {channel} • Ends {ends_at} • `{entrants}` entrants"
+    },
+    "modlog": {
+      "created": "{moderator} started giveaway `{giveaway_id}` for **{prize}** in {channel}.",
+      "ended": "{moderator} ended giveaway `{giveaway_id}` (**{prize}**, `{winner_count}` winner(s)).",
+      "rerolled": "{moderator} rerolled giveaway `{giveaway_id}` (**{prize}**) — new winners: {winners}."
+    },
+    "errors": {
+      "invalid_duration_title": "Invalid Duration",
+      "invalid_duration_desc": "Use a valid duration between `10s` and `30d` (e.g. `10m`, `2h`, `1d`).",
+      "send_failed_title": "Cannot Post Giveaway",
+      "send_failed_desc": "I do not have permission to send messages in {channel}.",
+      "not_found_title": "Giveaway Not Found",
+      "not_found_desc": "No giveaway with ID `{giveaway_id}` was found.",
+      "already_ended_title": "Giveaway Already Ended",
+      "already_ended_desc": "This giveaway has already ended.",
+      "not_ended_title": "Giveaway Still Active",
+      "not_ended_desc": "You can only reroll a giveaway after it has ended.",
+      "ineligible_title": "Cannot Enter Giveaway",
+      "missing_role_desc": "You need the {role} role to enter this giveaway.",
+      "min_level_desc": "You need at least server level `{level}` to enter (your level: `{current}`)."
+    }
   }
 }
