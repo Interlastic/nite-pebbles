@@ -394,7 +394,7 @@ def render_color_panel_html(panel_title: str, role_rows: List[Dict[str, str]]) -
   }}
   .swatch-board {{
     width: {board_width}px;
-    padding: 20px 22px 24px 22px;
+    padding: 22px 24px 26px 24px;
     background: transparent;
   }}
   .board-title {{
@@ -402,9 +402,11 @@ def render_color_panel_html(panel_title: str, role_rows: List[Dict[str, str]]) -
     font-weight: 700;
     letter-spacing: 0.09em;
     text-transform: uppercase;
-    color: rgba(242, 243, 245, 0.68);
+    color: rgba(242, 243, 245, 0.82);
     margin: 0 0 14px 2px;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.80),
+      0 0 8px rgba(0, 0, 0, 0.55);
   }}
   .swatch-grid {{
     display: grid;
@@ -442,7 +444,10 @@ def render_color_panel_html(panel_title: str, role_rows: List[Dict[str, str]]) -
     font-weight: 700;
     line-height: 1.2;
     color: #F2F3F5;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.85),
+      0 0 6px rgba(0, 0, 0, 0.72),
+      0 0 14px rgba(0, 0, 0, 0.50);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -450,8 +455,11 @@ def render_color_panel_html(panel_title: str, role_rows: List[Dict[str, str]]) -
   .role-desc {{
     font-size: 12px;
     line-height: 1.25;
-    color: rgba(181, 186, 193, 0.9);
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    color: rgba(230, 232, 238, 0.94);
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.80),
+      0 0 5px rgba(0, 0, 0, 0.65),
+      0 0 12px rgba(0, 0, 0, 0.42);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
