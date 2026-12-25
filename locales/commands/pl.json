@@ -1030,5 +1030,10 @@
     "name": "lista",
     "description": "Wyświetl aktywne konkursy na tym serwerze",
     "parameters": {}
+  },
+  "antiraid settings": {
+    "name": "ustawienia",
+    "description": "Otwórz interaktywny panel ustawień Anti-Raid",
+    "parameters": {}
   }
 }

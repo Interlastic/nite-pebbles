@@ -98,11 +98,26 @@ class TestPebblesIntegrations(unittest.TestCase):
         for key in expected_keys:
             self.assertIn(key, reg_section, f"antiraid.{key} missing from registration")
 
+        self.assertIn('name="settings"', src)
+        self.assertIn("template.populate_panel(", src)
+        self.assertIn("discord.ui.Section(", src)
+        self.assertIn("discord.ui.ChannelSelect(", src)
+        self.assertIn("discord.ui.RoleSelect(", src)
+        self.assertIn("discord.ui.Select(", src)
+
+        for lang in ("de", "pl"):
+            cmd_data = json.loads((ROOT / "locales" / "commands" / f"{lang}.json").read_text(encoding="utf-8"))
+            self.assertIn("antiraid settings", cmd_data, f"antiraid settings missing in commands/{lang}.json")
+
     def test_moderation_dashboard_settings_and_error_handling(self):
         src = (ROOT / "moderation.py").read_text(encoding="utf-8")
         self.assertIn("class ModerationDashboardView(ui.LayoutView):", src)
+        self.assertIn("ModerationSettingsView = ModerationDashboardView", src)
         self.assertIn("class ModerationDashButton(ui.Button):", src)
         self.assertIn("register_dashboard_button(ModerationDashButton)", src)
+        self.assertIn("template.populate_panel(", src)
+        self.assertIn("ui.Section(", src)
+        self.assertIn("LoggingConfigView", src)
         for key in (
             "moderation_dm_message",
             "ban_enabled",
