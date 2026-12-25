@@ -2673,7 +2673,8 @@
       "created": "Created role panel `{panel_id}` (**{title}**).",
       "role_added": "Added {role} to role panel `{panel_id}`.",
       "role_removed": "Removed {role} from role panel `{panel_id}`.",
-      "deleted": "Deleted role panel `{panel_id}`."
+      "deleted": "Deleted role panel `{panel_id}`.",
+      "edited": "Updated role panel `{panel_id}`."
     },
     "errors": {
       "title": "Role Panel Error",
@@ -2692,7 +2693,15 @@
       "not_yours_title": "Not Your Menu",
       "not_yours_desc": "Only the administrator who opened this menu can interact with it.",
       "missing_perms_title": "Missing Permissions",
-      "missing_perms_desc": "You need both **Manage Server** and **Manage Roles** permissions."
+      "missing_perms_desc": "You need both **Manage Server** and **Manage Roles** permissions.",
+      "required_role": "You need the {role} role to use this role panel.",
+      "blocked_role": "Members with the {role} role cannot use this role panel.",
+      "unique_locked": "This panel is in **unique** mode — you can switch to another role, but cannot unselect your current role.",
+      "invalid_color": "Accent color must be a valid 6-digit hex color like `#5865F2`."
+    },
+    "edit": {
+      "title": "Role Panel Updated",
+      "desc": "Role panel `{panel_id}` has been updated. Use `/rolepanel post` to refresh the posted message."
     }
   },
   "autorole": {
@@ -2712,12 +2721,31 @@
       "btn_enable": "Enable Auto-Role",
       "btn_disable": "Disable Auto-Role",
       "btn_toggle_bots": "Toggle Ignore Bots",
-      "btn_back": "Back"
+      "btn_back": "Back",
+      "tab_autorole": "Auto-Role",
+      "tab_dm_timing": "DM & Timing",
+      "tab_panels": "Panels",
+      "require_verified_line": "**Respect Verification:** `{value}`",
+      "summary_dm_timing": "**Grant Delay:** `{delay}s`\n**DM on Grant:** `{dm_on_grant}`\n**DM Message:** `{dm_message}`",
+      "default_dm": "Default",
+      "btn_toggle_verified": "Toggle Verification Check",
+      "btn_toggle_dm": "Toggle DM on Grant",
+      "btn_edit_dm_timing": "Edit Delay & DM",
+      "modal_title": "Edit Auto-Role Delay & DM",
+      "modal_delay_label": "Grant Delay in Seconds (0-3600)",
+      "modal_dm_label": "DM Message ({user}, {server}, {roles})"
     },
     "logs": {
       "roles_updated": "Updated join auto-roles: {roles}",
       "toggled_on": "Enabled join auto-role.",
       "toggled_off": "Disabled join auto-role."
+    },
+    "dm": {
+      "title": "Welcome to {server}",
+      "default_body": "You have been automatically granted the following role(s) in **{server}**: {roles}"
+    },
+    "errors": {
+      "invalid_delay": "Delay must be a whole number between `0` and `3600` seconds."
     }
   },
   "starboard": {
@@ -2727,7 +2755,8 @@
       "attachment_only": "*({count} attachment(s))*",
       "empty_content": "*(No text content)*",
       "image_link": "[View Attachment]({url})",
-      "jump_button": "Jump to Message"
+      "jump_button": "Jump to Message",
+      "header_no_channel": "{count} Stars"
     },
     "dashboard": {
       "launcher_label": "Starboard",
@@ -2746,7 +2775,29 @@
       "btn_back": "Back",
       "modal_title": "Edit Starboard Rules",
       "modal_threshold_label": "Star Threshold (1-50)",
-      "modal_emoji_label": "Reaction Emoji"
+      "modal_emoji_label": "Reaction Emoji",
+      "default_value": "Default",
+      "tab_general": "General",
+      "tab_filters": "Filters",
+      "tab_appearance": "Appearance",
+      "summary_general": "**Status:** {status}\n**Channel:** {channel}\n**Trigger Emoji:** `{emoji}`\n**Threshold:** `{threshold}`\n**Allow Self-Star:** `{self_star}`\n**Remove Below Threshold:** `{remove_below}`\n**Author Pebbles Reward:** `{pebbles_reward}`",
+      "summary_filters": "**Allow Bot Messages:** `{allow_bots}`\n**Allow NSFW Channels:** `{allow_nsfw}`\n**Allow Threads:** `{allow_threads}`\n**Min Account Age (Days):** `{min_age}`\n**Ignored Channels:** {ignored_channels}\n**Ignored Roles:** {ignored_roles}",
+      "summary_appearance": "**Card Accent Color:** `{accent_color}`\n**Show Author Avatar:** `{show_avatar}`\n**Show Channel Link:** `{show_channel}`\n**Jump Button Label:** `{jump_label}`\n**Custom Header Template:** `{header_template}`",
+      "btn_toggle_remove_below": "Remove Below Threshold",
+      "btn_toggle_bots": "Allow Bots",
+      "btn_toggle_nsfw": "Allow NSFW",
+      "btn_toggle_threads": "Allow Threads",
+      "btn_edit_min_age": "Edit Min Account Age",
+      "btn_toggle_avatar": "Show Avatar",
+      "btn_toggle_channel_link": "Show Channel Link",
+      "btn_edit_appearance": "Edit Appearance",
+      "modal_pebbles_label": "Author Pebbles Reward (0-10000)",
+      "modal_filters_title": "Edit Starboard Filters",
+      "modal_min_age_label": "Minimum Account Age in Days (0-3650)",
+      "modal_appearance_title": "Edit Starboard Appearance",
+      "modal_color_label": "Card Accent Color (#RRGGBB)",
+      "modal_header_label": "Header Template ({count}, {emoji}, {channel}, {author})",
+      "modal_jump_label": "Jump Button Label (blank for default)"
     },
     "setup": {
       "title": "Starboard Configured",
@@ -2772,7 +2823,13 @@
       "no_permission_title": "Missing Permissions",
       "no_permission_desc": "You need the **Manage Server** permission to configure Starboard.",
       "invalid_threshold_title": "Invalid Threshold",
-      "invalid_threshold_desc": "Threshold must be a whole number between `1` and `50`."
+      "invalid_threshold_desc": "Threshold must be a whole number between `1` and `50`.",
+      "invalid_pebbles_title": "Invalid Pebbles Reward",
+      "invalid_pebbles_desc": "Pebbles reward must be a whole number between `0` and `10000`.",
+      "invalid_min_age_title": "Invalid Account Age",
+      "invalid_min_age_desc": "Minimum account age must be a whole number between `0` and `3650` days.",
+      "invalid_color_title": "Invalid Accent Color",
+      "invalid_color_desc": "Accent color must be a valid 6-digit hex color like `#F1C40F`."
     }
   },
   "giveaways": {
@@ -2837,7 +2894,65 @@
       "not_ended_desc": "You can only reroll a giveaway after it has ended.",
       "ineligible_title": "Cannot Enter Giveaway",
       "missing_role_desc": "You need the {role} role to enter this giveaway.",
-      "min_level_desc": "You need at least server level `{level}` to enter (your level: `{current}`)."
+      "min_level_desc": "You need at least server level `{level}` to enter (your level: `{current}`).",
+      "not_your_menu_title": "Menu Locked",
+      "not_your_menu_desc": "Only the user who opened this menu can interact with it.",
+      "no_permission_title": "Missing Permissions",
+      "no_permission_desc": "You need the **Manage Server** permission to configure Giveaways.",
+      "disabled_title": "Giveaways Disabled",
+      "disabled_desc": "Giveaways are currently disabled on this server.",
+      "host_cannot_enter_desc": "The giveaway host is not allowed to enter this giveaway.",
+      "blocked_role_desc": "One of your roles is blocked from entering giveaways on this server.",
+      "account_age_desc": "Your Discord account must be at least `{days}` days old to enter.",
+      "invalid_winners_title": "Invalid Winner Count",
+      "invalid_winners_desc": "Default winners must be a whole number between `1` and `20`.",
+      "invalid_min_age_title": "Invalid Account Age",
+      "invalid_min_age_desc": "Minimum account age must be a whole number between `0` and `3650` days.",
+      "invalid_color_title": "Invalid Accent Color",
+      "invalid_color_desc": "Accent color must be a valid 6-digit hex color like `#5865F2`."
+    },
+    "dashboard": {
+      "launcher_label": "Giveaways",
+      "title": "Giveaways Settings",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "not_set": "Not set",
+      "yes": "Yes",
+      "no": "No",
+      "none": "None",
+      "default_value": "Default",
+      "tab_general": "General",
+      "tab_eligibility": "Eligibility & Bonus",
+      "tab_style": "Messages & Style",
+      "summary_general": "**Status:** {status}\n**Default Channel:** {channel}\n**Default Winners:** `{winners}`\n**Manager Roles:** {managers}\n**DM Winners:** `{dm_winners}`\n**DM Host on End:** `{dm_host}`\n**Ping Winners:** `{ping_winners}`",
+      "summary_eligibility": "**Allow Host Entry:** `{allow_host}`\n**Min Account Age (Days):** `{min_age}`\n**Blocked Roles:** {blocked_roles}\n**Bonus Role Entries:** {bonus_roles}",
+      "summary_style": "**Accent Color:** `{accent_color}`\n**Button Label:** `{button_label}`\n**Winner Template:** `{winner_tpl}`\n**No-Winner Template:** `{no_winner_tpl}`",
+      "btn_enable": "Enable",
+      "btn_disable": "Disable",
+      "btn_toggle_dm_winners": "Toggle DM Winners",
+      "btn_toggle_dm_host": "Toggle DM Host",
+      "btn_edit_general": "Edit Default Winners",
+      "btn_toggle_host_entry": "Toggle Host Entry",
+      "btn_edit_eligibility": "Edit Age & Bonus",
+      "btn_toggle_ping": "Toggle Ping Winners",
+      "btn_edit_style": "Edit Style & Templates",
+      "btn_back": "Back",
+      "modal_general_title": "Edit Giveaway Defaults",
+      "modal_default_winners_label": "Default Winners (1-20)",
+      "modal_eligibility_title": "Edit Eligibility & Bonus Entries",
+      "modal_min_age_label": "Min Account Age in Days (0-3650)",
+      "modal_bonus_label": "Bonus Entries (role_id:extra, comma-separated)",
+      "modal_style_title": "Edit Giveaway Style & Templates",
+      "modal_color_label": "Card Accent Color (#RRGGBB)",
+      "modal_button_label": "Custom Join Button Label (blank for default)",
+      "modal_winner_tpl_label": "Winner Message ({prize}, {winners}, {host})",
+      "modal_no_winner_tpl_label": "No-Winner Message ({prize}, {host})"
+    },
+    "dm": {
+      "winner_title": "You Won a Giveaway!",
+      "winner_desc": "Congratulations! You won **{prize}** in **{server}** (Giveaway `{giveaway_id}`).",
+      "host_title": "Giveaway Ended",
+      "host_desc": "Your giveaway for **{prize}** in **{server}** (`{giveaway_id}`) has ended.\n**Entrants:** `{entrants}`\n**Winners:** {winners}"
     }
   },
   "utilities": {

@@ -8,6 +8,8 @@ helper (`list_active_giveaways`), and optional moderation_logs emission.
 
 from __future__ import annotations
 
+import copy
+from datetime import datetime, timezone
 import json
 import random
 import re
@@ -21,6 +23,7 @@ from discord.ext import commands, tasks
 
 from core.db_manager import db
 from locales import get_string, resolve_locale
+from pebble_utils import register_dashboard_button, unregister_dashboard_button
 from ui_templates import template
 
 # Custom NiteBot emojis (no standard Unicode UI emojis)
@@ -35,6 +38,7 @@ MIN_DURATION_SECONDS = 10
 MAX_DURATION_SECONDS = 30 * 24 * 3600  # 30 days
 
 _DURATION_TOKEN_RE = re.compile(r"(\d+)\s*([smhdw])", re.IGNORECASE)
+HEX_COLOR_RE = re.compile(r"^#?([0-9a-fA-F]{6})$")
 _UNIT_SECONDS = {
     "s": 1,
     "m": 60,
@@ -43,10 +47,124 @@ _UNIT_SECONDS = {
     "w": 604800,
 }
 
+DEFAULT_GIVEAWAYS_CONFIG: Dict[str, Any] = {
+    "enabled": True,
+    "default_channel_id": None,
+    "default_winners": 1,
+    "manager_role_ids": [],
+    "button_label": "",
+    "accent_color": "#5865F2",
+    "dm_winners": True,
+    "dm_host_on_end": False,
+    "winner_message_template": "",
+    "no_winner_message_template": "",
+    "allow_host_entry": False,
+    "bonus_role_entries": {},
+    "blocked_role_ids": [],
+    "min_account_age_days": 0,
+    "ping_winners": True,
+}
+
 
 # ---------------------------------------------------------------------------
-# Pure Helpers (Duration, Eligibility, Winner Drawing)
+# Pure Helpers (Config, Duration, Eligibility, Winner Drawing)
 # ---------------------------------------------------------------------------
+
+def normalize_hex_color(raw: Optional[str], default: str = "#5865F2") -> str:
+    """Normalize a hex color string to '#RRGGBB', or return `default` if invalid."""
+    if not isinstance(raw, str):
+        return default
+    m = HEX_COLOR_RE.match(raw.strip())
+    if not m:
+        return default
+    return f"#{m.group(1).upper()}"
+
+
+def parse_hex_color(raw: Optional[str], default: str = "#5865F2") -> discord.Color:
+    """Convert a hex color string into a discord.Color."""
+    normalized = normalize_hex_color(raw, default=default)
+    return discord.Color(int(normalized[1:], 16))
+
+
+def _dedupe_int_list(raw_list: Any) -> List[int]:
+    result: List[int] = []
+    for item in raw_list or []:
+        if str(item).isdigit():
+            val = int(item)
+            if val not in result:
+                result.append(val)
+    return result
+
+
+def normalize_bonus_role_entries(raw: Any) -> Dict[str, int]:
+    """Normalize bonus_role_entries mapping {role_id_str: extra_entries_int (1..20)}."""
+    result: Dict[str, int] = {}
+    if not isinstance(raw, dict):
+        return result
+    for k, v in raw.items():
+        key = str(k).strip()
+        if key.startswith("<@&") and key.endswith(">"):
+            key = key[3:-1].strip()
+        if not key.isdigit():
+            continue
+        try:
+            bonus = max(1, min(20, int(v)))
+        except (TypeError, ValueError):
+            continue
+        result[key] = bonus
+    return result
+
+
+def normalize_giveaways_config(raw: Any) -> Dict[str, Any]:
+    """Merge a guild's raw giveaways config dict with safe defaults and clamping."""
+    cfg = copy.deepcopy(DEFAULT_GIVEAWAYS_CONFIG)
+    if not isinstance(raw, dict):
+        return cfg
+
+    cfg["enabled"] = bool(raw.get("enabled", cfg["enabled"]))
+
+    ch_id = raw.get("default_channel_id")
+    cfg["default_channel_id"] = int(ch_id) if ch_id is not None and str(ch_id).isdigit() else None
+
+    try:
+        cfg["default_winners"] = max(1, min(20, int(raw.get("default_winners", cfg["default_winners"]))))
+    except (TypeError, ValueError):
+        pass
+
+    cfg["manager_role_ids"] = _dedupe_int_list(raw.get("manager_role_ids"))
+
+    btn = raw.get("button_label")
+    if isinstance(btn, str):
+        cfg["button_label"] = btn.strip()[:80]
+
+    cfg["accent_color"] = normalize_hex_color(
+        raw.get("accent_color"), default=DEFAULT_GIVEAWAYS_CONFIG["accent_color"]
+    )
+    cfg["dm_winners"] = bool(raw.get("dm_winners", cfg["dm_winners"]))
+    cfg["dm_host_on_end"] = bool(raw.get("dm_host_on_end", cfg["dm_host_on_end"]))
+
+    win_tpl = raw.get("winner_message_template")
+    if isinstance(win_tpl, str):
+        cfg["winner_message_template"] = win_tpl.strip()[:500]
+
+    no_win_tpl = raw.get("no_winner_message_template")
+    if isinstance(no_win_tpl, str):
+        cfg["no_winner_message_template"] = no_win_tpl.strip()[:500]
+
+    cfg["allow_host_entry"] = bool(raw.get("allow_host_entry", cfg["allow_host_entry"]))
+    cfg["bonus_role_entries"] = normalize_bonus_role_entries(raw.get("bonus_role_entries"))
+    cfg["blocked_role_ids"] = _dedupe_int_list(raw.get("blocked_role_ids"))
+
+    try:
+        cfg["min_account_age_days"] = max(
+            0, min(3650, int(raw.get("min_account_age_days", cfg["min_account_age_days"])))
+        )
+    except (TypeError, ValueError):
+        pass
+
+    cfg["ping_winners"] = bool(raw.get("ping_winners", cfg["ping_winners"]))
+    return cfg
+
 
 def parse_duration(raw: str) -> Optional[int]:
     """Parse a human duration string like '10m', '2h30m', '1d' into seconds.
@@ -80,22 +198,97 @@ def parse_duration(raw: str) -> Optional[int]:
     return total
 
 
+def parse_giveaway_duration(
+    raw: str,
+    *,
+    lang: str = "en",
+    tz_offset_mins: int = 0,
+    now_ts: Optional[int] = None,
+) -> Optional[int]:
+    """Parse compact durations ('2d 4h') or natural language via cmds.FUNC_timeUtils.parse_time_consume."""
+    compact = parse_duration(raw)
+    if compact is not None:
+        return compact
+
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+
+    try:
+        from cmds.FUNC_timeUtils import parse_time_consume
+    except ImportError:
+        return None
+
+    try:
+        target_ts, _remaining = parse_time_consume(raw.strip(), lang=lang, tz_offset_mins=tz_offset_mins)
+    except Exception:
+        return None
+
+    if target_ts is None:
+        return None
+
+    base = int(now_ts if now_ts is not None else time.time())
+    delta = int(target_ts) - base
+    if delta < MIN_DURATION_SECONDS or delta > MAX_DURATION_SECONDS:
+        return None
+    return delta
+
+
 def check_entry_eligibility(
     member_role_ids: Set[int],
     user_level: int,
     required_role_id: Optional[int] = None,
     min_level: int = 0,
+    *,
+    user_id: Optional[int] = None,
+    host_id: Optional[int] = None,
+    allow_host_entry: bool = True,
+    blocked_role_ids: Optional[List[int]] = None,
+    min_account_age_days: int = 0,
+    account_age_days: Optional[float] = None,
 ) -> Tuple[bool, Optional[str]]:
-    """Check whether a member satisfies optional role and level requirements.
+    """Check whether a member satisfies giveaway eligibility rules.
 
     Returns `(eligible, failure_reason_key)` where `failure_reason_key` is
-    `None`, `"role"`, or `"level"`.
+    `None`, `"host"`, `"blocked_role"`, `"account_age"`, `"role"`, or `"level"`.
     """
-    if required_role_id is not None and int(required_role_id) not in {int(r) for r in member_role_ids}:
+    if not allow_host_entry and user_id is not None and host_id is not None:
+        if int(user_id) == int(host_id):
+            return False, "host"
+
+    roles_int = {int(r) for r in member_role_ids}
+    blocked_int = {int(r) for r in (blocked_role_ids or [])}
+    if blocked_int and (roles_int & blocked_int):
+        return False, "blocked_role"
+
+    if int(min_account_age_days or 0) > 0 and account_age_days is not None:
+        if float(account_age_days) < float(min_account_age_days):
+            return False, "account_age"
+
+    if required_role_id is not None and int(required_role_id) not in roles_int:
         return False, "role"
+
     if int(min_level or 0) > 0 and int(user_level) < int(min_level):
         return False, "level"
+
     return True, None
+
+
+def compute_entrant_weight(
+    member_role_ids: Set[int],
+    bonus_role_entries: Optional[Dict[str, int]] = None,
+) -> int:
+    """Compute total ticket weight for an entrant (base 1 + sum of matching role bonuses, max 50)."""
+    weight = 1
+    if not bonus_role_entries:
+        return weight
+    roles_str = {str(int(r)) for r in member_role_ids}
+    for role_id_str, extra in bonus_role_entries.items():
+        if str(role_id_str) in roles_str:
+            try:
+                weight += max(0, int(extra))
+            except (TypeError, ValueError):
+                continue
+    return min(50, weight)
 
 
 def draw_winners(
@@ -104,15 +297,48 @@ def draw_winners(
     *,
     exclude: Optional[Set[int]] = None,
     rng: Optional[random.Random] = None,
+    weights: Optional[Dict[int, int]] = None,
 ) -> List[int]:
-    """Randomly sample up to `winner_count` unique winners from `entrants`."""
+    """Randomly sample up to `winner_count` unique winners from `entrants` (optionally weighted)."""
     excluded = {int(uid) for uid in (exclude or set())}
     pool = list(dict.fromkeys(int(uid) for uid in entrants if int(uid) not in excluded))
     if not pool or winner_count <= 0:
         return []
     count = min(int(winner_count), len(pool))
     chooser = rng if rng is not None else random
-    return chooser.sample(pool, count)
+
+    if not weights:
+        return chooser.sample(pool, count)
+
+    # Weighted sampling without replacement
+    remaining = list(pool)
+    selected: List[int] = []
+    for _ in range(count):
+        w_list = [max(1, int(weights.get(uid, 1))) for uid in remaining]
+        chosen = chooser.choices(remaining, weights=w_list, k=1)[0]
+        selected.append(chosen)
+        remaining.remove(chosen)
+    return selected
+
+
+def render_giveaway_template(
+    custom_template: str,
+    *,
+    prize: str,
+    winners: str = "",
+    giveaway_id: str = "",
+    host: str = "",
+) -> str:
+    """Render a custom winner/no-winner announcement template safely."""
+    tpl = (custom_template or "").strip()
+    if not tpl:
+        return ""
+    return (
+        tpl.replace("{prize}", str(prize))
+        .replace("{winners}", str(winners))
+        .replace("{giveaway_id}", str(giveaway_id))
+        .replace("{host}", str(host))
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -440,14 +666,36 @@ async def _emit_modlog(
         return
 
 
+async def get_giveaways_config(server_settings, guild_id: int) -> Dict[str, Any]:
+    settings = await server_settings.get_settings(guild_id)
+    return normalize_giveaways_config(settings.get("giveaways") if isinstance(settings, dict) else None)
+
+
+async def save_giveaways_config(server_settings, guild_id: int, config: Dict[str, Any]) -> Dict[str, Any]:
+    settings = await server_settings.get_settings(guild_id)
+    if not isinstance(settings, dict):
+        settings = {}
+    normalized = normalize_giveaways_config(config)
+    settings["giveaways"] = normalized
+    await server_settings.update_settings(guild_id, settings)
+    return normalized
+
+
 # ---------------------------------------------------------------------------
-# Components V2 Giveaway Card & Announcement Views
+# Components V2 Giveaway Card & Dashboard Views
 # ---------------------------------------------------------------------------
 
 class GiveawayCardView(ui.LayoutView):
     """Components V2 giveaway card with persistent Join/Leave button."""
 
-    def __init__(self, giveaway: Dict[str, Any], lang: str = "en"):
+    def __init__(
+        self,
+        giveaway: Dict[str, Any],
+        lang: str = "en",
+        *,
+        accent_color: Optional[str] = None,
+        button_label: str = "",
+    ):
         super().__init__(timeout=None)
         gid = giveaway["id"]
         ended = bool(giveaway.get("ended", False))
@@ -498,7 +746,7 @@ class GiveawayCardView(ui.LayoutView):
                 entrants=entrants_count,
                 giveaway_id=gid,
             ) + req_line
-            accent = discord.Color.blurple()
+            accent = parse_hex_color(accent_color, default=DEFAULT_GIVEAWAYS_CONFIG["accent_color"])
 
         self.add_item(
             ui.Container(
@@ -509,17 +757,646 @@ class GiveawayCardView(ui.LayoutView):
             )
         )
 
+        if ended:
+            btn_text = get_string("giveaways.card.btn_ended", lang, count=entrants_count)
+        elif (button_label or "").strip():
+            btn_text = f"{button_label.strip()[:65]} ({entrants_count})"
+        else:
+            btn_text = get_string("giveaways.card.btn_join", lang, count=entrants_count)
+
         join_btn = ui.Button(
-            label=get_string(
-                "giveaways.card.btn_ended" if ended else "giveaways.card.btn_join",
-                lang,
-                count=entrants_count,
-            ),
+            label=btn_text[:80],
             style=discord.ButtonStyle.secondary if ended else discord.ButtonStyle.primary,
             custom_id=f"{JOIN_BUTTON_PREFIX}{gid}",
             disabled=ended,
         )
         self.add_item(ui.ActionRow(join_btn))
+
+
+class GiveawaysGeneralModal(ui.Modal):
+    """Modal for editing default winners count."""
+
+    def __init__(self, dashboard_view: "GiveawaysDashboardView", cfg: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("giveaways.dashboard.modal_general_title", lang))
+        self.dashboard_view = dashboard_view
+        self.lang = lang
+
+        self.winners_input = ui.TextInput(
+            label=get_string("giveaways.dashboard.modal_default_winners_label", lang),
+            default=str(cfg["default_winners"]),
+            max_length=2,
+            required=True,
+        )
+        self.add_item(self.winners_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        raw = self.winners_input.value.strip()
+        if not raw.isdigit() or not (1 <= int(raw) <= 20):
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("giveaways.errors.invalid_winners_title", self.lang),
+                    get_string("giveaways.errors.invalid_winners_desc", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cfg = await get_giveaways_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id)
+        cfg["default_winners"] = int(raw)
+        await save_giveaways_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id, cfg)
+        await self.dashboard_view.build()
+        await interaction.response.edit_message(view=self.dashboard_view)
+
+
+class GiveawaysEligibilityModal(ui.Modal):
+    """Modal for editing min account age and bonus role entries."""
+
+    def __init__(self, dashboard_view: "GiveawaysDashboardView", cfg: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("giveaways.dashboard.modal_eligibility_title", lang))
+        self.dashboard_view = dashboard_view
+        self.lang = lang
+
+        self.min_age_input = ui.TextInput(
+            label=get_string("giveaways.dashboard.modal_min_age_label", lang),
+            default=str(cfg["min_account_age_days"]),
+            max_length=4,
+            required=True,
+        )
+        bonus_str = ", ".join(f"{k}:{v}" for k, v in (cfg.get("bonus_role_entries") or {}).items())
+        self.bonus_input = ui.TextInput(
+            label=get_string("giveaways.dashboard.modal_bonus_label", lang),
+            default=bonus_str,
+            placeholder="role_id:2, role_id:3",
+            max_length=400,
+            required=False,
+        )
+        self.add_item(self.min_age_input)
+        self.add_item(self.bonus_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        raw_age = self.min_age_input.value.strip()
+        if not raw_age.isdigit() or not (0 <= int(raw_age) <= 3650):
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("giveaways.errors.invalid_min_age_title", self.lang),
+                    get_string("giveaways.errors.invalid_min_age_desc", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        parsed_bonus: Dict[str, int] = {}
+        raw_bonus = (self.bonus_input.value or "").strip()
+        if raw_bonus:
+            for pair in raw_bonus.split(","):
+                if ":" in pair:
+                    rk, rv = pair.split(":", 1)
+                    rk = rk.strip()
+                    rv = rv.strip()
+                    if rk.isdigit() and rv.isdigit():
+                        parsed_bonus[rk] = max(1, min(20, int(rv)))
+
+        cfg = await get_giveaways_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id)
+        cfg["min_account_age_days"] = int(raw_age)
+        cfg["bonus_role_entries"] = parsed_bonus
+        await save_giveaways_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id, cfg)
+        await self.dashboard_view.build()
+        await interaction.response.edit_message(view=self.dashboard_view)
+
+
+class GiveawaysStyleModal(ui.Modal):
+    """Modal for editing accent color, button label, and winner/no-winner templates."""
+
+    def __init__(self, dashboard_view: "GiveawaysDashboardView", cfg: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("giveaways.dashboard.modal_style_title", lang))
+        self.dashboard_view = dashboard_view
+        self.lang = lang
+
+        self.color_input = ui.TextInput(
+            label=get_string("giveaways.dashboard.modal_color_label", lang),
+            default=str(cfg["accent_color"]),
+            placeholder="#5865F2",
+            max_length=7,
+            required=True,
+        )
+        self.btn_label_input = ui.TextInput(
+            label=get_string("giveaways.dashboard.modal_button_label", lang),
+            default=str(cfg["button_label"]),
+            max_length=80,
+            required=False,
+        )
+        self.win_tpl_input = ui.TextInput(
+            label=get_string("giveaways.dashboard.modal_winner_tpl_label", lang),
+            default=str(cfg["winner_message_template"]),
+            placeholder="Congrats {winners}! You won **{prize}**!",
+            style=discord.TextStyle.paragraph,
+            max_length=500,
+            required=False,
+        )
+        self.no_win_tpl_input = ui.TextInput(
+            label=get_string("giveaways.dashboard.modal_no_winner_tpl_label", lang),
+            default=str(cfg["no_winner_message_template"]),
+            max_length=500,
+            required=False,
+        )
+        self.add_item(self.color_input)
+        self.add_item(self.btn_label_input)
+        self.add_item(self.win_tpl_input)
+        self.add_item(self.no_win_tpl_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        raw_color = self.color_input.value.strip()
+        if not HEX_COLOR_RE.match(raw_color):
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("giveaways.errors.invalid_color_title", self.lang),
+                    get_string("giveaways.errors.invalid_color_desc", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cfg = await get_giveaways_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id)
+        cfg["accent_color"] = normalize_hex_color(raw_color)
+        cfg["button_label"] = (self.btn_label_input.value or "").strip()[:80]
+        cfg["winner_message_template"] = (self.win_tpl_input.value or "").strip()[:500]
+        cfg["no_winner_message_template"] = (self.no_win_tpl_input.value or "").strip()[:500]
+        await save_giveaways_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id, cfg)
+        await self.dashboard_view.build()
+        await interaction.response.edit_message(view=self.dashboard_view)
+
+
+class GiveawaysDashboardView(ui.LayoutView):
+    """Tabbed Components V2 configuration dashboard for Giveaways."""
+
+    def __init__(self, bot, server_settings, guild: discord.Guild, user: discord.abc.User, tab: str = "general"):
+        super().__init__(timeout=None)
+        self.bot = bot
+        self.server_settings = server_settings
+        self.guild = guild
+        self.user = user
+        self.active_tab = tab if tab in ("general", "eligibility", "style") else "general"
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        lang = await resolve_locale(interaction)
+        if interaction.user.id != self.user.id:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("giveaways.errors.not_your_menu_title", lang),
+                    get_string("giveaways.errors.not_your_menu_desc", lang),
+                ),
+                ephemeral=True,
+            )
+            return False
+        if not interaction.user.guild_permissions.manage_guild:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("giveaways.errors.no_permission_title", lang),
+                    get_string("giveaways.errors.no_permission_desc", lang),
+                ),
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    def _yn(self, val: bool, lang: str) -> str:
+        return get_string("giveaways.dashboard.yes" if val else "giveaways.dashboard.no", lang)
+
+    async def build(self) -> None:
+        self.clear_items()
+        settings = await self.server_settings.get_settings(self.guild.id)
+        lang = settings.get("language", "en") if isinstance(settings, dict) else "en"
+        cfg = normalize_giveaways_config(settings.get("giveaways") if isinstance(settings, dict) else None)
+        enabled = cfg["enabled"]
+
+        status_text = (
+            f"{EMOJI_SUCCESS} {get_string('giveaways.dashboard.enabled', lang)}"
+            if enabled
+            else f"{EMOJI_ERROR} {get_string('giveaways.dashboard.disabled', lang)}"
+        )
+        ch_text = (
+            f"<#{cfg['default_channel_id']}>"
+            if cfg["default_channel_id"]
+            else get_string("giveaways.dashboard.not_set", lang)
+        )
+        mgr_text = (
+            ", ".join(f"<@&{rid}>" for rid in cfg["manager_role_ids"])
+            if cfg["manager_role_ids"]
+            else get_string("giveaways.dashboard.none", lang)
+        )
+        blocked_text = (
+            ", ".join(f"<@&{rid}>" for rid in cfg["blocked_role_ids"])
+            if cfg["blocked_role_ids"]
+            else get_string("giveaways.dashboard.none", lang)
+        )
+        bonus_text = (
+            ", ".join(f"<@&{rid}> (+{cnt})" for rid, cnt in cfg["bonus_role_entries"].items())
+            if cfg["bonus_role_entries"]
+            else get_string("giveaways.dashboard.none", lang)
+        )
+
+        if self.active_tab == "general":
+            body_text = get_string(
+                "giveaways.dashboard.summary_general",
+                lang,
+                status=status_text,
+                channel=ch_text,
+                winners=cfg["default_winners"],
+                managers=mgr_text,
+                dm_winners=self._yn(cfg["dm_winners"], lang),
+                dm_host=self._yn(cfg["dm_host_on_end"], lang),
+                ping_winners=self._yn(cfg["ping_winners"], lang),
+            )
+        elif self.active_tab == "eligibility":
+            body_text = get_string(
+                "giveaways.dashboard.summary_eligibility",
+                lang,
+                allow_host=self._yn(cfg["allow_host_entry"], lang),
+                min_age=cfg["min_account_age_days"],
+                blocked_roles=blocked_text,
+                bonus_roles=bonus_text,
+            )
+        else:
+            default_val = get_string("giveaways.dashboard.default_value", lang)
+            body_text = get_string(
+                "giveaways.dashboard.summary_style",
+                lang,
+                accent_color=cfg["accent_color"],
+                button_label=cfg["button_label"] or default_val,
+                winner_tpl=cfg["winner_message_template"] or default_val,
+                no_winner_tpl=cfg["no_winner_message_template"] or default_val,
+            )
+
+        self.add_item(
+            ui.Container(
+                ui.TextDisplay(content=f"# {EMOJI_CONFIG} {get_string('giveaways.dashboard.title', lang)}"),
+                ui.Separator(visible=True),
+                ui.TextDisplay(content=body_text),
+                accent_colour=discord.Color.green() if enabled else discord.Color.red(),
+            )
+        )
+
+        # Tab row
+        tab_buttons = []
+        for tab_key, label_key in (
+            ("general", "giveaways.dashboard.tab_general"),
+            ("eligibility", "giveaways.dashboard.tab_eligibility"),
+            ("style", "giveaways.dashboard.tab_style"),
+        ):
+            btn = ui.Button(
+                label=get_string(label_key, lang),
+                style=discord.ButtonStyle.primary if self.active_tab == tab_key else discord.ButtonStyle.secondary,
+            )
+
+            def _make_tab_cb(target: str):
+                async def _cb(interaction: discord.Interaction):
+                    self.active_tab = target
+                    await self.build()
+                    await interaction.response.edit_message(view=self)
+                return _cb
+
+            btn.callback = _make_tab_cb(tab_key)
+            tab_buttons.append(btn)
+
+        back_btn = ui.Button(
+            label=get_string("giveaways.dashboard.btn_back", lang),
+            style=discord.ButtonStyle.secondary,
+        )
+
+        async def back_cb(interaction: discord.Interaction):
+            from dashboard import updateDashboard
+
+            await interaction.response.defer()
+            await updateDashboard(interaction.message, self.server_settings, self.bot)
+
+        back_btn.callback = back_cb
+        self.add_item(ui.ActionRow(*tab_buttons, back_btn))
+
+        if self.active_tab == "general":
+            toggle_btn = ui.Button(
+                label=get_string("giveaways.dashboard.btn_disable" if enabled else "giveaways.dashboard.btn_enable", lang),
+                style=discord.ButtonStyle.danger if enabled else discord.ButtonStyle.success,
+            )
+
+            async def toggle_cb(interaction: discord.Interaction):
+                cur = await get_giveaways_config(self.server_settings, self.guild.id)
+                cur["enabled"] = not cur["enabled"]
+                await save_giveaways_config(self.server_settings, self.guild.id, cur)
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            toggle_btn.callback = toggle_cb
+
+            dm_win_btn = ui.Button(
+                label=get_string("giveaways.dashboard.btn_toggle_dm_winners", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def dm_win_cb(interaction: discord.Interaction):
+                cur = await get_giveaways_config(self.server_settings, self.guild.id)
+                cur["dm_winners"] = not cur["dm_winners"]
+                await save_giveaways_config(self.server_settings, self.guild.id, cur)
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            dm_win_btn.callback = dm_win_cb
+
+            dm_host_btn = ui.Button(
+                label=get_string("giveaways.dashboard.btn_toggle_dm_host", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def dm_host_cb(interaction: discord.Interaction):
+                cur = await get_giveaways_config(self.server_settings, self.guild.id)
+                cur["dm_host_on_end"] = not cur["dm_host_on_end"]
+                await save_giveaways_config(self.server_settings, self.guild.id, cur)
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            dm_host_btn.callback = dm_host_cb
+
+            edit_btn = ui.Button(
+                label=get_string("giveaways.dashboard.btn_edit_general", lang),
+                style=discord.ButtonStyle.primary,
+            )
+
+            async def edit_cb(interaction: discord.Interaction):
+                cur = await get_giveaways_config(self.server_settings, self.guild.id)
+                await interaction.response.send_modal(GiveawaysGeneralModal(self, cur, lang))
+
+            edit_btn.callback = edit_cb
+            self.add_item(ui.ActionRow(toggle_btn, dm_win_btn, dm_host_btn, edit_btn))
+
+        elif self.active_tab == "eligibility":
+            host_btn = ui.Button(
+                label=get_string("giveaways.dashboard.btn_toggle_host_entry", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def host_cb(interaction: discord.Interaction):
+                cur = await get_giveaways_config(self.server_settings, self.guild.id)
+                cur["allow_host_entry"] = not cur["allow_host_entry"]
+                await save_giveaways_config(self.server_settings, self.guild.id, cur)
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            host_btn.callback = host_cb
+
+            edit_elig_btn = ui.Button(
+                label=get_string("giveaways.dashboard.btn_edit_eligibility", lang),
+                style=discord.ButtonStyle.primary,
+            )
+
+            async def edit_elig_cb(interaction: discord.Interaction):
+                cur = await get_giveaways_config(self.server_settings, self.guild.id)
+                await interaction.response.send_modal(GiveawaysEligibilityModal(self, cur, lang))
+
+            edit_elig_btn.callback = edit_elig_cb
+            self.add_item(ui.ActionRow(host_btn, edit_elig_btn))
+
+        else:
+            ping_btn = ui.Button(
+                label=get_string("giveaways.dashboard.btn_toggle_ping", lang),
+                style=discord.ButtonStyle.secondary,
+            )
+
+            async def ping_cb(interaction: discord.Interaction):
+                cur = await get_giveaways_config(self.server_settings, self.guild.id)
+                cur["ping_winners"] = not cur["ping_winners"]
+                await save_giveaways_config(self.server_settings, self.guild.id, cur)
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            ping_btn.callback = ping_cb
+
+            style_btn = ui.Button(
+                label=get_string("giveaways.dashboard.btn_edit_style", lang),
+                style=discord.ButtonStyle.primary,
+            )
+
+            async def style_cb(interaction: discord.Interaction):
+                cur = await get_giveaways_config(self.server_settings, self.guild.id)
+                await interaction.response.send_modal(GiveawaysStyleModal(self, cur, lang))
+
+            style_btn.callback = style_cb
+            self.add_item(ui.ActionRow(ping_btn, style_btn))
+
+
+class GiveawaysDashButton(ui.Button):
+    """Launcher button injected into NiteBot's main /dashboard."""
+
+    def __init__(self, bot_instance, server_settings, lang: str = "en"):
+        super().__init__(
+            label=get_string("giveaways.dashboard.launcher_label", lang),
+            style=discord.ButtonStyle.secondary,
+            custom_id="giveaways_dash_btn",
+        )
+        self.bot = bot_instance
+        self.server_settings = server_settings
+        self.lang = lang
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        lang = await resolve_locale(interaction)
+        if not interaction.user.guild_permissions.manage_guild:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("giveaways.errors.no_permission_title", lang),
+                    get_string("giveaways.errors.no_permission_desc", lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        await interaction.response.defer(ephemeral=True)
+        view = GiveawaysDashboardView(self.bot, self.server_settings, interaction.guild, interaction.user)
+        await view.build()
+        await interaction.followup.send(view=view, ephemeral=True)
+
+
+# ---------------------------------------------------------------------------
+# /ask Settings Registry Integration
+# ---------------------------------------------------------------------------
+
+def register_giveaways_settings() -> None:
+    """Register all 15 giveaways.* settings into core.settings_registry."""
+    try:
+        from core.settings_registry import register_setting
+    except ImportError:
+        return
+
+    def _make_getter(field: str):
+        def _getter(settings_dict: dict, ctx: dict):
+            raw = settings_dict.get("giveaways")
+            cfg = normalize_giveaways_config(raw)
+            is_set = isinstance(raw, dict) and field in raw and raw[field] is not None
+            return cfg[field], is_set
+
+        return _getter
+
+    def _make_setter(field: str):
+        def _setter(settings_dict: dict, new_val: Any, ctx: dict):
+            cfg = normalize_giveaways_config(settings_dict.get("giveaways"))
+            cfg[field] = new_val
+            settings_dict["giveaways"] = normalize_giveaways_config(cfg)
+
+        return _setter
+
+    register_setting(
+        key="giveaways.enabled",
+        description="Enable or disable server giveaways.",
+        value_type="bool",
+        default=True,
+        getter=_make_getter("enabled"),
+        setter=_make_setter("enabled"),
+        category="giveaways",
+        source="giveaways",
+    )
+    register_setting(
+        key="giveaways.default_channel_id",
+        description="Default text channel ID for new giveaways.",
+        value_type="channel_id",
+        channel_types=("text",),
+        default=None,
+        nullable=True,
+        getter=_make_getter("default_channel_id"),
+        setter=_make_setter("default_channel_id"),
+        category="giveaways",
+        source="giveaways",
+    )
+    register_setting(
+        key="giveaways.default_winners",
+        description="Default number of winners for new giveaways (1-20).",
+        value_type="int",
+        default=1,
+        min_value=1,
+        max_value=20,
+        getter=_make_getter("default_winners"),
+        setter=_make_setter("default_winners"),
+        category="giveaways",
+        source="giveaways",
+    )
+    register_setting(
+        key="giveaways.manager_role_ids",
+        description="List of role IDs permitted to manage giveaways.",
+        value_type="role_id_list",
+        default=[],
+        getter=_make_getter("manager_role_ids"),
+        setter=_make_setter("manager_role_ids"),
+        category="giveaways",
+        source="giveaways",
+    )
+    register_setting(
+        key="giveaways.button_label",
+        description="Custom label for the giveaway Join/Leave button.",
+        value_type="str",
+        default="",
+        getter=_make_getter("button_label"),
+        setter=_make_setter("button_label"),
+        category="giveaways",
+        source="giveaways",
+    )
+    register_setting(
+        key="giveaways.accent_color",
+        description="Hex accent color (#RRGGBB) for active giveaway V2 cards.",
+        value_type="str",
+        default="#5865F2",
+        getter=_make_getter("accent_color"),
+        setter=_make_setter("accent_color"),
+        category="giveaways",
+        source="giveaways",
+    )
+    register_setting(
+        key="giveaways.dm_winners",
+        description="Send a DM to winners when a giveaway ends.",
+        value_type="bool",
+        default=True,
+        getter=_make_getter("dm_winners"),
+        setter=_make_setter("dm_winners"),
+        category="giveaways",
+        source="giveaways",
+    )
+    register_setting(
+        key="giveaways.dm_host_on_end",
+        description="Send a summary DM to the giveaway host when it ends.",
+        value_type="bool",
+        default=False,
+        getter=_make_getter("dm_host_on_end"),
+        setter=_make_setter("dm_host_on_end"),
+        category="giveaways",
+        source="giveaways",
+    )
+    register_setting(
+        key="giveaways.winner_message_template",
+        description="Custom winner announcement template ({prize}, {winners}, {giveaway_id}, {host}).",
+        value_type="str",
+        default="",
+        getter=_make_getter("winner_message_template"),
+        setter=_make_setter("winner_message_template"),
+        category="giveaways",
+        source="giveaways",
+    )
+    register_setting(
+        key="giveaways.no_winner_message_template",
+        description="Custom no-winner announcement template ({prize}, {giveaway_id}, {host}).",
+        value_type="str",
+        default="",
+        getter=_make_getter("no_winner_message_template"),
+        setter=_make_setter("no_winner_message_template"),
+        category="giveaways",
+        source="giveaways",
+    )
+    register_setting(
+        key="giveaways.allow_host_entry",
+        description="Allow the giveaway host to enter their own giveaway.",
+        value_type="bool",
+        default=False,
+        getter=_make_getter("allow_host_entry"),
+        setter=_make_setter("allow_host_entry"),
+        category="giveaways",
+        source="giveaways",
+    )
+    register_setting(
+        key="giveaways.bonus_role_entries",
+        description="Mapping of role ID strings to extra giveaway entry weights (1-20).",
+        value_type="dict",
+        default=dict,
+        getter=_make_getter("bonus_role_entries"),
+        setter=_make_setter("bonus_role_entries"),
+        category="giveaways",
+        source="giveaways",
+    )
+    register_setting(
+        key="giveaways.blocked_role_ids",
+        description="List of role IDs blocked from entering giveaways.",
+        value_type="role_id_list",
+        default=[],
+        getter=_make_getter("blocked_role_ids"),
+        setter=_make_setter("blocked_role_ids"),
+        category="giveaways",
+        source="giveaways",
+    )
+    register_setting(
+        key="giveaways.min_account_age_days",
+        description="Minimum Discord account age in days required to enter giveaways (0-3650).",
+        value_type="int",
+        default=0,
+        min_value=0,
+        max_value=3650,
+        getter=_make_getter("min_account_age_days"),
+        setter=_make_setter("min_account_age_days"),
+        category="giveaways",
+        source="giveaways",
+    )
+    register_setting(
+        key="giveaways.ping_winners",
+        description="Mention winners in the winner announcement message.",
+        value_type="bool",
+        default=True,
+        getter=_make_getter("ping_winners"),
+        setter=_make_setter("ping_winners"),
+        category="giveaways",
+        source="giveaways",
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -545,12 +1422,13 @@ class GiveawaysCog(commands.Cog):
             self.auto_draw_loop.start()
 
     async def cog_unload(self) -> None:
+        unregister_dashboard_button(GiveawaysDashButton)
         if self.auto_draw_loop.is_running():
             self.auto_draw_loop.cancel()
 
     async def _guild_lang(self, guild_id: int) -> str:
         settings = await self.bot.server_settings.get_settings(guild_id)
-        return settings.get("language", "en")
+        return settings.get("language", "en") if isinstance(settings, dict) else "en"
 
     async def finalize_giveaway(
         self,
@@ -558,57 +1436,143 @@ class GiveawaysCog(commands.Cog):
         *,
         ended_by: Optional[discord.abc.User] = None,
     ) -> Optional[Dict[str, Any]]:
-        """Draw winners, mark giveaway ended in SQL, update card, and announce winners."""
+        """Draw winners (with optional role bonus weights), mark ended in SQL, update card, announce, and DM."""
         rec = await self.store.get_giveaway(giveaway_id)
         if not rec or rec["ended"]:
             return rec
 
-        winners = draw_winners(rec["entrants"], rec["winner_count"])
+        guild = self.bot.get_guild(rec["guild_id"])
+        cfg = (
+            await get_giveaways_config(self.bot.server_settings, rec["guild_id"])
+            if hasattr(self.bot, "server_settings")
+            else normalize_giveaways_config(None)
+        )
+
+        weights: Optional[Dict[int, int]] = None
+        if guild is not None and cfg["bonus_role_entries"]:
+            weights = {}
+            for uid in rec["entrants"]:
+                member = guild.get_member(int(uid))
+                role_ids = {int(r.id) for r in getattr(member, "roles", [])} if member else set()
+                weights[int(uid)] = compute_entrant_weight(role_ids, cfg["bonus_role_entries"])
+
+        winners = draw_winners(rec["entrants"], rec["winner_count"], weights=weights)
         updated = await self.store.mark_ended(giveaway_id, winners)
         if not updated:
             return None
 
-        guild = self.bot.get_guild(updated["guild_id"])
         if not guild:
             return updated
 
         lang = await self._guild_lang(guild.id)
         channel = guild.get_channel(updated["channel_id"])
+        host_mention = f"<@{updated['host_id']}>"
+
         if channel is not None:
             if updated.get("message_id"):
                 try:
                     msg = await channel.fetch_message(updated["message_id"])
-                    await msg.edit(view=GiveawayCardView(updated, lang=lang))
+                    await msg.edit(
+                        view=GiveawayCardView(
+                            updated,
+                            lang=lang,
+                            accent_color=cfg["accent_color"],
+                            button_label=cfg["button_label"],
+                        )
+                    )
                 except (discord.NotFound, discord.Forbidden, discord.HTTPException):
                     pass
 
             if winners:
                 winners_mentions = ", ".join(f"<@{uid}>" for uid in winners)
+                custom_win = render_giveaway_template(
+                    cfg["winner_message_template"],
+                    prize=updated["prize"],
+                    winners=winners_mentions,
+                    giveaway_id=updated["id"],
+                    host=host_mention,
+                )
+                desc = custom_win or get_string(
+                    "giveaways.announce.winners_desc",
+                    lang,
+                    prize=updated["prize"],
+                    winners=winners_mentions,
+                    giveaway_id=updated["id"],
+                )
                 announce_view = template.success(
                     get_string("giveaways.announce.winners_title", lang),
-                    get_string(
-                        "giveaways.announce.winners_desc",
-                        lang,
-                        prize=updated["prize"],
-                        winners=winners_mentions,
-                        giveaway_id=updated["id"],
-                    ),
+                    desc,
                 )
             else:
+                custom_no_win = render_giveaway_template(
+                    cfg["no_winner_message_template"],
+                    prize=updated["prize"],
+                    giveaway_id=updated["id"],
+                    host=host_mention,
+                )
+                desc = custom_no_win or get_string(
+                    "giveaways.announce.no_entrants_desc",
+                    lang,
+                    prize=updated["prize"],
+                    giveaway_id=updated["id"],
+                )
                 announce_view = template.warning(
                     get_string("giveaways.announce.no_entrants_title", lang),
-                    get_string(
-                        "giveaways.announce.no_entrants_desc",
-                        lang,
-                        prize=updated["prize"],
-                        giveaway_id=updated["id"],
-                    ),
+                    desc,
                 )
 
             try:
                 await channel.send(view=announce_view)
             except (discord.Forbidden, discord.HTTPException):
                 pass
+
+        # Optional DMs to winners
+        if winners and cfg["dm_winners"]:
+            for uid in winners:
+                member = guild.get_member(int(uid))
+                if member is not None:
+                    try:
+                        await member.send(
+                            view=template.success(
+                                get_string("giveaways.dm.winner_title", lang),
+                                get_string(
+                                    "giveaways.dm.winner_desc",
+                                    lang,
+                                    prize=updated["prize"],
+                                    server=guild.name,
+                                    giveaway_id=updated["id"],
+                                ),
+                            )
+                        )
+                    except (discord.Forbidden, discord.HTTPException):
+                        pass
+
+        # Optional DM to host
+        if cfg["dm_host_on_end"]:
+            host_member = guild.get_member(int(updated["host_id"]))
+            if host_member is not None:
+                winners_str = (
+                    ", ".join(f"<@{uid}>" for uid in winners)
+                    if winners
+                    else get_string("giveaways.card.no_winners", lang)
+                )
+                try:
+                    await host_member.send(
+                        view=template.message(
+                            title=get_string("giveaways.dm.host_title", lang),
+                            message=get_string(
+                                "giveaways.dm.host_desc",
+                                lang,
+                                prize=updated["prize"],
+                                server=guild.name,
+                                winners=winners_str,
+                                entrants=len(updated.get("entrants") or []),
+                                giveaway_id=updated["id"],
+                            ),
+                        )
+                    )
+                except (discord.Forbidden, discord.HTTPException):
+                    pass
 
         if ended_by is not None:
             await _emit_modlog(
@@ -670,6 +1634,12 @@ class GiveawaysCog(commands.Cog):
             )
             return
 
+        cfg = (
+            await get_giveaways_config(self.bot.server_settings, rec["guild_id"])
+            if hasattr(self.bot, "server_settings")
+            else normalize_giveaways_config(None)
+        )
+
         already_in = interaction.user.id in rec["entrants"]
         if not already_in:
             member_roles = {r.id for r in getattr(interaction.user, "roles", [])}
@@ -677,14 +1647,37 @@ class GiveawaysCog(commands.Cog):
             if rec.get("min_level", 0) > 0 and interaction.guild:
                 user_level = await _get_user_level(interaction.guild.id, interaction.user.id)
 
+            account_age_days: Optional[float] = None
+            created_at = getattr(interaction.user, "created_at", None)
+            if created_at is not None:
+                if created_at.tzinfo is None:
+                    created_at = created_at.replace(tzinfo=timezone.utc)
+                account_age_days = max(0.0, (datetime.now(timezone.utc) - created_at).total_seconds() / 86400.0)
+
             eligible, reason = check_entry_eligibility(
                 member_roles,
                 user_level,
                 required_role_id=rec.get("required_role_id"),
                 min_level=rec.get("min_level", 0),
+                user_id=interaction.user.id,
+                host_id=rec.get("host_id"),
+                allow_host_entry=cfg["allow_host_entry"],
+                blocked_role_ids=cfg["blocked_role_ids"],
+                min_account_age_days=cfg["min_account_age_days"],
+                account_age_days=account_age_days,
             )
             if not eligible:
-                if reason == "role":
+                if reason == "host":
+                    msg = get_string("giveaways.errors.host_cannot_enter_desc", lang)
+                elif reason == "blocked_role":
+                    msg = get_string("giveaways.errors.blocked_role_desc", lang)
+                elif reason == "account_age":
+                    msg = get_string(
+                        "giveaways.errors.account_age_desc",
+                        lang,
+                        days=cfg["min_account_age_days"],
+                    )
+                elif reason == "role":
                     msg = get_string(
                         "giveaways.errors.missing_role_desc",
                         lang,
@@ -713,7 +1706,14 @@ class GiveawaysCog(commands.Cog):
         guild_lang = await self._guild_lang(updated["guild_id"])
         if interaction.message is not None:
             try:
-                await interaction.message.edit(view=GiveawayCardView(updated, lang=guild_lang))
+                await interaction.message.edit(
+                    view=GiveawayCardView(
+                        updated,
+                        lang=guild_lang,
+                        accent_color=cfg["accent_color"],
+                        button_label=cfg["button_label"],
+                    )
+                )
             except (discord.NotFound, discord.Forbidden, discord.HTTPException):
                 pass
 
@@ -736,10 +1736,10 @@ class GiveawaysCog(commands.Cog):
 
     @giveaway_group.command(name="create", description="Start a new persistent giveaway")
     @app_commands.describe(
-        duration="Duration (e.g. 10m, 2h, 1d)",
-        winners="Number of winners (1-20)",
+        duration="Duration or end time (e.g. 10m, 2d 4h, tomorrow 6pm, in 2 hours)",
         prize="Prize description",
-        channel="Target channel (defaults to current channel)",
+        winners="Number of winners (1-20, defaults to server setting)",
+        channel="Target channel (defaults to configured giveaway channel or current channel)",
         required_role="Optional role required to enter",
         min_level="Optional minimum server level required to enter",
     )
@@ -747,14 +1747,25 @@ class GiveawaysCog(commands.Cog):
         self,
         interaction: discord.Interaction,
         duration: str,
-        winners: app_commands.Range[int, 1, 20],
         prize: str,
+        winners: Optional[app_commands.Range[int, 1, 20]] = None,
         channel: Optional[discord.TextChannel] = None,
         required_role: Optional[discord.Role] = None,
         min_level: Optional[app_commands.Range[int, 0, 1000]] = 0,
     ) -> None:
         lang = await resolve_locale(interaction)
-        seconds = parse_duration(duration)
+        cfg = await get_giveaways_config(self.bot.server_settings, interaction.guild.id)
+        if not cfg["enabled"]:
+            await interaction.response.send_message(
+                view=template.warning(
+                    get_string("giveaways.errors.disabled_title", lang),
+                    get_string("giveaways.errors.disabled_desc", lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        seconds = parse_giveaway_duration(duration, lang=lang)
         if seconds is None:
             await interaction.response.send_message(
                 view=template.error(
@@ -765,14 +1776,20 @@ class GiveawaysCog(commands.Cog):
             )
             return
 
-        target_channel = channel or interaction.channel
+        target_channel = channel
+        if target_channel is None and cfg["default_channel_id"]:
+            target_channel = interaction.guild.get_channel(cfg["default_channel_id"])
+        if target_channel is None:
+            target_channel = interaction.channel
+
+        winner_count = int(winners) if winners is not None else cfg["default_winners"]
         ends_at = int(time.time()) + seconds
         rec = await self.store.create_giveaway(
             guild_id=interaction.guild.id,
             channel_id=target_channel.id,
             host_id=interaction.user.id,
             prize=prize,
-            winner_count=int(winners),
+            winner_count=winner_count,
             ends_at=ends_at,
             required_role_id=required_role.id if required_role else None,
             min_level=int(min_level or 0),
@@ -780,7 +1797,14 @@ class GiveawaysCog(commands.Cog):
 
         guild_lang = await self._guild_lang(interaction.guild.id)
         try:
-            posted = await target_channel.send(view=GiveawayCardView(rec, lang=guild_lang))
+            posted = await target_channel.send(
+                view=GiveawayCardView(
+                    rec,
+                    lang=guild_lang,
+                    accent_color=cfg["accent_color"],
+                    button_label=cfg["button_label"],
+                )
+            )
         except (discord.Forbidden, discord.HTTPException):
             await interaction.response.send_message(
                 view=template.error(
@@ -967,6 +1991,10 @@ class GiveawaysCog(commands.Cog):
             ),
             ephemeral=True,
         )
+
+
+register_dashboard_button(GiveawaysDashButton)
+register_giveaways_settings()
 
 
 async def setup(bot: commands.Bot) -> None:
