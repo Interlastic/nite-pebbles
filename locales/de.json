@@ -487,7 +487,7 @@
       "button_label": "Moderation",
       "title": "Moderationseinstellungen",
       "overview": "**Ban:** {ban} | **Softban:** {softban} | **Unban:** {unban}\n**Kick:** {kick} | **Timeout:** {timeout} | **Untimeout:** {untimeout}\n**DM-Nachricht:** {dm_message}",
-      "footer": "Nutze /moderation settings, um die benutzerdefinierte DM-Nachricht zu bearbeiten.",
+      "footer": "Seite {page}/{total} • Änderungen werden automatisch gespeichert.",
       "menu_not_for_you": "Dieses Menü ist nicht für dich.",
       "no_permission": "Du benötigst die Berechtigung **Server verwalten**, um Moderationseinstellungen zu verwalten.",
       "toggle_ban": "Ban",
@@ -498,7 +498,33 @@
       "toggle_untimeout": "Untimeout",
       "state_enabled": "Aktiviert",
       "state_disabled": "Deaktiviert",
-      "dm_not_set": "Nicht festgelegt"
+      "dm_not_set": "Nicht festgelegt",
+      "subtitle": "Aktive Befehle: **{enabled}/{total}** | Eigene DM: **{dm_status}**",
+      "dm_set": "Konfiguriert",
+      "on_short": "AN",
+      "off_short": "AUS",
+      "edit_btn": "Bearbeiten",
+      "open_logs_btn": "Logs öffnen",
+      "tabs": {
+        "commands": "Befehle",
+        "messages_logs": "Nachrichten & Logs"
+      },
+      "commands": {
+        "header": "Moderationsbefehle",
+        "ban_desc": "Erlaubt Moderatoren die Nutzung von /moderation ban.",
+        "unban_desc": "Erlaubt Moderatoren die Nutzung von /moderation unban.",
+        "kick_desc": "Erlaubt Moderatoren die Nutzung von /moderation kick.",
+        "softban_desc": "Erlaubt Moderatoren die Nutzung von /moderation softban.",
+        "timeout_desc": "Erlaubt Moderatoren die Nutzung von /moderation timeout.",
+        "untimeout_desc": "Erlaubt Moderatoren die Nutzung von /moderation untimeout."
+      },
+      "messages": {
+        "header": "Nachrichten & Protokollierung",
+        "dm_title": "Benutzerdefinierte Moderations-DM",
+        "dm_desc": "Wird an DMs angehängt, die bei Ban, Kick oder Timeout gesendet werden.",
+        "logs_title": "Moderations-Logs",
+        "logs_desc": "Konfiguriere den Log-Kanal und welche Server-Ereignisse protokolliert werden."
+      }
     },
     "common": {
       "menu_not_for_you": "Dieses Menü ist nicht für dich.",
@@ -2577,7 +2603,7 @@
       "button_label": "Anti-Raid",
       "title": "Anti-Raid & Anti-Phishing",
       "overview": "**Status:** {status}\n**Phishing-Schutz:** {phishing}\n**Weiterleitungs-Check:** {redirect_check}\n**Duplikat-Raid-Schutz:** {duplicate_raid} ({duplicate_channels} K / {duplicate_window}s)\n**Burst-Schutz:** {burst} ({burst_window}s Fenster)\n**Max. Maßnahme:** {max_action} | **Timeout:** {timeout_minutes}m\n**Log-Kanal:** {log_channel}",
-      "footer": "Nutze /antiraid setup für Schwellenwerte, Ausnahmen und Log-Kanal.",
+      "footer": "Seite {page}/{total} • Änderungen werden automatisch gespeichert.",
       "toggle_enabled": "Aktivieren",
       "toggle_disabled": "Deaktivieren",
       "toggle_phishing": "Phishing",
@@ -2585,7 +2611,69 @@
       "toggle_raid": "Raid-Schutz",
       "toggle_burst": "Burst-Schutz",
       "menu_not_for_you": "Dieses Menü ist nicht für dich.",
-      "no_permission": "Du benötigst die Berechtigung **Server verwalten**, um Anti-Raid zu verwalten."
+      "no_permission": "Du benötigst die Berechtigung **Server verwalten**, um Anti-Raid zu verwalten.",
+      "subtitle": "Status: **{status}** | Log-Kanal: {log_channel} | Max. Maßnahme: **{max_action}**",
+      "on_short": "AN",
+      "off_short": "AUS",
+      "edit_btn": "Bearbeiten",
+      "invalid_number": "Bitte gib gültige ganze Zahlen im erlaubten Bereich ein.",
+      "tabs": {
+        "protection": "Schutz",
+        "thresholds": "Schwellenwerte",
+        "actions": "Maßnahmen",
+        "exemptions": "Ausnahmen"
+      },
+      "protection": {
+        "header": "Schutzmodule",
+        "phishing_label": "Anti-Phishing",
+        "phishing_desc": "Blockiert bekannte Scam- und Phishing-Domains in Echtzeit.",
+        "redirect_label": "Weiterleitungs-Check",
+        "redirect_desc": "Folgt bis zu 3 SSRF-sicheren HTTP-Weiterleitungen für verschleierte Links.",
+        "raid_label": "Duplikat-Raid-Schutz",
+        "raid_desc": "Erkennt identische Nachrichten über mehrere Kanäle hinweg.",
+        "burst_label": "Burst-Spam-Schutz",
+        "burst_desc": "Stoppt schnelle Serien von Nachrichten, URLs, Anhängen oder Erwähnungen.",
+        "log_channel_label": "Alarm-Log-Kanal",
+        "log_channel_placeholder": "Kanal für Anti-Raid-Alarmkarten auswählen..."
+      },
+      "thresholds": {
+        "header": "Erkennungs-Schwellenwerte",
+        "dup_label": "Duplikat-Raid Zeitfenster & Kanäle",
+        "dup_desc": "Aktuell: **{window}s** Fenster / **{channels}** verschiedene Kanäle",
+        "burst_win_label": "Burst Zeitfenster & Nachrichten",
+        "burst_win_desc": "Aktuell: **{window}s** Fenster / **{messages}** Nachrichten",
+        "burst_lim_label": "Burst URLs / Anhänge / Erwähnungen",
+        "burst_lim_desc": "Aktuell: **{urls}** URLs / **{attachments}** Anhänge / **{mentions}** Erwähnungen",
+        "timeout_label": "Timeout-Dauer",
+        "timeout_desc": "Aktuell: **{minutes} Minuten**",
+        "modal_dup_title": "Duplikat-Raid Schwellenwerte",
+        "modal_dup_window": "Zeitfenster in Sekunden (3-30)",
+        "modal_dup_channels": "Erforderliche Kanäle (2-10)",
+        "modal_burst_win_title": "Burst Zeitfenster & Nachrichten",
+        "modal_burst_window": "Zeitfenster in Sekunden (3-30)",
+        "modal_burst_messages": "Nachrichten pro Fenster (2-25)",
+        "modal_burst_lim_title": "Burst Inhaltslimits",
+        "modal_burst_urls": "URLs pro Fenster (2-25)",
+        "modal_burst_attachments": "Anhänge pro Fenster (2-25)",
+        "modal_burst_mentions": "Erwähnungen pro Fenster (2-50)",
+        "modal_timeout_title": "Timeout-Dauer",
+        "modal_timeout_minutes": "Dauer in Minuten (1-10080)"
+      },
+      "actions": {
+        "header": "Eskalationsmaßnahmen",
+        "max_action_label": "Maximale Eskalationsmaßnahme",
+        "phishing_min_label": "Mindestmaßnahme bei Phishing",
+        "raid_min_label": "Mindestmaßnahme bei Duplikat-Raid",
+        "burst_min_label": "Mindestmaßnahme bei Burst-Spam",
+        "select_placeholder": "Maßnahme auswählen..."
+      },
+      "exemptions": {
+        "header": "Ausnahmen",
+        "roles_label": "Ausgenommene Rollen",
+        "roles_placeholder": "Rollen auswählen, die von Anti-Raid ausgenommen sind...",
+        "channels_label": "Ausgenommene Kanäle",
+        "channels_placeholder": "Kanäle auswählen, die von Anti-Raid ausgenommen sind..."
+      }
     },
     "mod_log_entry": "**Auslöser:** {trigger}\n**Mitglied:** {user} (`{user_id}`)\n**Kanal:** {channel}\n**Details:** {details}\n**Maßnahme:** {action} | **Gelöscht:** {deleted_count}"
   },
