@@ -1515,16 +1515,211 @@ class AntiRaidCog(commands.Cog):
             )
         await interaction.response.send_message(view=view, ephemeral=True)
 
+    @antiraid_group.command(
+        name="settings",
+        description="Open the interactive Anti-Raid settings dashboard",
+    )
+    @app_commands.default_permissions(manage_guild=True)
+    async def settings_cmd(self, interaction: discord.Interaction) -> None:
+        ok, _lang, config = await self._require_admin_guild(interaction)
+        if not ok or config is None:
+            return
+        mgr = await self._get_server_settings_manager()
+        view = AntiRaidDashboardView(
+            self.bot,
+            mgr,
+            interaction.guild,
+            interaction.user,
+            from_dashboard=False,
+        )
+        await view.build()
+        await interaction.response.send_message(view=view, ephemeral=True)
+
+
+class _DuplicateThresholdsModal(discord.ui.Modal):
+    def __init__(self, parent_view: "AntiRaidDashboardView", config: dict[str, Any], lang: str) -> None:
+        super().__init__(title=get_string("antiraid.dashboard.thresholds.modal_dup_title", lang)[:45])
+        self.parent_view = parent_view
+        self.lang = lang
+        self.window_input = discord.ui.TextInput(
+            label=get_string("antiraid.dashboard.thresholds.modal_dup_window", lang)[:45],
+            default=str(config.get("duplicate_window_seconds", 10)),
+            min_length=1,
+            max_length=4,
+            required=True,
+        )
+        self.channels_input = discord.ui.TextInput(
+            label=get_string("antiraid.dashboard.thresholds.modal_dup_channels", lang)[:45],
+            default=str(config.get("duplicate_channel_threshold", 3)),
+            min_length=1,
+            max_length=4,
+            required=True,
+        )
+        self.add_item(self.window_input)
+        self.add_item(self.channels_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        try:
+            win = int(self.window_input.value.strip())
+            ch = int(self.channels_input.value.strip())
+        except ValueError:
+            await interaction.response.send_message(
+                get_string("antiraid.dashboard.invalid_number", self.lang),
+                ephemeral=True,
+            )
+            return
+        await self.parent_view._update_config_fields(
+            interaction,
+            {
+                "duplicate_window_seconds": clamp_window_seconds(win, 10),
+                "duplicate_channel_threshold": max(2, min(10, ch)),
+            },
+        )
+
+
+class _BurstWindowModal(discord.ui.Modal):
+    def __init__(self, parent_view: "AntiRaidDashboardView", config: dict[str, Any], lang: str) -> None:
+        super().__init__(title=get_string("antiraid.dashboard.thresholds.modal_burst_win_title", lang)[:45])
+        self.parent_view = parent_view
+        self.lang = lang
+        self.window_input = discord.ui.TextInput(
+            label=get_string("antiraid.dashboard.thresholds.modal_burst_window", lang)[:45],
+            default=str(config.get("burst_window_seconds", 10)),
+            min_length=1,
+            max_length=4,
+            required=True,
+        )
+        self.messages_input = discord.ui.TextInput(
+            label=get_string("antiraid.dashboard.thresholds.modal_burst_messages", lang)[:45],
+            default=str(config.get("burst_message_threshold", 5)),
+            min_length=1,
+            max_length=4,
+            required=True,
+        )
+        self.add_item(self.window_input)
+        self.add_item(self.messages_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        try:
+            win = int(self.window_input.value.strip())
+            msgs = int(self.messages_input.value.strip())
+        except ValueError:
+            await interaction.response.send_message(
+                get_string("antiraid.dashboard.invalid_number", self.lang),
+                ephemeral=True,
+            )
+            return
+        await self.parent_view._update_config_fields(
+            interaction,
+            {
+                "burst_window_seconds": clamp_window_seconds(win, 10),
+                "burst_message_threshold": max(2, min(25, msgs)),
+            },
+        )
+
+
+class _BurstLimitsModal(discord.ui.Modal):
+    def __init__(self, parent_view: "AntiRaidDashboardView", config: dict[str, Any], lang: str) -> None:
+        super().__init__(title=get_string("antiraid.dashboard.thresholds.modal_burst_lim_title", lang)[:45])
+        self.parent_view = parent_view
+        self.lang = lang
+        self.urls_input = discord.ui.TextInput(
+            label=get_string("antiraid.dashboard.thresholds.modal_burst_urls", lang)[:45],
+            default=str(config.get("burst_url_threshold", 4)),
+            min_length=1,
+            max_length=4,
+            required=True,
+        )
+        self.attachments_input = discord.ui.TextInput(
+            label=get_string("antiraid.dashboard.thresholds.modal_burst_attachments", lang)[:45],
+            default=str(config.get("burst_attachment_threshold", 4)),
+            min_length=1,
+            max_length=4,
+            required=True,
+        )
+        self.mentions_input = discord.ui.TextInput(
+            label=get_string("antiraid.dashboard.thresholds.modal_burst_mentions", lang)[:45],
+            default=str(config.get("burst_mention_threshold", 6)),
+            min_length=1,
+            max_length=4,
+            required=True,
+        )
+        self.add_item(self.urls_input)
+        self.add_item(self.attachments_input)
+        self.add_item(self.mentions_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        try:
+            urls = int(self.urls_input.value.strip())
+            atts = int(self.attachments_input.value.strip())
+            mentions = int(self.mentions_input.value.strip())
+        except ValueError:
+            await interaction.response.send_message(
+                get_string("antiraid.dashboard.invalid_number", self.lang),
+                ephemeral=True,
+            )
+            return
+        await self.parent_view._update_config_fields(
+            interaction,
+            {
+                "burst_url_threshold": max(2, min(25, urls)),
+                "burst_attachment_threshold": max(2, min(25, atts)),
+                "burst_mention_threshold": max(2, min(50, mentions)),
+            },
+        )
+
+
+class _TimeoutDurationModal(discord.ui.Modal):
+    def __init__(self, parent_view: "AntiRaidDashboardView", config: dict[str, Any], lang: str) -> None:
+        super().__init__(title=get_string("antiraid.dashboard.thresholds.modal_timeout_title", lang)[:45])
+        self.parent_view = parent_view
+        self.lang = lang
+        current_mins = max(1, int(config.get("timeout_duration_seconds", 600)) // 60)
+        self.minutes_input = discord.ui.TextInput(
+            label=get_string("antiraid.dashboard.thresholds.modal_timeout_minutes", lang)[:45],
+            default=str(current_mins),
+            min_length=1,
+            max_length=6,
+            required=True,
+        )
+        self.add_item(self.minutes_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        try:
+            mins = int(self.minutes_input.value.strip())
+        except ValueError:
+            await interaction.response.send_message(
+                get_string("antiraid.dashboard.invalid_number", self.lang),
+                ephemeral=True,
+            )
+            return
+        clamped_mins = max(1, min(10080, mins))
+        await self.parent_view._update_config_fields(
+            interaction,
+            {"timeout_duration_seconds": clamped_mins * 60},
+        )
+
 
 class AntiRaidDashboardView(discord.ui.LayoutView):
-    """Components V2 dashboard panel for Anti-Raid & Anti-Phishing settings."""
+    """Unified Components V2 dashboard & settings panel for Anti-Raid & Anti-Phishing."""
 
-    def __init__(self, bot: commands.Bot, server_settings: Any, guild: discord.Guild, user: Any) -> None:
+    def __init__(
+        self,
+        bot: commands.Bot,
+        server_settings: Any,
+        guild: discord.Guild,
+        user: Any,
+        page: int = 0,
+        from_dashboard: bool = False,
+    ) -> None:
         super().__init__(timeout=300)
         self.bot = bot
         self.server_settings = server_settings
         self.guild = guild
         self.user = user
+        self.page = page
+        self.total_pages = 4
+        self.from_dashboard = from_dashboard
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         lang = await resolve_locale(interaction.user)
@@ -1542,14 +1737,290 @@ class AntiRaidDashboardView(discord.ui.LayoutView):
             return False
         return True
 
+    async def _refresh_view(self, interaction: discord.Interaction) -> None:
+        await self.build()
+        if not interaction.response.is_done():
+            await interaction.response.edit_message(view=self)
+        else:
+            await interaction.edit_original_response(view=self)
+
+    async def _update_config_fields(
+        self, interaction: discord.Interaction, updates: dict[str, Any]
+    ) -> None:
+        settings = await self.server_settings.get_settings(self.guild.id)
+        config = get_antiraid_config(settings)
+        config.update(updates)
+        settings["antiraid"] = config
+        await self.server_settings.update_settings(self.guild.id, settings)
+        await self._refresh_view(interaction)
+
     async def _toggle_key(self, interaction: discord.Interaction, key: str) -> None:
         settings = await self.server_settings.get_settings(self.guild.id)
         config = get_antiraid_config(settings)
         config[key] = not bool(config.get(key, False))
         settings["antiraid"] = config
         await self.server_settings.update_settings(self.guild.id, settings)
-        await self.build()
-        await interaction.response.edit_message(view=self)
+        await self._refresh_view(interaction)
+
+    def _build_tab_navigation_row(self, lang: str) -> discord.ui.ActionRow:
+        tab_keys = (
+            "antiraid.dashboard.tabs.protection",
+            "antiraid.dashboard.tabs.thresholds",
+            "antiraid.dashboard.tabs.actions",
+            "antiraid.dashboard.tabs.exemptions",
+        )
+        buttons = []
+        for idx, tkey in enumerate(tab_keys):
+            btn = discord.ui.Button(
+                label=get_string(tkey, lang)[:80],
+                style=discord.ButtonStyle.primary if self.page == idx else discord.ButtonStyle.secondary,
+                disabled=(self.page == idx),
+                custom_id=f"antiraid_dash_tab_{idx}",
+            )
+
+            async def _switch_tab(interaction: discord.Interaction, target: int = idx) -> None:
+                self.page = target
+                await self._refresh_view(interaction)
+
+            btn.callback = _switch_tab
+            buttons.append(btn)
+        return discord.ui.ActionRow(*buttons)
+
+    def _build_tab_protection(self, items: list[Any], config: dict[str, Any], lang: str) -> None:
+        items.append(
+            discord.ui.TextDisplay(
+                content=f"## {get_string('antiraid.dashboard.protection.header', lang)}"
+            )
+        )
+        on_short = get_string("antiraid.dashboard.on_short", lang)[:80]
+        off_short = get_string("antiraid.dashboard.off_short", lang)[:80]
+
+        toggles = (
+            ("phishing_enabled", "antiraid.dashboard.protection.phishing_label", "antiraid.dashboard.protection.phishing_desc"),
+            ("redirect_check_enabled", "antiraid.dashboard.protection.redirect_label", "antiraid.dashboard.protection.redirect_desc"),
+            ("duplicate_raid_enabled", "antiraid.dashboard.protection.raid_label", "antiraid.dashboard.protection.raid_desc"),
+            ("burst_enabled", "antiraid.dashboard.protection.burst_label", "antiraid.dashboard.protection.burst_desc"),
+        )
+        for key, label_key, desc_key in toggles:
+            enabled = bool(config.get(key, False))
+            btn = discord.ui.Button(
+                label=on_short if enabled else off_short,
+                style=discord.ButtonStyle.success if enabled else discord.ButtonStyle.secondary,
+                custom_id=f"antiraid_dash_toggle_{key}",
+            )
+            btn.callback = lambda i, k=key: self._toggle_key(i, k)
+            items.append(
+                discord.ui.Section(
+                    discord.ui.TextDisplay(
+                        content=(
+                            f"**{get_string(label_key, lang)}**\n"
+                            f"-# {get_string(desc_key, lang)}"
+                        )
+                    ),
+                    accessory=btn,
+                )
+            )
+
+        items.append(
+            discord.ui.TextDisplay(
+                content=f"**{get_string('antiraid.dashboard.protection.log_channel_label', lang)}**"
+            )
+        )
+        log_select = discord.ui.ChannelSelect(
+            placeholder=get_string("antiraid.dashboard.protection.log_channel_placeholder", lang)[:100],
+            channel_types=[discord.ChannelType.text],
+            min_values=0,
+            max_values=1,
+            custom_id="antiraid_dash_log_channel",
+        )
+        log_cid = config.get("log_channel_id")
+        if log_cid:
+            log_select.default_values = [discord.Object(id=int(log_cid))]
+
+        async def _log_ch_cb(interaction: discord.Interaction) -> None:
+            new_cid = int(log_select.values[0].id) if log_select.values else None
+            await self._update_config_fields(interaction, {"log_channel_id": new_cid})
+
+        log_select.callback = _log_ch_cb
+        items.append(discord.ui.ActionRow(log_select))
+
+    def _build_tab_thresholds(self, items: list[Any], config: dict[str, Any], lang: str) -> None:
+        items.append(
+            discord.ui.TextDisplay(
+                content=f"## {get_string('antiraid.dashboard.thresholds.header', lang)}"
+            )
+        )
+        edit_label = get_string("antiraid.dashboard.edit_btn", lang)[:80]
+        timeout_mins = max(1, int(config.get("timeout_duration_seconds", 600)) // 60)
+
+        rows = (
+            (
+                "dup",
+                get_string("antiraid.dashboard.thresholds.dup_label", lang),
+                get_string(
+                    "antiraid.dashboard.thresholds.dup_desc",
+                    lang,
+                    window=config["duplicate_window_seconds"],
+                    channels=config["duplicate_channel_threshold"],
+                ),
+                _DuplicateThresholdsModal,
+            ),
+            (
+                "burst_win",
+                get_string("antiraid.dashboard.thresholds.burst_win_label", lang),
+                get_string(
+                    "antiraid.dashboard.thresholds.burst_win_desc",
+                    lang,
+                    window=config["burst_window_seconds"],
+                    messages=config["burst_message_threshold"],
+                ),
+                _BurstWindowModal,
+            ),
+            (
+                "burst_lim",
+                get_string("antiraid.dashboard.thresholds.burst_lim_label", lang),
+                get_string(
+                    "antiraid.dashboard.thresholds.burst_lim_desc",
+                    lang,
+                    urls=config["burst_url_threshold"],
+                    attachments=config["burst_attachment_threshold"],
+                    mentions=config["burst_mention_threshold"],
+                ),
+                _BurstLimitsModal,
+            ),
+            (
+                "timeout",
+                get_string("antiraid.dashboard.thresholds.timeout_label", lang),
+                get_string(
+                    "antiraid.dashboard.thresholds.timeout_desc",
+                    lang,
+                    minutes=timeout_mins,
+                ),
+                _TimeoutDurationModal,
+            ),
+        )
+        for cid_suffix, title_txt, desc_txt, modal_cls in rows:
+            btn = discord.ui.Button(
+                label=edit_label,
+                style=discord.ButtonStyle.primary,
+                custom_id=f"antiraid_dash_edit_{cid_suffix}",
+            )
+
+            async def _open_modal(
+                interaction: discord.Interaction,
+                mcls=modal_cls,
+            ) -> None:
+                lang_inner = await resolve_locale(interaction.user)
+                latest_settings = await self.server_settings.get_settings(self.guild.id)
+                latest_cfg = get_antiraid_config(latest_settings)
+                await interaction.response.send_modal(mcls(self, latest_cfg, lang_inner))
+
+            btn.callback = _open_modal
+            items.append(
+                discord.ui.Section(
+                    discord.ui.TextDisplay(content=f"**{title_txt}**\n-# {desc_txt}"),
+                    accessory=btn,
+                )
+            )
+
+    def _build_tab_actions(self, items: list[Any], config: dict[str, Any], lang: str) -> None:
+        items.append(
+            discord.ui.TextDisplay(
+                content=f"## {get_string('antiraid.dashboard.actions.header', lang)}"
+            )
+        )
+        placeholder = get_string("antiraid.dashboard.actions.select_placeholder", lang)[:100]
+        action_fields = (
+            ("max_action", "antiraid.dashboard.actions.max_action_label"),
+            ("phishing_min_action", "antiraid.dashboard.actions.phishing_min_label"),
+            ("raid_min_action", "antiraid.dashboard.actions.raid_min_label"),
+            ("burst_min_action", "antiraid.dashboard.actions.burst_min_label"),
+        )
+        for field_key, label_key in action_fields:
+            current_val = str(config.get(field_key, "delete"))
+            items.append(
+                discord.ui.TextDisplay(content=f"**{get_string(label_key, lang)}**")
+            )
+            sel = discord.ui.Select(
+                placeholder=placeholder,
+                min_values=1,
+                max_values=1,
+                custom_id=f"antiraid_dash_select_{field_key}",
+            )
+            for act in ACTION_LADDER:
+                sel.add_option(
+                    label=get_string(f"antiraid.action_labels.{act}", lang)[:100],
+                    value=act,
+                    default=(act == current_val),
+                )
+
+            async def _action_cb(
+                interaction: discord.Interaction,
+                fkey: str = field_key,
+                s: discord.ui.Select = sel,
+            ) -> None:
+                if s.values:
+                    await self._update_config_fields(interaction, {fkey: str(s.values[0])})
+
+            sel.callback = _action_cb
+            items.append(discord.ui.ActionRow(sel))
+
+    def _build_tab_exemptions(self, items: list[Any], config: dict[str, Any], lang: str) -> None:
+        items.append(
+            discord.ui.TextDisplay(
+                content=f"## {get_string('antiraid.dashboard.exemptions.header', lang)}"
+            )
+        )
+
+        items.append(
+            discord.ui.TextDisplay(
+                content=f"**{get_string('antiraid.dashboard.exemptions.roles_label', lang)}**"
+            )
+        )
+        role_select = discord.ui.RoleSelect(
+            placeholder=get_string("antiraid.dashboard.exemptions.roles_placeholder", lang)[:100],
+            min_values=0,
+            max_values=10,
+            custom_id="antiraid_dash_exempt_roles",
+        )
+        role_ids = [int(r) for r in (config.get("exempt_role_ids") or []) if int(r) != self.guild.id]
+        if role_ids:
+            role_select.default_values = [discord.Object(id=rid) for rid in role_ids[:10]]
+
+        async def _roles_cb(interaction: discord.Interaction) -> None:
+            new_roles = [int(r.id) for r in role_select.values if int(r.id) != self.guild.id]
+            await self._update_config_fields(interaction, {"exempt_role_ids": new_roles})
+
+        role_select.callback = _roles_cb
+        items.append(discord.ui.ActionRow(role_select))
+
+        items.append(
+            discord.ui.TextDisplay(
+                content=f"**{get_string('antiraid.dashboard.exemptions.channels_label', lang)}**"
+            )
+        )
+        chan_select = discord.ui.ChannelSelect(
+            placeholder=get_string("antiraid.dashboard.exemptions.channels_placeholder", lang)[:100],
+            channel_types=[
+                discord.ChannelType.text,
+                discord.ChannelType.category,
+                discord.ChannelType.forum,
+                discord.ChannelType.news,
+            ],
+            min_values=0,
+            max_values=10,
+            custom_id="antiraid_dash_exempt_channels",
+        )
+        chan_ids = [int(c) for c in (config.get("exempt_channel_ids") or [])]
+        if chan_ids:
+            chan_select.default_values = [discord.Object(id=cid) for cid in chan_ids[:10]]
+
+        async def _chans_cb(interaction: discord.Interaction) -> None:
+            new_chans = [int(c.id) for c in chan_select.values]
+            await self._update_config_fields(interaction, {"exempt_channel_ids": new_chans})
+
+        chan_select.callback = _chans_cb
+        items.append(discord.ui.ActionRow(chan_select))
 
     async def build(self) -> None:
         self.clear_items()
@@ -1557,68 +2028,66 @@ class AntiRaidDashboardView(discord.ui.LayoutView):
         config = get_antiraid_config(settings)
         lang = settings.get("language", "en")
 
-        on_label = get_string("antiraid.common.enabled", lang)
-        off_label = get_string("antiraid.common.disabled", lang)
-        status_label = on_label if config["enabled"] else off_label
-        phishing_label = on_label if config["phishing_enabled"] else off_label
-        redirect_label = on_label if config["redirect_check_enabled"] else off_label
-        raid_label = on_label if config["duplicate_raid_enabled"] else off_label
-        burst_label = on_label if config["burst_enabled"] else off_label
-        log_ch = f"<#{config['log_channel_id']}>" if config.get("log_channel_id") else get_string("antiraid.common.not_set", lang)
-        timeout_mins = max(1, int(config.get("timeout_duration_seconds", 600)) // 60)
-
-        overview = get_string(
-            "antiraid.dashboard.overview",
-            lang,
-            status=status_label,
-            phishing=phishing_label,
-            redirect_check=redirect_label,
-            duplicate_raid=raid_label,
-            duplicate_channels=config["duplicate_channel_threshold"],
-            duplicate_window=config["duplicate_window_seconds"],
-            burst=burst_label,
-            burst_window=config["burst_window_seconds"],
-            max_action=config["max_action"],
-            timeout_minutes=timeout_mins,
-            log_channel=log_ch,
-        )
-
-        row1 = discord.ui.ActionRow()
-        btn_toggle = discord.ui.Button(
+        enabled = bool(config["enabled"])
+        master_btn = discord.ui.Button(
             label=get_string(
-                "antiraid.dashboard.toggle_disabled" if config["enabled"] else "antiraid.dashboard.toggle_enabled",
+                "antiraid.dashboard.on_short" if enabled else "antiraid.dashboard.off_short",
                 lang,
-            ),
-            style=discord.ButtonStyle.danger if config["enabled"] else discord.ButtonStyle.success,
+            )[:80],
+            style=discord.ButtonStyle.success if enabled else discord.ButtonStyle.secondary,
             custom_id="antiraid_dash_toggle_enabled",
         )
-        btn_toggle.callback = lambda i: self._toggle_key(i, "enabled")
-        row1.add_item(btn_toggle)
+        master_btn.callback = lambda i: self._toggle_key(i, "enabled")
 
-        for key, label_key in (
-            ("phishing_enabled", "antiraid.dashboard.toggle_phishing"),
-            ("redirect_check_enabled", "antiraid.dashboard.toggle_redirect"),
-            ("duplicate_raid_enabled", "antiraid.dashboard.toggle_raid"),
-            ("burst_enabled", "antiraid.dashboard.toggle_burst"),
-        ):
-            btn = discord.ui.Button(
-                label=get_string(label_key, lang),
-                style=discord.ButtonStyle.success if config.get(key) else discord.ButtonStyle.secondary,
-                custom_id=f"antiraid_dash_toggle_{key}",
-            )
-            btn.callback = lambda i, k=key: self._toggle_key(i, k)
-            row1.add_item(btn)
-
-        container = discord.ui.Container(
-            discord.ui.TextDisplay(content=f"## {get_string('antiraid.dashboard.title', lang)}"),
-            discord.ui.Separator(),
-            discord.ui.TextDisplay(content=overview),
-            discord.ui.Separator(),
-            row1,
-            discord.ui.TextDisplay(content=f"-# {get_string('antiraid.dashboard.footer', lang)}"),
-            accent_colour=discord.Color.from_str("#2b2d31"),
+        status_label = get_string(
+            "antiraid.common.enabled" if enabled else "antiraid.common.disabled",
+            lang,
         )
-        self.add_item(container)
+        log_ch = (
+            f"<#{config['log_channel_id']}>"
+            if config.get("log_channel_id")
+            else get_string("antiraid.common.not_set", lang)
+        )
+        max_action_label = get_string(f"antiraid.action_labels.{config['max_action']}", lang)
+        subtitle = get_string(
+            "antiraid.dashboard.subtitle",
+            lang,
+            status=status_label,
+            log_channel=log_ch,
+            max_action=max_action_label,
+        )
+
+        title_section = discord.ui.Section(
+            discord.ui.TextDisplay(
+                content=f"# {get_string('antiraid.dashboard.title', lang)}\n{subtitle}"
+            ),
+            accessory=master_btn,
+        )
+
+        items: list[Any] = [
+            title_section,
+            discord.ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small),
+            self._build_tab_navigation_row(lang),
+            discord.ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small),
+        ]
+
+        if self.page == 0:
+            self._build_tab_protection(items, config, lang)
+        elif self.page == 1:
+            self._build_tab_thresholds(items, config, lang)
+        elif self.page == 2:
+            self._build_tab_actions(items, config, lang)
+        else:
+            self._build_tab_exemptions(items, config, lang)
+
+        footer = get_string(
+            "antiraid.dashboard.footer",
+            lang,
+            page=self.page + 1,
+            total=self.total_pages,
+        )
+        accent = discord.Colour.green() if enabled else discord.Colour.red()
+        template.populate_panel(self, items, accent_colour=accent, footer=footer)
 
 
 class AntiRaidDashButton(discord.ui.Button):
@@ -1643,7 +2112,13 @@ class AntiRaidDashButton(discord.ui.Button):
             )
             return
         await interaction.response.defer(ephemeral=True)
-        view = AntiRaidDashboardView(self.bot, self.server_settings, interaction.guild, interaction.user)
+        view = AntiRaidDashboardView(
+            self.bot,
+            self.server_settings,
+            interaction.guild,
+            interaction.user,
+            from_dashboard=True,
+        )
         await view.build()
         await interaction.followup.send(view=view, ephemeral=True)
 

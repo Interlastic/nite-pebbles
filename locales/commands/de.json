@@ -1030,5 +1030,10 @@
     "name": "liste",
     "description": "Aktive Gewinnspiele auf diesem Server auflisten",
     "parameters": {}
+  },
+  "antiraid settings": {
+    "name": "einstellungen",
+    "description": "Öffne das interaktive Anti-Raid-Einstellungsmenü",
+    "parameters": {}
   }
 }
