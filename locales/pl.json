@@ -675,7 +675,6 @@
       "title": "Nowy poziom!",
       "message": "<:ch:1481722599590334565> {user} osiągnął właśnie **Poziom {level}**!",
       "reward_roles": "Odblokowane role: {roles}",
-      "reward_pebbles": "Otrzymano **{amount}** <:pebble:1568716663799676948>",
       "reward_dm_title": "Odblokowano nagrode za poziom",
       "reward_dm_body": "Gratulacje! Na serwerze **{guild}** osiagnales **Poziom {level}** i otrzymales:\n{rewards}"
     },
@@ -786,9 +785,7 @@
       "delete_after_label": "Auto-usuwanie po sekundach (0-300, 0 = wyl.)",
       "accent_color_title": "Edytuj kolor akcentu kart",
       "accent_color_label": "Kolor hex (#RRGGBB)",
-      "invalid_hex_color": "Podaj prawidlowy 6-cyfrowy kolor hex, np. `#5865F2`.",
-      "pebbles_reward_title": "Edytuj nagrode Pebbles",
-      "pebbles_reward_label": "Pebbles za kazdy zdobyty poziom (0-10000)"
+      "invalid_hex_color": "Podaj prawidlowy 6-cyfrowy kolor hex, np. `#5865F2`."
     },
     "dashboard": {
       "button_label": "Poziomy",
@@ -800,10 +797,10 @@
       "tab_xp": "XP i mnozniki",
       "tab_announcements": "Powiadomienia",
       "tab_rewards": "Nagrody i filtry",
-      "overview_body": "**Status:** {status}\n**Zakres XP:** {xp_min}-{xp_max} XP / wiadomosc\n**Cooldown:** {cooldown}s\n**Globalny mnoznik:** `{global_mult}`\n**Powiadomienia:** {announce}\n**Nagrody rol:** {rewards_count} skonfigurowanych ({stack_mode})\n**Pebbles za poziom:** {pebbles}\n**Reset po wyjsciu:** {reset_on_leave}",
+      "overview_body": "**Status:** {status}\n**Zakres XP:** {xp_min}-{xp_max} XP / wiadomosc\n**Cooldown:** {cooldown}s\n**Globalny mnoznik:** `{global_mult}`\n**Powiadomienia:** {announce}\n**Nagrody rol:** {rewards_count} skonfigurowanych ({stack_mode})\n**Reset po wyjsciu:** {reset_on_leave}",
       "xp_body": "**Zakres XP:** {xp_min}-{xp_max} XP / wiadomosc\n**Cooldown:** {cooldown}s\n**Min. dlugosc wiadomosci:** {min_length} znakow\n**Ignoruj komendy:** {ignore_commands}\n**Globalny mnoznik:** `{global_mult}`\n**Mnozniki kanalow:** {channel_mults}\n**Mnozniki rol:** {role_mults}",
       "announcements_body": "**Tryb:** {mode}\n**Wlasny kanal:** {channel}\n**Auto-usuwanie:** {delete_after}\n**Kolor akcentu:** `{accent_color}`\n**DM za nagrode:** {dm_on_reward}\n**Wlasna wiadomosc:**\n{template}",
-      "rewards_body": "**Nagrody rol:** {rewards_count} skonfigurowanych ({stack_mode})\n**Pebbles za poziom:** {pebbles}\n**Reset po wyjsciu:** {reset_on_leave}\n**Ignorowane kanaly:** {ignored_channels}\n**Ignorowane role:** {ignored_roles}",
+      "rewards_body": "**Nagrody rol:** {rewards_count} skonfigurowanych ({stack_mode})\n**Reset po wyjsciu:** {reset_on_leave}\n**Ignorowane kanaly:** {ignored_channels}\n**Ignorowane role:** {ignored_roles}",
       "template_default": "*Domyslna zlokalizowana wiadomosc*",
       "toggle_ignore_commands_btn": "Ignoruj komendy",
       "edit_channel_mult_btn": "Mnozniki kanalow",
@@ -811,7 +808,6 @@
       "edit_template_btn": "Wiadomosc i auto-usuwanie",
       "edit_color_btn": "Kolor akcentu",
       "toggle_dm_reward_btn": "DM za nagrode",
-      "edit_pebbles_btn": "Pebbles za poziom",
       "toggle_reset_leave_btn": "Reset po wyjsciu",
       "on_short": "WL",
       "off_short": "WYL",
@@ -848,8 +844,6 @@
       "dm_reward_desc": "Wyslij DM, gdy uzytkownik odblokuje nagrode roli",
       "stack_rewards_label": "Kumuluj nagrody rol",
       "stack_rewards_desc": "Zachowaj poprzednie nagrody rol przy zdobywaniu wyzszych poziomow",
-      "pebbles_label": "Pebbles za poziom",
-      "pebbles_desc": "{pebbles} pebbles za awans | {rewards_count} skonfigurowanych nagrod rol",
       "ignored_channels_label": "Ignorowane kanaly",
       "ignored_channels_placeholder": "Wybierz kanaly ignorowane dla XP...",
       "ignored_roles_label": "Ignorowane role",

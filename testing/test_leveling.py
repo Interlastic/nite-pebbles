@@ -398,7 +398,6 @@ class TestSettingsValidationAndRegistry(unittest.TestCase):
             "leveling.announce_delete_after_seconds",
             "leveling.card_accent_color",
             "leveling.dm_on_reward",
-            "leveling.pebbles_reward_per_level",
             "leveling.reset_on_leave",
             "leveling.ignored_channel_ids",
             "leveling.ignored_role_ids",
@@ -409,6 +408,14 @@ class TestSettingsValidationAndRegistry(unittest.TestCase):
             defn = settings_registry.get(key)
             self.assertIsNotNone(defn, f"Missing setting registration: {key}")
             self.assertEqual(defn.category, "leveling")
+
+        # Pebbles must NEVER be server-mintable via leveling
+        self.assertNotIn("pebbles_reward_per_level", DEFAULT_LEVELING_CONFIG)
+        self.assertNotIn(
+            "pebbles_reward_per_level",
+            normalize_leveling_config({"pebbles_reward_per_level": 500}),
+        )
+        self.assertIsNone(settings_registry.get("leveling.pebbles_reward_per_level"))
 
     def test_new_config_fields_clamping_and_validators(self):
         cfg = normalize_leveling_config(
@@ -435,7 +442,7 @@ class TestSettingsValidationAndRegistry(unittest.TestCase):
         self.assertEqual(cfg["announce_delete_after_seconds"], 300)
         self.assertEqual(cfg["card_accent_color"], "#00FFAA")
         self.assertTrue(cfg["dm_on_reward"])
-        self.assertEqual(cfg["pebbles_reward_per_level"], 10000)
+        self.assertNotIn("pebbles_reward_per_level", cfg)
         self.assertTrue(cfg["reset_on_leave"])
 
         # Hex validator

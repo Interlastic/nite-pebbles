@@ -51,7 +51,6 @@ DEFAULT_LEVELING_CONFIG: Dict[str, Any] = {
     "announce_delete_after_seconds": 0,
     "card_accent_color": DEFAULT_ACCENT_COLOR,
     "dm_on_reward": False,
-    "pebbles_reward_per_level": 0,
     "reset_on_leave": False,
     "ignored_channel_ids": [],
     "ignored_role_ids": [],
@@ -305,13 +304,6 @@ def normalize_leveling_config(raw: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         cfg["card_accent_color"] = DEFAULT_ACCENT_COLOR
 
     cfg["dm_on_reward"] = bool(raw.get("dm_on_reward", cfg["dm_on_reward"]))
-
-    try:
-        cfg["pebbles_reward_per_level"] = max(
-            0, min(10000, int(raw.get("pebbles_reward_per_level", cfg["pebbles_reward_per_level"])))
-        )
-    except (TypeError, ValueError):
-        pass
 
     cfg["reset_on_leave"] = bool(raw.get("reset_on_leave", cfg["reset_on_leave"]))
 
@@ -710,21 +702,6 @@ async def apply_role_rewards_for_member(
             pass
 
     return added
-
-
-async def _credit_pebbles_reward(user_id: int, amount: int) -> bool:
-    """Safely credit Pebbles to a user's wallet if pebbles_db is available."""
-    if amount <= 0:
-        return False
-    try:
-        from pebbles_db import pebbles_db
-    except ImportError:
-        return False
-    try:
-        await pebbles_db.atomic_credit_wallet(int(user_id), int(amount))
-        return True
-    except (OSError, RuntimeError, ValueError):
-        return False
 
 
 # ---------------------------------------------------------------------------
@@ -1180,44 +1157,6 @@ class LevelingAccentColorModal(ui.Modal):
 
         cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
         cfg["card_accent_color"] = normalized
-        await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
-
-        await self.parent_view.build()
-        await interaction.response.edit_message(view=self.parent_view)
-
-
-class LevelingPebblesRewardModal(ui.Modal):
-    """Modal for editing the Pebbles reward per level-up."""
-
-    def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
-        super().__init__(title=get_string("leveling.modal.pebbles_reward_title", lang))
-        self.parent_view = parent_view
-        self.lang = lang
-        self.amount_input = ui.TextInput(
-            label=get_string("leveling.modal.pebbles_reward_label", lang),
-            default=str(config.get("pebbles_reward_per_level", 0)),
-            required=True,
-            max_length=5,
-        )
-        self.add_item(self.amount_input)
-
-    async def on_submit(self, interaction: discord.Interaction) -> None:
-        try:
-            amount = int(self.amount_input.value.strip())
-            if amount < 0 or amount > 10000:
-                raise ValueError("out of range")
-        except ValueError:
-            await interaction.response.send_message(
-                view=template.error(
-                    get_string("leveling.error.invalid_title", self.lang),
-                    get_string("leveling.modal.invalid_number", self.lang),
-                ),
-                ephemeral=True,
-            )
-            return
-
-        cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
-        cfg["pebbles_reward_per_level"] = amount
         await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
 
         await self.parent_view.build()
@@ -1734,26 +1673,6 @@ class LevelingDashboardView(ui.LayoutView):
             )
         )
 
-        pebbles_desc = get_string(
-            "leveling.dashboard.pebbles_desc",
-            lang,
-            pebbles=cfg["pebbles_reward_per_level"],
-            rewards_count=len(cfg["role_rewards"]),
-        )
-
-        async def _edit_pebbles(interaction: discord.Interaction):
-            cur = await get_leveling_config(self.server_settings, self.guild.id)
-            await interaction.response.send_modal(LevelingPebblesRewardModal(self, cur, lang))
-
-        items.append(
-            self._make_edit_section(
-                get_string("leveling.dashboard.pebbles_label", lang),
-                pebbles_desc,
-                lang,
-                _edit_pebbles,
-            )
-        )
-
         # Ignored Channels native ChannelSelect
         items.append(
             ui.TextDisplay(content=f"**{get_string('leveling.dashboard.ignored_channels_label', lang)}**")
@@ -2120,23 +2039,11 @@ def register_leveling_settings() -> None:
     )
     register_setting(
         key="leveling.dm_on_reward",
-        description="Send a DM to members when they unlock a role or Pebbles reward on level-up.",
+        description="Send a DM to members when they unlock a role reward on level-up.",
         value_type="bool",
         default=False,
         getter=_make_getter("dm_on_reward"),
         setter=_make_setter("dm_on_reward"),
-        category="leveling",
-        source="leveling",
-    )
-    register_setting(
-        key="leveling.pebbles_reward_per_level",
-        description="Pebbles credited to a member's wallet for each level gained (0-10000, 0 disables).",
-        value_type="int",
-        default=0,
-        min_value=0,
-        max_value=10000,
-        getter=_make_getter("pebbles_reward_per_level"),
-        setter=_make_setter("pebbles_reward_per_level"),
         category="leveling",
         source="leveling",
     )
@@ -2351,13 +2258,6 @@ class LevelingCog(commands.Cog):
         if new_level > old_level:
             lang = settings.get("language", "en")
             added_roles = await apply_role_rewards_for_member(message.author, new_level, config)
-            levels_gained = new_level - old_level
-            pebbles_per_level = int(config.get("pebbles_reward_per_level", 0) or 0)
-            pebbles_awarded = 0
-            if pebbles_per_level > 0:
-                total_pebbles = levels_gained * pebbles_per_level
-                if await _credit_pebbles_reward(message.author.id, total_pebbles):
-                    pebbles_awarded = total_pebbles
 
             reward_parts: List[str] = []
             if added_roles:
@@ -2366,14 +2266,6 @@ class LevelingCog(commands.Cog):
                         "leveling.level_up.reward_roles",
                         lang,
                         roles=", ".join(r.mention for r in added_roles),
-                    )
-                )
-            if pebbles_awarded > 0:
-                reward_parts.append(
-                    get_string(
-                        "leveling.level_up.reward_pebbles",
-                        lang,
-                        amount=f"{pebbles_awarded:,}",
                     )
                 )
             rewards_text = " | ".join(reward_parts)
