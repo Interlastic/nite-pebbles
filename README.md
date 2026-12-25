@@ -287,6 +287,30 @@ register_dashboard_button(MyFeatureDashButton)
 
 > **Note**: Importing the UI file in your extension's `setup` or main file ensures it is registered when Nite loads your pebble.
 
+### Settings Registry (`/ask` Integration)
+
+To expose guild settings to NiteBot's `/ask` assistant safely (with type validation and bounds checking), register them with `core.settings_registry.register_setting`. Guard the import so your pebble still loads cleanly under the standalone testing shim.
+
+```python
+def _register_my_settings() -> None:
+    try:
+        from core.settings_registry import register_setting
+    except ImportError:
+        return
+
+    register_setting(
+        key="my_feature.enabled",
+        description="Enable or disable My Feature on this server.",
+        value_type="bool",          # bool, int, enum, json, channel_id, role_id_list, etc.
+        default=True,
+        category="my_feature",
+        storage_path=("my_feature", "enabled"),
+        source="my_feature",
+    )
+
+_register_my_settings()
+```
+
 ### Creating & Registering a Pebble
 
 Pebbles are regular discord.py extensions. This means they should be structured as a standard Cog with a `setup` function.
@@ -374,6 +398,19 @@ To add or update credits, edit the `credits` object within `pebbles.json`. It su
 - **Contributers**: Those who added features, fixed bugs, or improved the UI.
 
 Each entry must include a `name` and a short summary of the `contributions`.
+
+---
+
+## Included 1.0 Pebbles
+
+| Extension | Description | Key Integrations |
+| :--- | :--- | :--- |
+| `antiraid` | Deterministic anti-phishing and cross-channel anti-raid protection using bounded in-memory sliding windows and SHA-256 digests (disabled by default per guild). | `/dashboard`, `settings_registry`, `moderation_logs` |
+| `leveling` | Passive message XP with cooldowns, level curves, role rewards (stack or replace), level-up announcements, paginated leaderboards, and rank cards. | `/dashboard`, `settings_registry`, `moderation_logs` |
+| `utilities` | SQL-backed per-guild `/afk` status (auto-clear & mention notices respecting `afk.enabled` and `afk.show_duration`) plus persistent `/remind` and `/reminders`. | `settings_registry` |
+| `role_panels` | Join auto-role (hierarchy and verification-clash aware) and persistent Components V2 button role panels via `/rolepanel`. | `/dashboard`, `settings_registry`, `moderation_logs` |
+| `starboard` | SQL-backed starboard with configurable emoji, threshold, channel, self-star, and ignored channels using Components V2 cards. | `/dashboard`, `settings_registry` |
+| `giveaways` | Persistent SQL-backed giveaways with Components V2 Join buttons, timed auto-draw loop, `/giveaway create\|end\|reroll\|list`, and optional role/level requirements. | `moderation_logs` |
 
 ---
 
