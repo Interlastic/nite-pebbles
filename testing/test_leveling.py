@@ -635,12 +635,27 @@ class TestLevelingStore(unittest.IsolatedAsyncioTestCase):
         await cog.on_member_remove(member)
         self.assertEqual((await store.get_user_stats(1, 100))["xp"], 0)
 
-    async def test_dashboard_builds_all_four_tabs(self):
+    async def test_dashboard_builds_all_five_tabs(self):
+        self.assertEqual(
+            leveling.LevelingDashboardView.TABS,
+            ("general", "multipliers", "announcements", "rewards", "ignores"),
+        )
         server_settings = InMemoryServerSettings(
-            {1: {"language": "en", "leveling": {"enabled": True, "card_accent_color": "#57F287"}}}
+            {
+                1: {
+                    "language": "en",
+                    "leveling": {
+                        "enabled": True,
+                        "card_accent_color": "#57F287",
+                        "role_rewards": {"5": 500, "10": 1000},
+                    },
+                }
+            }
         )
         bot = MagicMock(server_settings=server_settings)
         guild = MagicMock(id=1)
+        guild.get_role = MagicMock(side_effect=lambda rid: MagicMock(id=rid, name=f"Role{rid}"))
+        guild.get_channel = MagicMock(side_effect=lambda cid: MagicMock(id=cid, name=f"chan-{cid}"))
         user = MagicMock(id=100)
         for tab in leveling.LevelingDashboardView.TABS:
             view = leveling.LevelingDashboardView(bot, server_settings, guild, user, active_tab=tab)
@@ -657,6 +672,29 @@ class TestLevelingStore(unittest.IsolatedAsyncioTestCase):
         )
         await standalone_view.build()
         self.assertEqual(len(dash_view._items[0].args), len(standalone_view._items[0].args) + 1)
+
+    async def test_role_reward_modal_saves_and_clears_selection(self):
+        server_settings = InMemoryServerSettings(
+            {1: {"language": "en", "leveling": {"enabled": True, "role_rewards": {}}}}
+        )
+        bot = MagicMock(server_settings=server_settings)
+        guild = MagicMock(id=1)
+        guild.get_role = MagicMock(return_value=MagicMock(id=777, name="Regular"))
+        user = MagicMock(id=100)
+        view = leveling.LevelingDashboardView(bot, server_settings, guild, user, active_tab="rewards")
+        view._selected_reward_role_id = 777
+
+        modal = leveling.LevelingRoleRewardModal(view, 777, "en")
+        modal.level_input.value = "15"
+        interaction = MagicMock()
+        interaction.response = MagicMock()
+        interaction.response.edit_message = AsyncMock()
+
+        await modal.on_submit(interaction)
+        cfg = await leveling.get_leveling_config(server_settings, 1)
+        self.assertEqual(cfg["role_rewards"], {"15": 777})
+        self.assertIsNone(view._selected_reward_role_id)
+        interaction.response.edit_message.assert_awaited_once()
 
 
 class TestLocalesAndStaticCompliance(unittest.TestCase):
