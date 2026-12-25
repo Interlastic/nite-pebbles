@@ -1,0 +1,484 @@
+"""Offline unit tests for the Leveling & XP pebble (leveling.py)."""
+
+from __future__ import annotations
+
+import ast
+import json
+import sys
+import types
+import unittest
+from pathlib import Path
+from typing import Any, Dict, List
+from unittest.mock import AsyncMock, MagicMock
+
+TESTING_DIR = Path(__file__).resolve().parent
+PEBBLES_ROOT = TESTING_DIR.parent
+NITEBOT_ROOT = Path("/home/antigravity/Interlastic/nitebot")
+
+for p in (str(PEBBLES_ROOT), str(NITEBOT_ROOT)):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+# Cleanly mock discord and NiteBot runtime modules when running offline without discord.py
+if "discord" not in sys.modules:
+    try:
+        import discord  # noqa: F401
+    except ImportError:
+        discord_mod = types.ModuleType("discord")
+
+        class _Member:
+            pass
+
+        class _Role:
+            pass
+
+        class _Permissions:
+            def __init__(self, **kwargs):
+                self.kwargs = kwargs
+
+        class _Color:
+            @staticmethod
+            def blurple():
+                return 0x5865F2
+
+            @staticmethod
+            def green():
+                return 0x57F287
+
+            @staticmethod
+            def red():
+                return 0xED4245
+
+        class _ButtonStyle:
+            primary = 1
+            secondary = 2
+            success = 3
+            danger = 4
+
+        class _HTTPException(Exception):
+            pass
+
+        class _Forbidden(_HTTPException):
+            pass
+
+        discord_mod.Member = _Member
+        discord_mod.Role = _Role
+        discord_mod.Guild = MagicMock
+        discord_mod.Message = MagicMock
+        discord_mod.Interaction = MagicMock
+        discord_mod.Permissions = _Permissions
+        discord_mod.Color = _Color
+        discord_mod.ButtonStyle = _ButtonStyle
+        discord_mod.HTTPException = _HTTPException
+        discord_mod.Forbidden = _Forbidden
+        discord_mod.abc = types.SimpleNamespace(User=object)
+
+        ui_mod = types.ModuleType("discord.ui")
+
+        class _LayoutView:
+            def __init__(self, *args, **kwargs):
+                self._items = []
+
+            def clear_items(self):
+                self._items.clear()
+
+            def add_item(self, item):
+                self._items.append(item)
+
+        class _Modal:
+            def __init__(self, *args, **kwargs):
+                self._items = []
+
+            def add_item(self, item):
+                self._items.append(item)
+
+        class _Button:
+            def __init__(self, *args, **kwargs):
+                self.kwargs = kwargs
+
+        ui_mod.LayoutView = _LayoutView
+        ui_mod.Modal = _Modal
+        ui_mod.Button = _Button
+        ui_mod.TextInput = MagicMock
+        ui_mod.TextDisplay = MagicMock
+        ui_mod.Separator = MagicMock
+        ui_mod.Section = MagicMock
+        ui_mod.Thumbnail = MagicMock
+        ui_mod.Container = MagicMock
+        ui_mod.ActionRow = MagicMock
+        ui_mod.Item = object
+
+        app_commands_mod = types.ModuleType("discord.app_commands")
+
+        class _Group:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def command(self, *args, **kwargs):
+                return lambda fn: fn
+
+        class _RangeMeta(type):
+            def __getitem__(cls, item):
+                return int
+
+        class _Range(metaclass=_RangeMeta):
+            pass
+
+        app_commands_mod.Group = _Group
+        app_commands_mod.Range = _Range
+        app_commands_mod.command = lambda *a, **kw: (lambda fn: fn)
+        app_commands_mod.guild_only = lambda *a, **kw: (lambda fn: fn)
+        app_commands_mod.describe = lambda *a, **kw: (lambda fn: fn)
+
+        ext_mod = types.ModuleType("discord.ext")
+        commands_mod = types.ModuleType("discord.ext.commands")
+
+        class _Cog:
+            @staticmethod
+            def listener(*args, **kwargs):
+                return lambda fn: fn
+
+        commands_mod.Cog = _Cog
+        commands_mod.Bot = MagicMock
+
+        discord_mod.ui = ui_mod
+        discord_mod.app_commands = app_commands_mod
+        ext_mod.commands = commands_mod
+
+        sys.modules["discord"] = discord_mod
+        sys.modules["discord.ui"] = ui_mod
+        sys.modules["discord.app_commands"] = app_commands_mod
+        sys.modules["discord.ext"] = ext_mod
+        sys.modules["discord.ext.commands"] = commands_mod
+
+if "core.db_manager" not in sys.modules:
+    core_pkg = sys.modules.get("core") or types.ModuleType("core")
+    if not hasattr(core_pkg, "__path__"):
+        core_pkg.__path__ = [str(NITEBOT_ROOT / "core")]
+    db_mod = types.ModuleType("core.db_manager")
+    db_mod.db = MagicMock(enabled=False, pool=None)
+    sys.modules["core"] = core_pkg
+    sys.modules["core.db_manager"] = db_mod
+
+if "ui_templates" not in sys.modules:
+    ui_tpl_mod = types.ModuleType("ui_templates")
+    ui_tpl_mod.template = MagicMock()
+    sys.modules["ui_templates"] = ui_tpl_mod
+
+if "locales" not in sys.modules:
+    locales_mod = types.ModuleType("locales")
+    locales_mod.get_string = lambda key, lang="en", **kw: key
+    locales_mod.resolve_locale = AsyncMock(return_value="en")
+    sys.modules["locales"] = locales_mod
+
+import discord
+import leveling
+from leveling import (
+    DEFAULT_LEVELING_CONFIG,
+    LevelingCog,
+    LevelingStore,
+    build_progress_bar,
+    compute_role_reward_changes,
+    level_from_xp,
+    normalize_leveling_config,
+    total_xp_for_level,
+    validate_role_rewards_map,
+    xp_for_level,
+)
+
+
+class InMemoryDB:
+    """Minimal in-memory stub matching core.db_manager global_data API."""
+
+    def __init__(self):
+        self.enabled = False
+        self.pool = None
+        self._data: Dict[str, Any] = {}
+
+    async def get_global_data(self, key: str):
+        return self._data.get(key)
+
+    async def save_global_data(self, key: str, value: Any):
+        self._data[key] = value
+
+
+class InMemoryServerSettings:
+    """Minimal in-memory ServerSettings stub."""
+
+    def __init__(self, initial: Dict[int, Dict[str, Any]] | None = None):
+        self.store: Dict[int, Dict[str, Any]] = initial or {}
+
+    async def get_settings(self, guild_id: int) -> Dict[str, Any]:
+        return dict(self.store.get(guild_id, {"language": "en"}))
+
+    async def update_settings(self, guild_id: int, new_settings: Dict[str, Any]) -> None:
+        self.store[guild_id] = dict(new_settings)
+
+
+def _flatten_keys(d: Dict[str, Any], prefix: str = "") -> Dict[str, Any]:
+    out: Dict[str, Any] = {}
+    for k, v in d.items():
+        full = f"{prefix}.{k}" if prefix else k
+        if isinstance(v, dict):
+            out.update(_flatten_keys(v, full))
+        else:
+            out[full] = v
+    return out
+
+
+class TestXPCurveMath(unittest.TestCase):
+    def test_xp_for_level_formula(self):
+        self.assertEqual(xp_for_level(-1), 0)
+        self.assertEqual(xp_for_level(0), 100)
+        self.assertEqual(xp_for_level(1), 155)
+        self.assertEqual(xp_for_level(2), 220)
+        self.assertEqual(xp_for_level(5), 5 * 25 + 250 + 100)
+
+    def test_total_xp_and_level_from_xp_roundtrip(self):
+        self.assertEqual(level_from_xp(0), (0, 0, 100))
+        self.assertEqual(level_from_xp(-50), (0, 0, 100))
+        self.assertEqual(level_from_xp(99), (0, 99, 100))
+        self.assertEqual(level_from_xp(100), (1, 0, 155))
+        self.assertEqual(level_from_xp(254), (1, 154, 155))
+        self.assertEqual(level_from_xp(255), (2, 0, 220))
+
+        for lvl in range(0, 20):
+            total = total_xp_for_level(lvl)
+            computed_lvl, into, needed = level_from_xp(total)
+            self.assertEqual(computed_lvl, lvl)
+            self.assertEqual(into, 0)
+            self.assertEqual(needed, xp_for_level(lvl))
+
+    def test_progress_bar(self):
+        self.assertEqual(build_progress_bar(0, 100, length=10), "`[░░░░░░░░░░] 0%`")
+        self.assertEqual(build_progress_bar(50, 100, length=10), "`[█████░░░░░] 50%`")
+        self.assertEqual(build_progress_bar(100, 100, length=10), "`[██████████] 100%`")
+
+
+class TestRoleRewards(unittest.TestCase):
+    def test_stack_rewards_adds_all_eligible_missing(self):
+        rewards = {"1": 101, "5": 105, "10": 110}
+        to_add, to_remove = compute_role_reward_changes(
+            level=6,
+            role_rewards=rewards,
+            stack_rewards=True,
+            current_role_ids={101},
+        )
+        self.assertEqual(to_add, [105])
+        self.assertEqual(to_remove, [])
+
+    def test_replace_rewards_keeps_only_highest(self):
+        rewards = {"1": 101, "5": 105, "10": 110}
+        to_add, to_remove = compute_role_reward_changes(
+            level=6,
+            role_rewards=rewards,
+            stack_rewards=False,
+            current_role_ids={101, 999},
+        )
+        self.assertEqual(to_add, [105])
+        self.assertEqual(to_remove, [101])
+
+    def test_no_eligible_rewards(self):
+        rewards = {"5": 105, "10": 110}
+        to_add, to_remove = compute_role_reward_changes(
+            level=2,
+            role_rewards=rewards,
+            stack_rewards=False,
+            current_role_ids={999},
+        )
+        self.assertEqual(to_add, [])
+        self.assertEqual(to_remove, [])
+
+
+class TestSettingsValidationAndRegistry(unittest.TestCase):
+    def test_normalize_config_defaults_and_clamping(self):
+        cfg = normalize_leveling_config(None)
+        self.assertEqual(cfg, DEFAULT_LEVELING_CONFIG)
+        self.assertFalse(cfg["enabled"])
+
+        messy = normalize_leveling_config(
+            {
+                "enabled": True,
+                "cooldown_seconds": 99999,
+                "xp_min": 50,
+                "xp_max": 10,
+                "announce_mode": "disabled",
+                "announce_channel_id": "123456",
+                "ignored_channel_ids": ["111", 111, "bad"],
+                "ignored_role_ids": ["222", "nope"],
+                "role_rewards": {"5": "333", "0": "444", "bad": "555"},
+                "stack_rewards": False,
+            }
+        )
+        self.assertTrue(messy["enabled"])
+        self.assertEqual(messy["cooldown_seconds"], 3600)
+        self.assertEqual(messy["xp_min"], 10)
+        self.assertEqual(messy["xp_max"], 50)
+        self.assertEqual(messy["announce_mode"], "off")
+        self.assertEqual(messy["announce_channel_id"], 123456)
+        self.assertEqual(messy["ignored_channel_ids"], [111])
+        self.assertEqual(messy["ignored_role_ids"], [222])
+        self.assertEqual(messy["role_rewards"], {"5": 333})
+        self.assertFalse(messy["stack_rewards"])
+
+    def test_validate_role_rewards_map(self):
+        valid = validate_role_rewards_map({"5": "<@&123456789>", "10": 987654321})
+        self.assertEqual(valid, {"5": 123456789, "10": 987654321})
+
+        with self.assertRaises(ValueError):
+            validate_role_rewards_map("not-a-dict")
+        with self.assertRaises(ValueError):
+            validate_role_rewards_map({"0": "123"})
+        with self.assertRaises(ValueError):
+            validate_role_rewards_map({"5": "not-a-role"})
+
+    def test_settings_registry_keys_registered(self):
+        from core.settings_registry import settings_registry
+
+        leveling.register_leveling_settings()
+        expected_keys = [
+            "leveling.enabled",
+            "leveling.cooldown_seconds",
+            "leveling.xp_min",
+            "leveling.xp_max",
+            "leveling.announce_mode",
+            "leveling.announce_channel_id",
+            "leveling.ignored_channel_ids",
+            "leveling.ignored_role_ids",
+            "leveling.role_rewards",
+            "leveling.stack_rewards",
+        ]
+        for key in expected_keys:
+            defn = settings_registry.get(key)
+            self.assertIsNotNone(defn, f"Missing setting registration: {key}")
+            self.assertEqual(defn.category, "leveling")
+
+
+class TestCooldownAndEligibility(unittest.TestCase):
+    def setUp(self):
+        bot = MagicMock()
+        self.cog = LevelingCog(bot, store=LevelingStore(InMemoryDB()))
+
+    def _make_message(
+        self,
+        *,
+        guild_id: int = 1,
+        channel_id: int = 10,
+        parent_id: int | None = None,
+        user_id: int = 100,
+        is_bot: bool = False,
+        role_ids: List[int] | None = None,
+    ):
+        msg = MagicMock()
+        msg.guild = MagicMock(id=guild_id)
+        msg.channel = MagicMock(id=channel_id, parent_id=parent_id)
+        author = MagicMock(spec=discord.Member)
+        author.id = user_id
+        author.bot = is_bot
+        author.roles = [MagicMock(id=rid) for rid in (role_ids or [])]
+        msg.author = author
+        return msg
+
+    def test_cooldown_enforcement(self):
+        self.assertFalse(self.cog._is_on_cooldown(1, 100, 60, now=1000.0))
+        self.cog._record_cooldown(1, 100, now=1000.0)
+        self.assertTrue(self.cog._is_on_cooldown(1, 100, 60, now=1030.0))
+        self.assertFalse(self.cog._is_on_cooldown(1, 100, 60, now=1060.0))
+        self.assertFalse(self.cog._is_on_cooldown(1, 100, 0, now=1001.0))
+
+    def test_ignored_channels_and_roles(self):
+        cfg = normalize_leveling_config(
+            {
+                "enabled": True,
+                "ignored_channel_ids": [10],
+                "ignored_role_ids": [50],
+            }
+        )
+        # Ignored channel
+        self.assertFalse(self.cog._is_message_eligible(self._make_message(channel_id=10), cfg))
+        # Thread inside ignored parent channel
+        self.assertFalse(self.cog._is_message_eligible(self._make_message(channel_id=99, parent_id=10), cfg))
+        # Ignored role
+        self.assertFalse(self.cog._is_message_eligible(self._make_message(channel_id=20, role_ids=[50]), cfg))
+        # Bot user
+        self.assertFalse(self.cog._is_message_eligible(self._make_message(channel_id=20, is_bot=True), cfg))
+        # Eligible user
+        self.assertTrue(self.cog._is_message_eligible(self._make_message(channel_id=20, role_ids=[99]), cfg))
+        # Disabled guild
+        cfg["enabled"] = False
+        self.assertFalse(self.cog._is_message_eligible(self._make_message(channel_id=20), cfg))
+
+
+class TestLevelingStore(unittest.IsolatedAsyncioTestCase):
+    async def test_store_crud_and_leaderboard(self):
+        store = LevelingStore(InMemoryDB())
+        await store.add_xp(1, 100, 150)
+        await store.add_xp(1, 200, 300)
+        await store.add_xp(1, 300, 50)
+
+        entries, total = await store.get_leaderboard(1, limit=2, offset=0)
+        self.assertEqual(total, 3)
+        self.assertEqual([e["user_id"] for e in entries], [200, 100])
+        self.assertEqual(await store.get_user_rank(1, 200), 1)
+        self.assertEqual(await store.get_user_rank(1, 100), 2)
+        self.assertEqual(await store.get_user_rank(1, 300), 3)
+
+        await store.set_xp(1, 300, 500)
+        self.assertEqual(await store.get_user_rank(1, 300), 1)
+
+        await store.reset_user(1, 300)
+        self.assertIsNone(await store.get_user_rank(1, 300))
+        stats = await store.get_user_stats(1, 300)
+        self.assertEqual(stats, {"xp": 0, "messages": 0})
+
+
+class TestLocalesAndStaticCompliance(unittest.TestCase):
+    def test_locale_en_de_pl_parity(self):
+        loaded = {}
+        for lang in ("en", "de", "pl"):
+            path = PEBBLES_ROOT / "locales" / f"{lang}.json"
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.assertIn("leveling", data)
+            loaded[lang] = _flatten_keys(data["leveling"])
+
+        en_keys = set(loaded["en"].keys())
+        self.assertEqual(en_keys, set(loaded["de"].keys()))
+        self.assertEqual(en_keys, set(loaded["pl"].keys()))
+
+        # Ensure no standard Unicode emojis in leveling locale values
+        forbidden_emojis = ("🏆", "✨", "🏅", "🚨", "✅", "❌", "⚠️")
+        for lang, kv in loaded.items():
+            for key, val in kv.items():
+                if isinstance(val, str):
+                    for em in forbidden_emojis:
+                        self.assertNotIn(em, val, f"Unicode emoji {em} found in {lang}: leveling.{key}")
+
+    def test_command_locales_parity(self):
+        de = json.loads((PEBBLES_ROOT / "locales" / "commands" / "de.json").read_text(encoding="utf-8"))
+        pl = json.loads((PEBBLES_ROOT / "locales" / "commands" / "pl.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(de.keys()), set(pl.keys()))
+        for cmd in (
+            "rank",
+            "leaderboard",
+            "leveling",
+            "leveling toggle",
+            "leveling reward-add",
+            "leveling reward-remove",
+            "leveling rewards",
+            "leveling set-xp",
+            "leveling reset",
+            "leveling settings",
+        ):
+            self.assertIn(cmd, de)
+            self.assertIn(cmd, pl)
+
+    def test_ast_syntax_and_no_embeds(self):
+        src = (PEBBLES_ROOT / "leveling.py").read_text(encoding="utf-8")
+        tree = ast.parse(src, filename="leveling.py")
+        self.assertIsNotNone(tree)
+        self.assertNotIn("discord.Embed", src)
+        self.assertNotIn("Embed(", src)
+
+
+if __name__ == "__main__":
+    unittest.main()

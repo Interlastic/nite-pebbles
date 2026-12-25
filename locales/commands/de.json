@@ -732,5 +732,88 @@
     "name": "vorlagen",
     "description": "Team-Schnellantworten für diesen Server erstellen, bearbeiten oder löschen",
     "parameters": {}
+  },
+  "rank": {
+    "name": "rang",
+    "description": "Zeige dein Level und deinen XP-Fortschritt oder den eines anderen Mitglieds",
+    "parameters": {
+      "member": {
+        "name": "mitglied",
+        "description": "Mitglied, dessen Rang geprüft werden soll (standardmäßig du)"
+      }
+    }
+  },
+  "leaderboard": {
+    "name": "rangliste",
+    "description": "Zeige die Server-XP-Rangliste",
+    "parameters": {}
+  },
+  "leveling": {
+    "name": "leveling",
+    "description": "Konfiguriere Server-Leveling, XP und Rollenbelohnungen",
+    "parameters": {}
+  },
+  "leveling toggle": {
+    "name": "umschalten",
+    "description": "Aktiviere oder deaktiviere Leveling auf diesem Server",
+    "parameters": {}
+  },
+  "leveling reward-add": {
+    "name": "belohnung-hinzufügen",
+    "description": "Füge eine Rollenbelohnung für ein bestimmtes Level hinzu",
+    "parameters": {
+      "level": {
+        "name": "level",
+        "description": "Erforderliches Level für die Rolle (1-1000)"
+      },
+      "role": {
+        "name": "rolle",
+        "description": "Rolle, die vergeben werden soll"
+      }
+    }
+  },
+  "leveling reward-remove": {
+    "name": "belohnung-entfernen",
+    "description": "Entferne eine Level-Rollenbelohnung",
+    "parameters": {
+      "level": {
+        "name": "level",
+        "description": "Level, dessen Rollenbelohnung entfernt werden soll"
+      }
+    }
+  },
+  "leveling rewards": {
+    "name": "belohnungen",
+    "description": "Liste alle konfigurierten Level-Rollenbelohnungen auf",
+    "parameters": {}
+  },
+  "leveling set-xp": {
+    "name": "xp-setzen",
+    "description": "Setze die Gesamt-XP eines Mitglieds",
+    "parameters": {
+      "member": {
+        "name": "mitglied",
+        "description": "Zielmitglied"
+      },
+      "xp": {
+        "name": "xp",
+        "description": "Neuer Gesamt-XP-Wert (0 oder höher)"
+      }
+    }
+  },
+  "leveling reset": {
+    "name": "zurücksetzen",
+    "description": "Setze XP und Level eines Mitglieds zurück",
+    "parameters": {
+      "member": {
+        "name": "mitglied",
+        "description": "Mitglied, das zurückgesetzt werden soll"
+      }
+    }
+  },
+  "leveling settings": {
+    "name": "einstellungen",
+    "description": "Öffne das interaktive Leveling-Dashboard",
+    "parameters": {}
   }
 }

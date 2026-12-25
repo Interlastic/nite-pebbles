@@ -637,14 +637,17 @@
       "body": "**Level:** {level}\n**Rang:** #{rank}\n**Gesamt-XP:** {total_xp}\n**Fortschritt:** {current} / {needed} XP\n{progress}\n**Nachrichten:** {messages}"
     },
     "leaderboard": {
-      "title": "🏆 Rangliste",
+      "title": "<:cb:1494012289601503324> Rangliste",
       "empty": "Noch keine XP-Daten — Chatte, um XP zu verdienen!",
       "prev": "Zurück",
-      "next": "Weiter"
+      "next": "Weiter",
+      "row": "**#{rank}** {user} — Level **{level}** ({xp} XP)",
+      "footer_ranked": "Seite {page}/{pages} • Dein Rang: #{rank} (Level {level}, {xp} XP)",
+      "footer_unranked": "Seite {page}/{pages} • Du bist noch nicht platziert"
     },
     "level_up": {
       "title": "Level Up!",
-      "message": "✨ {user} hat gerade **Level {level}** erreicht!"
+      "message": "<:ch:1481722599590334565> {user} hat gerade **Level {level}** erreicht!"
     },
     "give_xp": {
       "title": "XP vergeben",
@@ -664,7 +667,10 @@
       "disabled": "Das Leveling-System ist auf diesem Server nicht aktiviert.",
       "no_data_title": "Keine Daten",
       "no_data": "**{user}** hat noch keine XP verdient.",
-      "no_perm_title": "Keine Berechtigung"
+      "no_perm_title": "Keine Berechtigung",
+      "not_your_menu": "Dieses Menü gehört jemand anderem.",
+      "manage_guild_required": "Du benötigst die Berechtigung **Server verwalten**, um das zu tun.",
+      "invalid_title": "Ungültige Eingabe"
     },
     "settings": {
       "title": "<:cb:1494012289601503324> Leveling-Einstellungen",
@@ -697,11 +703,11 @@
       "roles_edit_ignored": "Ignorierte Rollen bearbeiten",
       "roles_edit_mult": "Multiplikatoren bearbeiten",
       "roles_none": "*Keine*",
-      "level_roles_title": "🏅 Level-Rollenbelohnungen",
+      "level_roles_title": "<:hub:1495443239237324922> Level-Rollenbelohnungen",
       "level_roles_desc": "Rollen, die automatisch vergeben werden, wenn ein Nutzer ein Level erreicht:\n{roles}",
       "level_roles_edit": "Level-Rollen bearbeiten",
       "level_roles_empty": "*Keine konfiguriert*",
-      "announce_title": "🚨 Ankündigungen",
+      "announce_title": "<:wn:1520360511039082537> Ankündigungen",
       "announce_desc": "**Level-Up-Ankündigungsmodus:** {mode}",
       "announce_mode_disabled": "Deaktiviert",
       "announce_mode_current": "Aktueller Kanal",
@@ -740,6 +746,30 @@
       "formula_label": "Formel (max. 50 Zeichen, 'level' als Variable)",
       "formula_placeholder": "z.B. 100 * level ** 1.5",
       "formula_fallback_warning": "<:wn:1520360511039082537> Deine Formel konnte nicht validiert werden — sie fällt auf die Standardkurve zurück (`100 * level ** 1.5`). Überprüfe, ob du nur `level` als Variable und Standard-Rechenoperatoren verwendest."
+    },
+    "dashboard": {
+      "button_label": "Leveling",
+      "summary": "**Status:** {status}\n**XP-Bereich:** {xp_min}–{xp_max} XP / Nachricht\n**Abkühlzeit:** {cooldown}s\n**Ankündigungen:** {announce}\n**Rollenbelohnungen:** {rewards_count} konfiguriert ({stack_mode})",
+      "stack_yes": "Stapeln",
+      "stack_no": "Höchste ersetzen",
+      "toggle_stack_btn": "Stapeln/Ersetzen wechseln"
+    },
+    "admin": {
+      "toggle_title": "Leveling aktualisiert",
+      "toggle_desc": "Leveling ist jetzt: {status}",
+      "reward_added_title": "Rollenbelohnung hinzugefügt",
+      "reward_added_desc": "Mitglieder, die **Level {level}** erreichen, erhalten jetzt {role}.",
+      "reward_removed_title": "Rollenbelohnung entfernt",
+      "reward_removed_desc": "Die Rollenbelohnung für **Level {level}** wurde entfernt.",
+      "reward_missing_title": "Belohnung nicht gefunden",
+      "reward_missing_desc": "Für **Level {level}** ist keine Rollenbelohnung konfiguriert.",
+      "reward_row": "**Level {level}** — {role}",
+      "set_xp_title": "XP aktualisiert",
+      "set_xp_desc": "XP von {user} auf **{xp} XP** gesetzt (Level **{level}**)."
+    },
+    "modlog": {
+      "set_xp": "{moderator} hat die XP von {user} auf **{xp} XP** gesetzt (Level **{level}**).",
+      "reset": "{moderator} hat XP und Level von {user} zurückgesetzt."
     }
   },
   "serverinfo": {
