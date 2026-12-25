@@ -26,9 +26,6 @@ from ui_templates import template
 EMOJI_SUCCESS = "<:ch:1481722599590334565>"
 EMOJI_ERROR = "<:cr:1481722596327297177>"
 EMOJI_WARN = "<:wn:1520360511039082537>"
-EMOJI_STATS = "<:cb:1494012289601503324>"
-EMOJI_CONFIG = "<:cobo:1493663694289371360>"
-EMOJI_ROLES = "<:hub:1495443239237324922>"
 
 ANNOUNCE_MODES: Tuple[str, ...] = ("current", "channel", "dm", "off")
 COMMAND_PREFIXES: Tuple[str, ...] = ("/", "!", "?", ".")

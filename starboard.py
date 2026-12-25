@@ -26,8 +26,6 @@ from ui_templates import template
 EMOJI_SUCCESS = "<:ch:1481722599590334565>"
 EMOJI_ERROR = "<:cr:1481722596327297177>"
 EMOJI_WARN = "<:wn:1520360511039082537>"
-EMOJI_STATS = "<:cb:1494012289601503324>"
-EMOJI_CONFIG = "<:cobo:1493663694289371360>"
 
 CUSTOM_EMOJI_RE = re.compile(r"^<a?:(?P<name>[^:]+):(?P<id>\d+)>$")
 HEX_COLOR_RE = re.compile(r"^#?([0-9a-fA-F]{6})$")
@@ -603,7 +601,7 @@ class StarboardCardView(ui.LayoutView):
             body = get_string("starboard.card.empty_content", lang)
 
         children: List[Any] = [
-            ui.TextDisplay(content=f"### {EMOJI_STATS} {header}"),
+            ui.TextDisplay(content=f"### {header}"),
             ui.Separator(visible=True),
         ]
 

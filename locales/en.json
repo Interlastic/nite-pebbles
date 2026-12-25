@@ -660,11 +660,11 @@
   },
   "leveling": {
     "rank": {
-      "title": "<:cb:1494012289601503324> {user}'s Rank",
+      "title": "{user}'s Rank",
       "body": "**Level:** {level}\n**Rank:** #{rank}\n**Total XP:** {total_xp}\n**Progress:** {current} / {needed} XP\n{progress}\n**Messages:** {messages}"
     },
     "leaderboard": {
-      "title": "<:cb:1494012289601503324> Leaderboard",
+      "title": "Leaderboard",
       "empty": "No XP data yet — start chatting to earn XP!",
       "prev": "Previous",
       "next": "Next",
@@ -703,7 +703,7 @@
       "invalid_title": "Invalid Input"
     },
     "settings": {
-      "title": "<:cb:1494012289601503324> Leveling Settings",
+      "title": "Leveling Settings",
       "enabled_yes": "<:ch:1481722599590334565> Enabled",
       "enabled_no": "<:cr:1481722596327297177> Disabled",
       "toggle_enable": "Enable Leveling",
@@ -718,22 +718,22 @@
       "page_level_roles": "Level Roles",
       "page_announcements": "Announcements",
       "page_formula": "Formula",
-      "xp_title": "<:cobo:1493663694289371360> XP Configuration",
+      "xp_title": "XP Configuration",
       "xp_desc": "**Min XP per message:** {xp_min}\n**Max XP per message:** {xp_max}\n**Cooldown:** {cooldown} seconds\n**Min message length:** {min_length} characters",
       "xp_edit_btn": "Edit XP Settings",
-      "channels_title": "<:cb:1494012289601503324> Channel Filters",
+      "channels_title": "Channel Filters",
       "channels_desc": "**Mode:** {mode}\n\n**Channels:**\n{channels}",
       "channel_mode_blacklist": "Blacklist (XP everywhere except listed)",
       "channel_mode_whitelist": "Whitelist (XP only in listed channels)",
       "channel_mode_toggle": "Mode: {mode}",
       "channel_edit_btn": "Edit Channel List",
       "channel_list_empty": "*None — all channels apply*",
-      "roles_title": "<:hub:1495443239237324922> Role Settings",
+      "roles_title": "Role Settings",
       "roles_desc": "**Ignored Roles** (no XP gain):\n{ignored}\n\n**XP Multipliers:**\n{multipliers}",
       "roles_edit_ignored": "Edit Ignored Roles",
       "roles_edit_mult": "Edit Multipliers",
       "roles_none": "*None*",
-      "level_roles_title": "<:hub:1495443239237324922> Level Role Rewards",
+      "level_roles_title": "Level Role Rewards",
       "level_roles_desc": "Roles automatically assigned when a user reaches a level:\n{roles}",
       "level_roles_edit": "Edit Level Roles",
       "level_roles_empty": "*None configured*",
@@ -745,7 +745,7 @@
       "announce_mode_dm": "DM User",
       "announce_cycle_btn": "Mode: {mode} (click to cycle)",
       "announce_channel_btn": "Set Custom Channel",
-      "formula_title": "<:cobo:1493663694289371360> Level Curve Formula",
+      "formula_title": "Level Curve Formula",
       "formula_desc": "**Current Formula:** `{formula}`\n\nUse `level` as the variable. The result is the XP required to advance from one level to the next.\n\n**XP Required per Level:**\n{curve}",
       "formula_edit_btn": "Edit Formula",
       "formula_reset_btn": "Reset to Default"
