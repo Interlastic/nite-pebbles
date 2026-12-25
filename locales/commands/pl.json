@@ -732,5 +732,88 @@
     "name": "szablony",
     "description": "Twórz, edytuj lub usuwaj szybkie odpowiedzi zespołu na tym serwerze",
     "parameters": {}
+  },
+  "rank": {
+    "name": "ranga",
+    "description": "Zobacz swój poziom i postęp XP lub innego członka",
+    "parameters": {
+      "member": {
+        "name": "członek",
+        "description": "Członek, którego rangę chcesz sprawdzić (domyślnie Ty)"
+      }
+    }
+  },
+  "leaderboard": {
+    "name": "ranking",
+    "description": "Zobacz serwerową tablicę wyników XP",
+    "parameters": {}
+  },
+  "leveling": {
+    "name": "poziomy",
+    "description": "Konfiguruj system poziomów, XP i nagród ról na serwerze",
+    "parameters": {}
+  },
+  "leveling toggle": {
+    "name": "przełącz",
+    "description": "Włącz lub wyłącz system poziomów na tym serwerze",
+    "parameters": {}
+  },
+  "leveling reward-add": {
+    "name": "dodaj-nagrodę",
+    "description": "Dodaj nagrodę roli za osiągnięcie określonego poziomu",
+    "parameters": {
+      "level": {
+        "name": "poziom",
+        "description": "Poziom wymagany do zdobycia roli (1-1000)"
+      },
+      "role": {
+        "name": "rola",
+        "description": "Rola do przyznania"
+      }
+    }
+  },
+  "leveling reward-remove": {
+    "name": "usuń-nagrodę",
+    "description": "Usuń nagrodę roli za poziom",
+    "parameters": {
+      "level": {
+        "name": "poziom",
+        "description": "Poziom, którego nagroda roli ma zostać usunięta"
+      }
+    }
+  },
+  "leveling rewards": {
+    "name": "nagrody",
+    "description": "Wyświetl skonfigurowane nagrody ról za poziomy",
+    "parameters": {}
+  },
+  "leveling set-xp": {
+    "name": "ustaw-xp",
+    "description": "Ustaw łączne XP członka",
+    "parameters": {
+      "member": {
+        "name": "członek",
+        "description": "Docelowy członek"
+      },
+      "xp": {
+        "name": "xp",
+        "description": "Nowa łączna wartość XP (0 lub więcej)"
+      }
+    }
+  },
+  "leveling reset": {
+    "name": "resetuj",
+    "description": "Zresetuj XP i poziom członka",
+    "parameters": {
+      "member": {
+        "name": "członek",
+        "description": "Członek do zresetowania"
+      }
+    }
+  },
+  "leveling settings": {
+    "name": "ustawienia",
+    "description": "Otwórz interaktywny panel ustawień poziomów",
+    "parameters": {}
   }
 }
