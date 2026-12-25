@@ -982,7 +982,7 @@
       },
       "winners": {
         "name": "gewinner",
-        "description": "Anzahl der Gewinner (1-20)"
+        "description": "Anzahl der Gewinner (1-25)"
       },
       "prize": {
         "name": "preis",
