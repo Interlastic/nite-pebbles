@@ -2626,13 +2626,13 @@
       "protection": {
         "header": "Protection Modules",
         "phishing_label": "Anti-Phishing",
-        "phishing_desc": "Block known scam and phishing domains in real time.",
+        "phishing_desc": "Block malicious scam and phishing links automatically.",
         "redirect_label": "Redirect Check",
-        "redirect_desc": "Follow up to 3 SSRF-safe HTTP redirects to catch obfuscated links.",
-        "raid_label": "Duplicate Raid Guard",
-        "raid_desc": "Catch identical payloads posted across multiple channels.",
-        "burst_label": "Burst Spam Guard",
-        "burst_desc": "Stop rapid bursts of messages, URLs, attachments, or mentions.",
+        "redirect_desc": "Follow shortened links (like bit.ly) to catch hidden scam websites.",
+        "raid_label": "Duplicate Raid",
+        "raid_desc": "Stop the same message being spammed across multiple channels.",
+        "burst_label": "Burst Spam",
+        "burst_desc": "Stop rapid floods of messages, links, files, or mentions.",
         "log_channel_label": "Alert Log Channel",
         "log_channel_placeholder": "Select a channel for Anti-Raid alert cards..."
       },
@@ -2661,18 +2661,24 @@
       },
       "actions": {
         "header": "Escalation Actions",
-        "max_action_label": "Maximum Escalation Action",
+        "max_action_label": "Maximum Action",
         "phishing_min_label": "Phishing Minimum Action",
         "raid_min_label": "Duplicate Raid Minimum Action",
         "burst_min_label": "Burst Spam Minimum Action",
-        "select_placeholder": "Select action..."
+        "select_placeholder": "Select action...",
+        "max_action_desc": "Strongest punishment Anti-Raid is allowed to take.",
+        "phishing_min_desc": "Starting punishment when a scam or phishing link is detected.",
+        "raid_min_desc": "Starting punishment when the same message is spammed across channels.",
+        "burst_min_desc": "Starting punishment when a rapid message/link/mention flood is detected."
       },
       "exemptions": {
         "header": "Exemptions",
         "roles_label": "Exempt Roles",
         "roles_placeholder": "Select roles exempt from Anti-Raid checks...",
         "channels_label": "Exempt Channels",
-        "channels_placeholder": "Select channels exempt from Anti-Raid checks..."
+        "channels_placeholder": "Select channels exempt from Anti-Raid checks...",
+        "roles_desc": "Members with these roles will never be flagged by Anti-Raid.",
+        "channels_desc": "Messages sent in these channels are ignored by Anti-Raid."
       }
     },
     "mod_log_entry": "**Trigger:** {trigger}\n**Member:** {user} (`{user_id}`)\n**Channel:** {channel}\n**Details:** {details}\n**Action:** {action} | **Deleted:** {deleted_count}"

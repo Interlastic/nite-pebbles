@@ -1931,15 +1931,17 @@ class AntiRaidDashboardView(discord.ui.LayoutView):
         )
         placeholder = get_string("antiraid.dashboard.actions.select_placeholder", lang)[:100]
         action_fields = (
-            ("max_action", "antiraid.dashboard.actions.max_action_label"),
-            ("phishing_min_action", "antiraid.dashboard.actions.phishing_min_label"),
-            ("raid_min_action", "antiraid.dashboard.actions.raid_min_label"),
-            ("burst_min_action", "antiraid.dashboard.actions.burst_min_label"),
+            ("max_action", "antiraid.dashboard.actions.max_action_label", "antiraid.dashboard.actions.max_action_desc"),
+            ("phishing_min_action", "antiraid.dashboard.actions.phishing_min_label", "antiraid.dashboard.actions.phishing_min_desc"),
+            ("raid_min_action", "antiraid.dashboard.actions.raid_min_label", "antiraid.dashboard.actions.raid_min_desc"),
+            ("burst_min_action", "antiraid.dashboard.actions.burst_min_label", "antiraid.dashboard.actions.burst_min_desc"),
         )
-        for field_key, label_key in action_fields:
+        for field_key, label_key, desc_key in action_fields:
             current_val = str(config.get(field_key, "delete"))
             items.append(
-                discord.ui.TextDisplay(content=f"**{get_string(label_key, lang)}**")
+                discord.ui.TextDisplay(
+                    content=f"**{get_string(label_key, lang)}**\n-# {get_string(desc_key, lang)}"
+                )
             )
             sel = discord.ui.Select(
                 placeholder=placeholder,
@@ -1974,7 +1976,10 @@ class AntiRaidDashboardView(discord.ui.LayoutView):
 
         items.append(
             discord.ui.TextDisplay(
-                content=f"**{get_string('antiraid.dashboard.exemptions.roles_label', lang)}**"
+                content=(
+                    f"**{get_string('antiraid.dashboard.exemptions.roles_label', lang)}**\n"
+                    f"-# {get_string('antiraid.dashboard.exemptions.roles_desc', lang)}"
+                )
             )
         )
         role_select = discord.ui.RoleSelect(
@@ -1996,7 +2001,10 @@ class AntiRaidDashboardView(discord.ui.LayoutView):
 
         items.append(
             discord.ui.TextDisplay(
-                content=f"**{get_string('antiraid.dashboard.exemptions.channels_label', lang)}**"
+                content=(
+                    f"**{get_string('antiraid.dashboard.exemptions.channels_label', lang)}**\n"
+                    f"-# {get_string('antiraid.dashboard.exemptions.channels_desc', lang)}"
+                )
             )
         )
         chan_select = discord.ui.ChannelSelect(

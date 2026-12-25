@@ -2626,13 +2626,13 @@
       "protection": {
         "header": "Moduły ochrony",
         "phishing_label": "Anti-Phishing",
-        "phishing_desc": "Blokuje znane domeny scamowe i phishingowe w czasie rzeczywistym.",
+        "phishing_desc": "Automatycznie blokuje złośliwe linki phishingowe i oszustwa.",
         "redirect_label": "Sprawdzanie przekierowań",
-        "redirect_desc": "Śledzi do 3 bezpiecznych (SSRF) przekierowań HTTP dla ukrytych linków.",
-        "raid_label": "Ochrona przed raidami (duplikaty)",
-        "raid_desc": "Wykrywa identyczne wiadomości wysyłane na wielu kanałach.",
-        "burst_label": "Ochrona przed serią (burst)",
-        "burst_desc": "Zatrzymuje szybkie serie wiadomości, linków, załączników lub wzmianek.",
+        "redirect_desc": "Śledzi skrócone linki (np. bit.ly), aby wykryć ukryte strony wyłudzające.",
+        "raid_label": "Duplikat-Raid",
+        "raid_desc": "Zatrzymuje tę samą wiadomość spamowaną na wielu kanałach.",
+        "burst_label": "Burst Spam",
+        "burst_desc": "Zatrzymuje gwałtowne fale wiadomości, linków, plików lub wzmianek.",
         "log_channel_label": "Kanał alertów",
         "log_channel_placeholder": "Wybierz kanał dla kart alertów Anti-Raid..."
       },
@@ -2661,18 +2661,24 @@
       },
       "actions": {
         "header": "Akcje eskalacji",
-        "max_action_label": "Maksymalna akcja eskalacji",
+        "max_action_label": "Maksymalna kara",
         "phishing_min_label": "Minimalna akcja dla phishingu",
         "raid_min_label": "Minimalna akcja dla duplikatów (Raid)",
         "burst_min_label": "Minimalna akcja dla spamu (Burst)",
-        "select_placeholder": "Wybierz akcję..."
+        "select_placeholder": "Wybierz akcję...",
+        "max_action_desc": "Najsurowsza kara, jaką Anti-Raid może zastosować.",
+        "phishing_min_desc": "Początkowa kara po wykryciu linku phishingowego lub oszustwa.",
+        "raid_min_desc": "Początkowa kara, gdy ta sama wiadomość jest spamowana na wielu kanałach.",
+        "burst_min_desc": "Początkowa kara po wykryciu gwałtownej fali wiadomości, linków lub wzmianek."
       },
       "exemptions": {
         "header": "Wyjątki",
         "roles_label": "Wykluczone role",
         "roles_placeholder": "Wybierz role zwolnione z kontroli Anti-Raid...",
         "channels_label": "Wykluczone kanały",
-        "channels_placeholder": "Wybierz kanały zwolnione z kontroli Anti-Raid..."
+        "channels_placeholder": "Wybierz kanały zwolnione z kontroli Anti-Raid...",
+        "roles_desc": "Członkowie z tymi rolami nigdy nie będą flagowani przez Anti-Raid.",
+        "channels_desc": "Wiadomości wysyłane na tych kanałach są ignorowane przez Anti-Raid."
       }
     },
     "mod_log_entry": "**Wyzwalacz:** {trigger}\n**Użytkownik:** {user} (`{user_id}`)\n**Kanał:** {channel}\n**Szczegóły:** {details}\n**Akcja:** {action} | **Usunięto:** {deleted_count}"
