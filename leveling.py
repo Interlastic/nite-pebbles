@@ -1750,31 +1750,59 @@ class LevelingDashboardView(ui.LayoutView):
             )
         )
 
-        # Auto-Delete & Accent Color section
-        delete_str = (
-            f"{cfg['announce_delete_after_seconds']}s"
-            if cfg["announce_delete_after_seconds"] > 0
-            else get_string("leveling.dashboard.off_word", lang)
-        )
-        color_desc = get_string(
-            "leveling.dashboard.color_delete_desc",
-            lang,
-            delete_after=delete_str,
-            accent_color=cfg["card_accent_color"],
-        )
-
-        async def _edit_color(interaction: discord.Interaction):
-            cur = await get_leveling_config(self.server_settings, self.guild.id)
-            await interaction.response.send_modal(LevelingAccentColorModal(self, cur, lang))
-
-        items.append(
-            self._make_edit_section(
-                get_string("leveling.dashboard.color_delete_label", lang),
-                color_desc,
-                lang,
-                _edit_color,
+        # Card Accent Color Preset Picker (+ Custom Hex)
+        cur_color = str(cfg.get("card_accent_color") or DEFAULT_ACCENT_COLOR).upper()
+        color_presets = [
+            ("common.colors.blurple", "#5865F2"),
+            ("common.colors.gold", "#F1C40F"),
+            ("common.colors.emerald", "#2ECC71"),
+            ("common.colors.coral_red", "#E74C3C"),
+            ("common.colors.royal_purple", "#9B59B6"),
+            ("common.colors.sky_blue", "#3498DB"),
+            ("common.colors.rose_pink", "#E91E63"),
+            ("common.colors.sunset_orange", "#E67E22"),
+            ("common.colors.slate_gray", "#95A5A6"),
+        ]
+        preset_hexes = {h for _, h in color_presets}
+        color_options = [
+            discord.SelectOption(
+                label=get_string(key, lang),
+                value=hex_val,
+                description=hex_val,
+                default=(cur_color == hex_val),
+            )
+            for key, hex_val in color_presets
+        ]
+        color_options.append(
+            discord.SelectOption(
+                label=get_string("common.colors.custom_hex", lang),
+                value="custom",
+                description=(
+                    cur_color
+                    if cur_color not in preset_hexes
+                    else get_string("common.colors.custom_hex_desc", lang)
+                ),
+                default=(cur_color not in preset_hexes),
             )
         )
+        color_select = ui.Select(
+            placeholder=get_string("common.colors.placeholder", lang),
+            options=color_options,
+        )
+
+        async def _on_color_select(interaction: discord.Interaction):
+            selected = color_select.values[0]
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            if selected == "custom":
+                await interaction.response.send_modal(LevelingAccentColorModal(self, cur, lang))
+                return
+            cur["card_accent_color"] = validate_hex_color(selected)
+            await save_leveling_config(self.server_settings, self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
+
+        color_select.callback = _on_color_select
+        items.append(ui.ActionRow(color_select))
 
         # DM on Reward toggle section
         items.append(

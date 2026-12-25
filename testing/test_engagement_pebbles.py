@@ -830,6 +830,122 @@ class TestEngagementDashboardViews(unittest.IsolatedAsyncioTestCase):
                 await view.build()
                 self.assertEqual(len(view.children), 1)
 
+    def test_all_modal_titles_and_labels_short_en_de_pl(self):
+        """Every modal title and TextInput label across EN, DE, PL for all 6 modules must be <= 38 chars (target <= 32)."""
+        import ast
+        import json
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parent.parent
+        locales = {
+            lang: json.loads((root / "locales" / f"{lang}.json").read_text(encoding="utf-8"))
+            for lang in ("en", "de", "pl")
+        }
+
+        def _get(d, dotted):
+            cur = d
+            for part in dotted.split("."):
+                cur = cur.get(part) if isinstance(cur, dict) else None
+            return cur
+
+        target_files = [
+            "starboard.py",
+            "leveling.py",
+            "giveaways.py",
+            "utilities.py",
+            "antiraid.py",
+            "moderation.py",
+        ]
+        keys = set()
+        for fname in target_files:
+            tree = ast.parse((root / fname).read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ClassDef) and any("Modal" in ast.unparse(b) for b in node.bases):
+                    for n in ast.walk(node):
+                        if isinstance(n, ast.Call):
+                            fn = n.func
+                            name = fn.id if isinstance(fn, ast.Name) else (fn.attr if isinstance(fn, ast.Attribute) else "")
+                            if name in ("__init__", "TextInput"):
+                                for kw in n.keywords:
+                                    if kw.arg in ("title", "label"):
+                                        for sub in ast.walk(kw.value):
+                                            if isinstance(sub, ast.Call):
+                                                sfn = sub.func
+                                                sname = sfn.id if isinstance(sfn, ast.Name) else (sfn.attr if isinstance(sfn, ast.Attribute) else "")
+                                                if sname in ("get_string", "_t", "t") and sub.args and isinstance(sub.args[0], ast.Constant):
+                                                    keys.add(sub.args[0].value)
+
+        # Include dynamic modal title/label keys
+        keys.update({
+            "leveling.modal.channel_multipliers_title",
+            "leveling.modal.multipliers_title",
+            "leveling.modal.channel_multipliers_label",
+            "leveling.modal.multipliers_label",
+            "leveling.modal.channel_title",
+            "leveling.modal.ignored_roles_title",
+            "leveling.modal.channel_label",
+            "leveling.modal.ignored_roles_label",
+            "utilities.dashboard.nick_prefix_text_label",
+            "utilities.dashboard.custom_set_msg_label",
+            "utilities.dashboard.custom_return_msg_label",
+            "utilities.dashboard.custom_mention_msg_label",
+            "common.colors.custom_modal_title",
+            "common.colors.hex_label",
+        })
+
+        self.assertGreater(len(keys), 30)
+        for key in sorted(keys):
+            for lang in ("en", "de", "pl"):
+                val = _get(locales[lang], key)
+                self.assertIsInstance(val, str, f"Missing {lang} key {key}")
+                self.assertLessEqual(
+                    len(val),
+                    38,
+                    f"Modal title/label too long ({len(val)} > 38) for {lang}:{key} = {val!r}",
+                )
+
+    async def test_color_preset_picker_starboard_and_giveaways(self):
+        """Color preset picker has 9 presets + Custom Hex and pre-selects matching preset or custom."""
+        guild = types.SimpleNamespace(id=1001)
+        user = types.SimpleNamespace(id=2002)
+
+        # Starboard with custom color
+        ss_sb = _DummyServerSettings({"language": "en", "starboard": {"card_accent_color": "#123456"}})
+        sb_view = starboard.StarboardDashboardView(None, ss_sb, guild, user, tab="appearance")
+        await sb_view.build()
+        container = sb_view.children[0]
+        selects = [
+            child
+            for item in getattr(container, "children", [])
+            for child in (getattr(item, "children", []) if hasattr(item, "children") else [])
+            if hasattr(child, "options")
+        ]
+        color_selects = [s for s in selects if any(o.value == "custom" for o in s.options)]
+        self.assertEqual(len(color_selects), 1)
+        opts = color_selects[0].options
+        self.assertEqual(len(opts), 10)
+        custom_opt = [o for o in opts if o.value == "custom"][0]
+        self.assertTrue(custom_opt.default)
+        self.assertEqual(custom_opt.description, "#123456")
+
+        # Giveaways with preset color (#2ECC71 Emerald)
+        ss_gw = _DummyServerSettings({"language": "en", "giveaways": {"accent_color": "#2ECC71"}})
+        gw_view = giveaways.GiveawaysDashboardView(None, ss_gw, guild, user, tab="style")
+        await gw_view.build()
+        gw_container = gw_view.children[0]
+        gw_selects = [
+            child
+            for item in getattr(gw_container, "children", [])
+            for child in (getattr(item, "children", []) if hasattr(item, "children") else [])
+            if hasattr(child, "options")
+        ]
+        gw_color_selects = [s for s in gw_selects if any(o.value == "custom" for o in s.options)]
+        self.assertEqual(len(gw_color_selects), 1)
+        gw_opts = gw_color_selects[0].options
+        self.assertEqual(len(gw_opts), 10)
+        emerald_opt = [o for o in gw_opts if o.value == "#2ECC71"][0]
+        self.assertTrue(emerald_opt.default)
+
 
 if __name__ == "__main__":
     unittest.main()

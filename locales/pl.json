@@ -3380,5 +3380,24 @@
             "modal_afk_prefix_help": "Prefiks dodawany do nicku osób AFK (maks. 16 znaków, np. [AFK] ). Puste = domyślny.",
             "modal_rem_limits_help": "Ustaw limit przypomnień na osobę (1-100), minimalny czas w sekundach (10-3600) i maks. dni (1-730)."
         }
+    },
+    "common": {
+        "colors": {
+            "placeholder": "Wybierz kolor karty...",
+            "blurple": "Blurple",
+            "gold": "Złoty",
+            "emerald": "Szmaragdowy",
+            "coral_red": "Koralowa czerwień",
+            "royal_purple": "Królewski fiolet",
+            "sky_blue": "Błękitny",
+            "rose_pink": "Różowy",
+            "sunset_orange": "Pomarańczowy",
+            "slate_gray": "Łupkowy szary",
+            "custom_hex": "Własny kolor Hex...",
+            "custom_hex_desc": "Wpisz dowolny kod #RRGGBB",
+            "custom_modal_title": "Własny kolor karty",
+            "custom_modal_help": "Wpisz 6-znakowy kod koloru hex (np. #5865F2), aby dostosować kolor akcentu karty.",
+            "hex_label": "Kolor Hex"
+        }
     }
 }

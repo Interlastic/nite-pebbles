@@ -3380,5 +3380,24 @@
             "modal_afk_prefix_help": "Prefix added to AFK members' nicknames (max 16 chars, e.g. [AFK] ). Leave blank for default.",
             "modal_rem_limits_help": "Set per-user active reminder limit (1-100), minimum delay in seconds (10-3600), and max days (1-730)."
         }
+    },
+    "common": {
+        "colors": {
+            "placeholder": "Select Card Color...",
+            "blurple": "Blurple",
+            "gold": "Gold",
+            "emerald": "Emerald",
+            "coral_red": "Coral Red",
+            "royal_purple": "Royal Purple",
+            "sky_blue": "Sky Blue",
+            "rose_pink": "Rose Pink",
+            "sunset_orange": "Sunset Orange",
+            "slate_gray": "Slate Gray",
+            "custom_hex": "Custom Hex...",
+            "custom_hex_desc": "Enter any #RRGGBB color code",
+            "custom_modal_title": "Custom Card Color",
+            "custom_modal_help": "Enter a 6-digit hex color code (e.g. #5865F2) to customize your card accent color.",
+            "hex_label": "Hex Color"
+        }
     }
 }
