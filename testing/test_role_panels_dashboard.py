@@ -214,6 +214,33 @@ def _install_discord_stubs() -> None:
     class _NotFound(_HTTPException):
         pass
 
+    class _AllowedMentions:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+        @classmethod
+        def none(cls):
+            return cls(everyone=False, users=False, roles=False, replied_user=False)
+
+    class _File:
+        def __init__(self, fp, filename="file.png"):
+            self.fp = fp
+            self.filename = filename
+
+    class _MediaGalleryItem:
+        def __init__(self, media=""):
+            self.media = media
+
+    class _MediaGallery:
+        def __init__(self, *items):
+            self.items = list(items)
+            self.children = list(items)
+
+    class _Label:
+        def __init__(self, text="", component=None):
+            self.text = text
+            self.component = component
+
     discord_mod.Color = _Color
     discord_mod.Colour = _Color
     discord_mod.ButtonStyle = _ButtonStyle
@@ -224,6 +251,9 @@ def _install_discord_stubs() -> None:
     discord_mod.Object = _Object
     discord_mod.SelectOption = _SelectOption
     discord_mod.Permissions = _Permissions
+    discord_mod.AllowedMentions = _AllowedMentions
+    discord_mod.File = _File
+    discord_mod.MediaGalleryItem = _MediaGalleryItem
     discord_mod.HTTPException = _HTTPException
     discord_mod.Forbidden = _Forbidden
     discord_mod.NotFound = _NotFound
@@ -246,6 +276,8 @@ def _install_discord_stubs() -> None:
     ui_mod.ChannelSelect = _ChannelSelect
     ui_mod.Modal = _Modal
     ui_mod.TextInput = _TextInput
+    ui_mod.MediaGallery = _MediaGallery
+    ui_mod.Label = _Label
 
     app_commands_mod.Group = _Group
     app_commands_mod.Choice = _Choice
@@ -621,6 +653,173 @@ class TestRolePanelsDashboardBuilder(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(loaded["en"], loaded["de"])
         self.assertEqual(loaded["en"], loaded["pl"])
+
+    def test_modal_titles_and_labels_short_across_en_de_pl(self):
+        for lang in ("en", "de", "pl"):
+            with open(REPO_ROOT / "locales" / f"{lang}.json", "r", encoding="utf-8") as f:
+                data = json.load(f)
+            for section in ("autorole", "role_panels"):
+                for k, v in data[section]["dashboard"].items():
+                    if k.startswith("modal_") and (k.endswith("_title") or k.endswith("_label")):
+                        self.assertLessEqual(
+                            len(v),
+                            32,
+                            f"{lang}.{section}.dashboard.{k} exceeds 32 chars ({len(v)}): {v!r}",
+                        )
+
+    async def test_allowed_mentions_none_and_color_swatch_post_update(self):
+        self.settings._data["role_panels"] = {
+            "p1": {
+                "id": "p1",
+                "title": "Colors",
+                "description": "Pick a color",
+                "mode": "single",
+                "accent_color": "#5865F2",
+                "color_panel": False,
+                "channel_id": 555,
+                "message_id": None,
+                "roles": [
+                    {"role_id": 201, "label": "He/Him", "style": "secondary", "description": ""},
+                ],
+            }
+        }
+        view = role_panels.RolesDashboardView(
+            self.bot, self.settings, self.guild, self.user, tab="panels", selected_panel_id="p1", from_dashboard=True
+        )
+        await view.build()
+        self.assertLessEqual(_count_components(view), 35)
+
+        # Edit role description & style via Edit Role dropdown -> _EditRoleEntryModal
+        selects = [c for c in _walk_components(view) if isinstance(c, discord.ui.Select)]
+        edit_role_sel = next(s for s in selects if "label or description" in s.placeholder)
+        edit_role_sel.values = ["201"]
+        edit_inter = _make_interaction(self.user, self.channel)
+        await edit_role_sel.callback(edit_inter)
+        edit_inter.response.send_modal.assert_awaited_once()
+        role_modal = edit_inter.response.send_modal.call_args.args[0]
+        self.assertIsInstance(role_modal, role_panels._EditRoleEntryModal)
+        role_modal.label_input.value = "Pronouns: He/Him"
+        role_modal.desc_input.value = "Masculine pronouns"
+        if role_modal.style_select is not None:
+            role_modal.style_select.values = ["success"]
+        await role_modal.on_submit(_make_interaction(self.user, self.channel))
+
+        saved_role = self.settings._data["role_panels"]["p1"]["roles"][0]
+        self.assertEqual(saved_role["label"], "Pronouns: He/Him")
+        self.assertEqual(saved_role["description"], "Masculine pronouns")
+        self.assertEqual(saved_role["style"], "success")
+
+        # Open Style & Color sub-tab
+        buttons = [c for c in _walk_components(view) if isinstance(c, discord.ui.Button)]
+        style_btn = next(b for b in buttons if b.label == "Style & Color")
+        await style_btn.callback(_make_interaction(self.user, self.channel))
+        self.assertEqual(view.active_tab, "panel_style")
+        self.assertLessEqual(_count_components(view), 35)
+
+        # Pick Emerald preset
+        style_selects = [c for c in _walk_components(view) if isinstance(c, discord.ui.Select)]
+        color_sel = style_selects[0]
+        color_sel.values = ["#2ECC71"]
+        await color_sel.callback(_make_interaction(self.user, self.channel))
+        self.assertEqual(self.settings._data["role_panels"]["p1"]["accent_color"], "#2ECC71")
+
+        # Pick Custom Hex... -> opens _PanelCustomColorModal
+        style_selects = [c for c in _walk_components(view) if isinstance(c, discord.ui.Select)]
+        color_sel = style_selects[0]
+        color_sel.values = ["__custom__"]
+        custom_inter = _make_interaction(self.user, self.channel)
+        await color_sel.callback(custom_inter)
+        custom_inter.response.send_modal.assert_awaited_once()
+        custom_modal = custom_inter.response.send_modal.call_args.args[0]
+        custom_modal.color_input.value = "#ABCDEF"
+        await custom_modal.on_submit(_make_interaction(self.user, self.channel))
+        self.assertEqual(self.settings._data["role_panels"]["p1"]["accent_color"], "#ABCDEF")
+
+        # Toggle Color Swatch Image ON
+        style_buttons = [c for c in _walk_components(view) if isinstance(c, discord.ui.Button)]
+        off_btn = [b for b in style_buttons if b.label == "OFF"][-1]
+        await off_btn.callback(_make_interaction(self.user, self.channel))
+        self.assertTrue(self.settings._data["role_panels"]["p1"]["color_panel"])
+
+        # Back to Panel and Post -> verify AllowedMentions.none() and file attachment
+        style_buttons = [c for c in _walk_components(view) if isinstance(c, discord.ui.Button)]
+        back_btn = next(b for b in style_buttons if b.label == "Back to Panel")
+        await back_btn.callback(_make_interaction(self.user, self.channel))
+
+        fake_png = b"\x89PNG\r\n\x1a\nFAKE"
+        with patch.object(role_panels, "generate_color_panel_image", AsyncMock(return_value=fake_png)):
+            buttons = [c for c in _walk_components(view) if isinstance(c, discord.ui.Button)]
+            post_btn = next(b for b in buttons if b.label == "Post / Update Panel")
+            await post_btn.callback(_make_interaction(self.user, self.channel))
+
+            self.channel.send.assert_awaited_once()
+            send_kwargs = self.channel.send.call_args.kwargs
+            self.assertIn("allowed_mentions", send_kwargs)
+            self.assertEqual(send_kwargs["allowed_mentions"].kwargs.get("roles"), False)
+            self.assertIn("file", send_kwargs)
+            self.assertEqual(send_kwargs["file"].filename, "color_panel.png")
+
+            # Second click updates existing message with attachments + AllowedMentions.none()
+            buttons = [c for c in _walk_components(view) if isinstance(c, discord.ui.Button)]
+            post_btn = next(b for b in buttons if b.label == "Post / Update Panel")
+            await post_btn.callback(_make_interaction(self.user, self.channel))
+
+            self.sent_msg.edit.assert_awaited_once()
+            edit_kwargs = self.sent_msg.edit.call_args.kwargs
+            self.assertIn("allowed_mentions", edit_kwargs)
+            self.assertEqual(edit_kwargs["allowed_mentions"].kwargs.get("roles"), False)
+            self.assertIn("attachments", edit_kwargs)
+            self.assertEqual(edit_kwargs["attachments"][0].filename, "color_panel.png")
+
+    def test_render_color_panel_html_and_media_gallery(self):
+        # 1-col (<=4), HTML escaping, Default swatch for #000000
+        html_1 = role_panels.render_color_panel_html(
+            "Colors <Test>",
+            [
+                {"name": "Red & <Bold>", "hex": "#E74C3C", "description": "Hot <script>"},
+                {"name": "Plain", "hex": "#000000", "description": ""},
+            ],
+        )
+        self.assertIn("width: 520px;", html_1)
+        self.assertIn("repeat(1, minmax(0, 1fr))", html_1)
+        self.assertIn("Colors &lt;Test&gt;", html_1)
+        self.assertIn("Red &amp; &lt;Bold&gt;", html_1)
+        self.assertIn("Hot &lt;script&gt;", html_1)
+        self.assertIn("#E74C3C", html_1)
+        self.assertIn("Default", html_1)
+        self.assertIn("#99AAB5", html_1)
+
+        # 2-col (5..12)
+        rows_6 = [{"name": f"R{i}", "hex": "#5865F2", "description": ""} for i in range(6)]
+        html_2 = role_panels.render_color_panel_html("Six", rows_6)
+        self.assertIn("width: 720px;", html_2)
+        self.assertIn("repeat(2, minmax(0, 1fr))", html_2)
+
+        # 3-col (13+)
+        rows_14 = [{"name": f"R{i}", "hex": "#2ECC71", "description": ""} for i in range(14)]
+        html_3 = role_panels.render_color_panel_html("Fourteen", rows_14)
+        self.assertIn("width: 920px;", html_3)
+        self.assertIn("repeat(3, minmax(0, 1fr))", html_3)
+
+        # build_role_panel_view with has_color_image=True includes MediaGallery
+        panel = {
+            "id": "p2",
+            "title": "Swatches",
+            "roles": [{"role_id": 201, "label": "He/Him", "style": "secondary", "description": ""}],
+        }
+        v_img = role_panels.build_role_panel_view(panel, self.guild, "en", has_color_image=True)
+        galleries = [c for c in _walk_components(v_img) if isinstance(c, discord.ui.MediaGallery)]
+        self.assertEqual(len(galleries), 1)
+        self.assertEqual(galleries[0].items[0].media, "attachment://color_panel.png")
+        # No redundant raw role list when no role has a description
+        texts = [c.content for c in _walk_components(v_img) if isinstance(c, discord.ui.TextDisplay)]
+        self.assertFalse(any("<@&201>" in t for t in texts))
+
+        # With description, shows • <@&201> — desc
+        panel["roles"][0]["description"] = "Nice description"
+        v_desc = role_panels.build_role_panel_view(panel, self.guild, "en", has_color_image=False)
+        texts_desc = [c.content for c in _walk_components(v_desc) if isinstance(c, discord.ui.TextDisplay)]
+        self.assertTrue(any("• <@&201> — Nice description" in t for t in texts_desc))
 
 
 if __name__ == "__main__":
