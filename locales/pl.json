@@ -564,14 +564,17 @@
       "body": "**Poziom:** {level}\n**Ranga:** #{rank}\n**Łączne XP:** {total_xp}\n**Postęp:** {current} / {needed} XP\n{progress}\n**Wiadomości:** {messages}"
     },
     "leaderboard": {
-      "title": "🏆 Tablica wyników",
+      "title": "<:cb:1494012289601503324> Tablica wyników",
       "empty": "Brak danych XP — zacznij pisząć na czacie!",
       "prev": "Poprzednia",
-      "next": "Następna"
+      "next": "Następna",
+      "row": "**#{rank}** {user} — Poziom **{level}** ({xp} XP)",
+      "footer_ranked": "Strona {page}/{pages} • Twoja ranga: #{rank} (Poziom {level}, {xp} XP)",
+      "footer_unranked": "Strona {page}/{pages} • Nie masz jeszcze rangi"
     },
     "level_up": {
       "title": "Nowy poziom!",
-      "message": "✨ {user} osiągnął właśnie **Poziom {level}**!"
+      "message": "<:ch:1481722599590334565> {user} osiągnął właśnie **Poziom {level}**!"
     },
     "give_xp": {
       "title": "XP dodane",
@@ -591,7 +594,10 @@
       "disabled": "System poziomów nie jest włączony na tym serwerze.",
       "no_data_title": "Brak danych",
       "no_data": "**{user}** nie zdobył jeszcze żadnych XP.",
-      "no_perm_title": "Brak uprawnień"
+      "no_perm_title": "Brak uprawnień",
+      "not_your_menu": "To menu należy do kogoś innego.",
+      "manage_guild_required": "Potrzebujesz uprawnienia **Zarządzanie serwerem**, aby to zrobić.",
+      "invalid_title": "Nieprawidłowe dane"
     },
     "settings": {
       "title": "<:cb:1494012289601503324> Ustawienia poziomów",
@@ -624,11 +630,11 @@
       "roles_edit_ignored": "Edytuj ignorowane role",
       "roles_edit_mult": "Edytuj mnożniki",
       "roles_none": "*Brak*",
-      "level_roles_title": "🏅 Nagrody ról za poziomy",
+      "level_roles_title": "<:hub:1495443239237324922> Nagrody ról za poziomy",
       "level_roles_desc": "Role przyznawane automatycznie po osiągnięciu poziomu:\n{roles}",
       "level_roles_edit": "Edytuj role poziomów",
       "level_roles_empty": "*Nic nie skonfigurowano*",
-      "announce_title": "🚨 Ogłoszenia",
+      "announce_title": "<:wn:1520360511039082537> Ogłoszenia",
       "announce_desc": "**Tryb ogłoszeń o nowym poziomie:** {mode}",
       "announce_mode_disabled": "Wyłączone",
       "announce_mode_current": "Bieżący kanał",
@@ -667,6 +673,30 @@
       "formula_label": "Formuła (maks. 50 znaków, użyj 'level' jako zmiennej)",
       "formula_placeholder": "np. 100 * level ** 1.5",
       "formula_fallback_warning": "<:wn:1520360511039082537> Formuła nie mogła zostać zweryfikowana — zostanie użyta domyślna krzywa (`100 * level ** 1.5`). Sprawdź, czy używasz tylko `level` jako zmiennej i standardowych operatorów matematycznych."
+    },
+    "dashboard": {
+      "button_label": "Poziomy",
+      "summary": "**Status:** {status}\n**Zakres XP:** {xp_min}–{xp_max} XP / wiadomość\n**Czas oczekiwania:** {cooldown}s\n**Ogłoszenia:** {announce}\n**Nagrody ról:** {rewards_count} skonfigurowanych ({stack_mode})",
+      "stack_yes": "Kumulowanie",
+      "stack_no": "Zastąp najwyższą",
+      "toggle_stack_btn": "Przełącz kumulowanie/zastępowanie"
+    },
+    "admin": {
+      "toggle_title": "Zaktualizowano system poziomów",
+      "toggle_desc": "System poziomów jest teraz: {status}",
+      "reward_added_title": "Dodano nagrodę roli",
+      "reward_added_desc": "Członkowie osiągający **Poziom {level}** otrzymają teraz {role}.",
+      "reward_removed_title": "Usunięto nagrodę roli",
+      "reward_removed_desc": "Usunięto nagrodę roli dla **Poziomu {level}**.",
+      "reward_missing_title": "Nie znaleziono nagrody",
+      "reward_missing_desc": "Brak skonfigurowanej nagrody roli dla **Poziomu {level}**.",
+      "reward_row": "**Poziom {level}** — {role}",
+      "set_xp_title": "Zaktualizowano XP",
+      "set_xp_desc": "Ustawiono XP użytkownika {user} na **{xp} XP** (Poziom **{level}**)."
+    },
+    "modlog": {
+      "set_xp": "{moderator} ustawił XP użytkownika {user} na **{xp} XP** (Poziom **{level}**).",
+      "reset": "{moderator} zresetował XP i poziom użytkownika {user}."
     }
   },
   "serverinfo": {
