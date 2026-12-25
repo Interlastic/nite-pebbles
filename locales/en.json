@@ -535,7 +535,8 @@
       "stat_channel_title": "Create Stat Channel",
       "template_label_text": "Template",
       "template_label_desc": "{members}, {channels}, {boost_level}, {boost_count} | Use {members,1} for short format or {members,raw} for full number",
-      "template_help_placeholder": "{members}, {channels}, {boost_level}, {boost_count} - use {var,N} for decimals"
+      "template_help_placeholder": "{members}, {channels}, {boost_level}, {boost_count} - use {var,N} for decimals",
+      "channel_select_placeholder": "Select a channel to track"
     },
     "status": {
       "enabled": "Enabled",
@@ -592,6 +593,10 @@
     "confirm": {
       "remove_desc": "Stop tracking **{name}**? The channel itself will not be deleted.",
       "remove_title": "Remove Channel"
+    },
+    "common": {
+      "menu_not_for_you": "This menu is not for you.",
+      "no_permission_manage_guild": "You do not have the required permissions to perform this action (Manage Server)."
     }
   },
   "leveling": {

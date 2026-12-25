@@ -535,7 +535,8 @@
       "stat_channel_title": "Utwórz kanał statystyk",
       "template_help_placeholder": "{members}, {channels}, {boost_level}, {boost_count} — użyj {var,N} dla miejsc po przecinku",
       "template_label_text": "Szablon",
-      "template_label_desc": "{members}, {channels}, {boost_level}, {boost_count} | Użyj {members,1} dla formatu skróconego lub {members,raw} dla pełnej liczby"
+      "template_label_desc": "{members}, {channels}, {boost_level}, {boost_count} | Użyj {members,1} dla formatu skróconego lub {members,raw} dla pełnej liczby",
+      "channel_select_placeholder": "Wybierz kanał do śledzenia"
     },
     "wizard": {
       "choose_mode_title": "Dodaj kanał",
@@ -592,6 +593,10 @@
     },
     "conflict": {
       "notify": "Hej! {type} jest obecnie kontrolowany przez nite-pebbles. Twoja zmiana zostanie nadpisana w następnym cyklu aktualizacji. Aby to zmienić, otwórz /dashboard i przejdź do Statystyk serwera."
+    },
+    "common": {
+      "menu_not_for_you": "To menu nie jest dla Ciebie.",
+      "no_permission_manage_guild": "Nie masz wymaganych uprawnień do wykonania tej akcji (Zarządzanie serwerem)."
     }
   },
   "leveling": {
