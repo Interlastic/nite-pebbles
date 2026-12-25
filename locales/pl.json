@@ -114,6 +114,38 @@
     "choose": {
       "no_options": "Podaj jakieś opcje!",
       "response": "<:niteleft:1450433564444327946> Wybieram... **{choice}**!"
+    },
+    "joke": {
+      "already_voted": "Już zagłosowałeś na ten żart!",
+      "upvoted": "<:ch:1481722599590334565> Głos za! Ten żart: **{upvotes}** za / **{downvotes}** przeciw",
+      "downvoted": "<:cr:1481722596327297177> Głos przeciw! Ten żart: **{upvotes}** za / **{downvotes}** przeciw",
+      "upvote_btn": "Plus",
+      "downvote_btn": "Minus",
+      "image_btn": "Obraz",
+      "another_btn": "Kolejny",
+      "readable_btn": "Czytelny",
+      "stylized_btn": "Stylizowany",
+      "leaderboard_entry": "**#{rank} • {upvotes} za / {downvotes} przeciw (Wynik: {score:+d})**\n{text}\n\n"
+    },
+    "ascii": {
+      "error_generating": "Błąd podczas generowania grafiki ASCII."
+    },
+    "coinflip": {
+      "result": "**{result}**!"
+    },
+    "rps": {
+      "best_streak": "Najlepsza seria: **{streak}**\n",
+      "rock": "Kamień",
+      "paper": "Papier",
+      "scissors": "Nożyce",
+      "play_again": "Zagraj ponownie"
+    },
+    "love": {
+      "tier_0": "[Chłodno]",
+      "tier_1": "[Trudno]",
+      "tier_2": "[Ciepło]",
+      "tier_3": "[Silnie]",
+      "tier_4": "[Bratnie dusze]"
     }
   },
   "moderation": {
@@ -440,9 +472,45 @@
         "raw_event": "Surowe zdarzenie: **{name}**\nDane: ```json\n{data}\n```",
         "stage_create": "Instancja Stage utworzona: **{topic}** w {channel}",
         "stage_update": "Temat Stage zmieniony: **{before}** -> **{after}**",
-        "stage_delete": "Instancja Stage usunięta w {channel}"
+        "stage_delete": "Instancja Stage usunięta w {channel}",
+        "event_user_add": "{user} interesuje się wydarzeniem: **{event}**",
+        "event_user_remove": "{user} nie interesuje się już wydarzeniem: **{event}**",
+        "role_label": "Rola: {role}"
       },
-      "": "Dzienniki Moderacji"
+      "": "Dzienniki Moderacji",
+      "no_reason": "Brak powodu",
+      "reason_line": "Powód: **{reason}**",
+      "no_permission_manage_guild": "Nie masz wymaganych uprawnień do wykonania tej akcji (Zarządzanie serwerem).",
+      "menu_not_for_you": "To menu nie jest dla Ciebie."
+    },
+    "dashboard": {
+      "button_label": "Moderacja",
+      "title": "Ustawienia moderacji",
+      "overview": "**Ban:** {ban} | **Softban:** {softban} | **Unban:** {unban}\n**Kick:** {kick} | **Timeout:** {timeout} | **Untimeout:** {untimeout}\n**Wiadomość DM:** {dm_message}",
+      "footer": "Użyj /moderation settings, aby edytować niestandardową wiadomość DM.",
+      "menu_not_for_you": "To menu nie jest dla Ciebie.",
+      "no_permission": "Potrzebujesz uprawnienia **Zarządzanie serwerem**, aby zarządzać ustawieniami moderacji.",
+      "toggle_ban": "Ban",
+      "toggle_softban": "Softban",
+      "toggle_unban": "Unban",
+      "toggle_kick": "Kick",
+      "toggle_timeout": "Timeout",
+      "toggle_untimeout": "Untimeout",
+      "state_enabled": "Włączone",
+      "state_disabled": "Wyłączone",
+      "dm_not_set": "Nie ustawiono"
+    },
+    "common": {
+      "menu_not_for_you": "To menu nie jest dla Ciebie.",
+      "no_reason": "Nie podano powodu",
+      "guild_only": "To polecenie może być używane tylko na serwerze.",
+      "bot_no_perms": "Nie mam wymaganych uprawnień do wykonania tej akcji.",
+      "no_banned_users": "Nie znaleziono zbanowanych użytkowników.",
+      "banned_user_not_found": "Nie można znaleźć zbanowanego użytkownika o tej nazwie.",
+      "user_not_banned": "Ten użytkownik nie jest zbanowany.",
+      "no_perm_ban": "Nie masz wymaganych uprawnień do wykonania tego polecenia (Banowanie członków).",
+      "no_perm_kick": "Nie masz wymaganych uprawnień do wykonania tego polecenia (Wyrzucanie członków).",
+      "no_perm_timeout": "Nie masz wymaganych uprawnień do wykonania tego polecenia (Moderowanie członków)."
     }
   },
   "server_stats": {
@@ -499,7 +567,8 @@
       "stat_channel_title": "Utwórz kanał statystyk",
       "template_help_placeholder": "{members}, {channels}, {boost_level}, {boost_count} — użyj {var,N} dla miejsc po przecinku",
       "template_label_text": "Szablon",
-      "template_label_desc": "{members}, {channels}, {boost_level}, {boost_count} | Użyj {members,1} dla formatu skróconego lub {members,raw} dla pełnej liczby"
+      "template_label_desc": "{members}, {channels}, {boost_level}, {boost_count} | Użyj {members,1} dla formatu skróconego lub {members,raw} dla pełnej liczby",
+      "channel_select_placeholder": "Wybierz kanał do śledzenia"
     },
     "wizard": {
       "choose_mode_title": "Dodaj kanał",
@@ -556,6 +625,10 @@
     },
     "conflict": {
       "notify": "Hej! {type} jest obecnie kontrolowany przez nite-pebbles. Twoja zmiana zostanie nadpisana w następnym cyklu aktualizacji. Aby to zmienić, otwórz /dashboard i przejdź do Statystyk serwera."
+    },
+    "common": {
+      "menu_not_for_you": "To menu nie jest dla Ciebie.",
+      "no_permission_manage_guild": "Nie masz wymaganych uprawnień do wykonania tej akcji (Zarządzanie serwerem)."
     }
   },
   "leveling": {
@@ -2232,6 +2305,12 @@
         "modal_hint_title": "Podpowiedź w polu (opcjonalnie)",
         "modal_hint_placeholder": "np. Windows 11 / v2.4.1"
       }
+    },
+    "mod_log": {
+      "opened": "**Ticket otwarty** (`#{number}`)\n**Wątek:** {thread}\n**Otwarty przez:** {user}",
+      "claimed": "**Ticket przejęty** (`#{number}`)\n**Wątek:** {thread}\n**Przejęty przez:** {actor}",
+      "closed": "**Ticket zamknięty** (`#{number}`)\n**Wątek:** {thread}\n**Zamknięty przez:** {actor}",
+      "transferred": "**Ticket przekazany** (`#{number}`)\n**Wątek:** {thread}\n**Przez:** {actor}\n**Cel:** {target}"
     }
   },
   "economy": {
@@ -2388,6 +2467,21 @@
       "note_ban_failed": "\n**Uwaga:** Nie można zastosować bana z powodu braku uprawnienia `Banowanie członków` lub hierarchii ról.",
       "audit_reason": "NiteBot Anti-Raid ({trigger})",
       "footer": "Deterministyczny Anti-Raid • ID serwera {guild_id}"
-    }
+    },
+    "dashboard": {
+      "button_label": "Anti-Raid",
+      "title": "Anti-Raid i Anti-Phishing",
+      "overview": "**Status:** {status}\n**Ochrona phishingowa:** {phishing}\n**Sprawdzanie przekierowań:** {redirect_check}\n**Ochrona przed raidami (duplikaty):** {duplicate_raid} ({duplicate_channels} k / {duplicate_window}s)\n**Ochrona przed serią (burst):** {burst} (okno {burst_window}s)\n**Maks. akcja:** {max_action} | **Timeout:** {timeout_minutes}m\n**Kanał logów:** {log_channel}",
+      "footer": "Użyj /antiraid setup, aby ustawić progi, wyjątki i kanał logów.",
+      "toggle_enabled": "Włącz",
+      "toggle_disabled": "Wyłącz",
+      "toggle_phishing": "Phishing",
+      "toggle_redirect": "Przekierowania",
+      "toggle_raid": "Anti-Raid",
+      "toggle_burst": "Anti-Burst",
+      "menu_not_for_you": "To menu nie jest dla Ciebie.",
+      "no_permission": "Potrzebujesz uprawnienia **Zarządzanie serwerem**, aby zarządzać ustawieniami Anti-Raid."
+    },
+    "mod_log_entry": "**Wyzwalacz:** {trigger}\n**Użytkownik:** {user} (`{user_id}`)\n**Kanał:** {channel}\n**Szczegóły:** {details}\n**Akcja:** {action} | **Usunięto:** {deleted_count}"
   }
 }

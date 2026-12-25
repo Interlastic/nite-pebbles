@@ -24,50 +24,92 @@ try:
 except ImportError:
     Image = None
 
-# --- Persistence Helpers ---
-DATA_DIR = Path(__file__).parent.parent 
+# --- Persistence Helpers (SQL primary via core.db_manager; JSON strictly read-only legacy fallback) ---
+DATA_DIR = Path(__file__).parent.parent
 PEBBLE_DIR = Path(__file__).parent
 JOKE_STATS_FILE = DATA_DIR / "joke_stats.json"
 RPS_STATS_FILE = DATA_DIR / "rps_stats.json"
 FONTS_INDEX_FILE = PEBBLE_DIR / "ASCII" / "taag-fonts-indexed.json"
 
+EMOJI_CHECK = "<:ch:1481722599590334565>"
+EMOJI_CROSS = "<:cr:1481722596327297177>"
 
-def load_joke_stats() -> dict:
-    if JOKE_STATS_FILE.exists():
+
+def _read_legacy_json(path: Path) -> dict:
+    """Read-only one-time fallback for legacy JSON stats files."""
+    if path.exists():
         try:
-            with open(JOKE_STATS_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data if isinstance(data, dict) else {}
+        except (OSError, json.JSONDecodeError):
             pass
     return {}
 
 
-def save_joke_stats(data: dict):
-    with open(JOKE_STATS_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2)
+async def _load_global_stats(db_key: str, legacy_path: Path) -> dict:
+    """Load stats from SQL global_data, falling back read-only to legacy JSON if DB is empty."""
+    try:
+        from core.db_manager import db
+        data = await db.get_global_data(db_key)
+        if isinstance(data, dict) and data:
+            return data
+    except (ImportError, OSError):
+        pass
+    return _read_legacy_json(legacy_path)
+
+
+async def _save_global_stats(db_key: str, data: dict) -> None:
+    """Persist stats to SQL global_data via core.db_manager."""
+    try:
+        from core.db_manager import db
+        await db.save_global_data(db_key, data)
+    except (ImportError, OSError):
+        pass
+
+
+def load_joke_stats() -> dict:
+    return _read_legacy_json(JOKE_STATS_FILE)
+
+
+def save_joke_stats(data: dict) -> None:
+    try:
+        loop = asyncio.get_running_loop()
+        loop.create_task(_save_global_stats("joke_stats", data))
+    except RuntimeError:
+        pass
 
 
 def load_rps_stats() -> dict:
-    if RPS_STATS_FILE.exists():
-        try:
-            with open(RPS_STATS_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            pass
-    return {}
+    return _read_legacy_json(RPS_STATS_FILE)
 
 
-def save_rps_stats(data: dict):
-    with open(RPS_STATS_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2)
+def save_rps_stats(data: dict) -> None:
+    try:
+        loop = asyncio.get_running_loop()
+        loop.create_task(_save_global_stats("rps_stats", data))
+    except RuntimeError:
+        pass
 
 
-# --- RPS Challenge Views ---
-class RPSChallengeView(discord.ui.View):
-    """View for accepting/declining RPS challenges."""
+def _wrap_layout_container(text: Optional[str], row: Optional[discord.ui.ActionRow] = None) -> discord.ui.Container:
+    """Build a compact Components V2 container holding optional text and an action row."""
+    children = []
+    if text:
+        children.append(discord.ui.TextDisplay(content=text))
+    if row is not None:
+        if children:
+            children.append(discord.ui.Separator())
+        children.append(row)
+    return discord.ui.Container(*children, accent_colour=discord.Color.from_str("#2b2d31"))
+
+
+# --- RPS Challenge Views (Components V2 LayoutView) ---
+class RPSChallengeView(discord.ui.LayoutView):
+    """Components V2 LayoutView for accepting/declining RPS challenges."""
 
     def __init__(
-        self, cog, challenger: discord.User, opponent: discord.User, lang: str = "en"
+        self, cog, challenger: discord.User, opponent: discord.User, lang: str = "en", body_text: str = ""
     ):
         super().__init__(timeout=60)
         self.cog = cog
@@ -77,18 +119,25 @@ class RPSChallengeView(discord.ui.View):
         self.opponent_choice = None
         self.accepted = False
         self.lang = lang
-        self._localize_buttons()
 
-    def _localize_buttons(self):
-        for item in self.children:
-            if hasattr(item, "custom_id"):
-                if item.custom_id == "rps_accept":
-                    item.label = get_string("ui.buttons.accept_challenge", self.lang)
-                elif item.custom_id == "rps_decline":
-                    item.label = get_string("ui.buttons.decline", self.lang)
+        accept_btn = discord.ui.Button(
+            label=get_string("ui.buttons.accept_challenge", self.lang),
+            style=discord.ButtonStyle.green,
+            custom_id="rps_accept",
+        )
+        accept_btn.callback = self._on_accept
+
+        decline_btn = discord.ui.Button(
+            label=get_string("ui.buttons.decline", self.lang),
+            style=discord.ButtonStyle.red,
+            custom_id="rps_decline",
+        )
+        decline_btn.callback = self._on_decline
+
+        row = discord.ui.ActionRow(accept_btn, decline_btn)
+        self.add_item(_wrap_layout_container(body_text, row))
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        # Only challenger and opponent can interact
         if interaction.user.id not in [self.challenger.id, self.opponent.id]:
             await interaction.response.send_message(
                 get_string("errors.not_in_game", self.lang), ephemeral=True
@@ -96,14 +145,7 @@ class RPSChallengeView(discord.ui.View):
             return False
         return True
 
-    @discord.ui.button(
-        label="Accept Challenge",
-        style=discord.ButtonStyle.green,
-        custom_id="rps_accept",
-    )
-    async def accept_button(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ):
+    async def _on_accept(self, interaction: discord.Interaction):
         if interaction.user.id != self.opponent.id:
             await interaction.response.send_message(
                 get_string("errors.not_challenger", self.lang), ephemeral=True
@@ -111,26 +153,20 @@ class RPSChallengeView(discord.ui.View):
             return
 
         self.accepted = True
-        # Replace with choice view
-        choice_view = RPSChoiceView(self, self.lang)
-        await interaction.response.edit_message(
-            content=get_string("games.rps.battle_title", self.lang)
+        body = (
+            get_string("games.rps.battle_title", self.lang)
             + "\n"
             + get_string(
                 "games.rps.battle_message",
                 self.lang,
                 challenger=self.challenger.mention,
                 opponent=self.opponent.mention,
-            ),
-            view=choice_view,
+            )
         )
+        choice_view = RPSChoiceView(self, self.lang, body_text=body)
+        await interaction.response.edit_message(view=choice_view)
 
-    @discord.ui.button(
-        label="Decline", style=discord.ButtonStyle.red, custom_id="rps_decline"
-    )
-    async def decline_button(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ):
+    async def _on_decline(self, interaction: discord.Interaction):
         if interaction.user.id != self.opponent.id:
             await interaction.response.send_message(
                 get_string("errors.not_challenger_decline", self.lang), ephemeral=True
@@ -138,38 +174,54 @@ class RPSChallengeView(discord.ui.View):
             return
 
         self.stop()
-        await interaction.response.edit_message(
-            content=get_string(
-                "ui.status.challenge_declined",
-                self.lang,
-                user=self.opponent.display_name,
-            ),
-            view=None,
+        declined_view = discord.ui.LayoutView()
+        declined_view.add_item(
+            _wrap_layout_container(
+                get_string(
+                    "ui.status.challenge_declined",
+                    self.lang,
+                    user=self.opponent.display_name,
+                )
+            )
         )
+        await interaction.response.edit_message(view=declined_view)
 
     async def on_timeout(self):
         pass
 
 
-class RPSChoiceView(discord.ui.View):
-    """View for selecting RPS choice in multiplayer."""
+class RPSChoiceView(discord.ui.LayoutView):
+    """Components V2 LayoutView for selecting RPS choice in multiplayer."""
 
-    def __init__(self, parent_view: RPSChallengeView, lang: str = "en"):
+    def __init__(self, parent_view: RPSChallengeView, lang: str = "en", body_text: str = ""):
         super().__init__(timeout=60)
         self.parent = parent_view
         self.choices = {}
         self.lang = lang
-        self._localize_buttons()
 
-    def _localize_buttons(self):
-        label_map = {
-            "rps_rock": "ui.buttons.rock",
-            "rps_paper": "ui.buttons.paper",
-            "rps_scissors": "ui.buttons.scissors",
-        }
-        for item in self.children:
-            if hasattr(item, "custom_id") and item.custom_id in label_map:
-                item.label = get_string(label_map[item.custom_id], self.lang)
+        rock_btn = discord.ui.Button(
+            label=get_string("fun.rps.rock", self.lang),
+            style=discord.ButtonStyle.secondary,
+            custom_id="rps_rock",
+        )
+        rock_btn.callback = lambda i: self.handle_choice(i, "Rock")
+
+        paper_btn = discord.ui.Button(
+            label=get_string("fun.rps.paper", self.lang),
+            style=discord.ButtonStyle.secondary,
+            custom_id="rps_paper",
+        )
+        paper_btn.callback = lambda i: self.handle_choice(i, "Paper")
+
+        scissors_btn = discord.ui.Button(
+            label=get_string("fun.rps.scissors", self.lang),
+            style=discord.ButtonStyle.secondary,
+            custom_id="rps_scissors",
+        )
+        scissors_btn.callback = lambda i: self.handle_choice(i, "Scissors")
+
+        row = discord.ui.ActionRow(rock_btn, paper_btn, scissors_btn)
+        self.add_item(_wrap_layout_container(body_text, row))
 
     async def check_and_resolve(self, interaction: discord.Interaction):
         """Check if both players have chosen and resolve the game."""
@@ -177,7 +229,6 @@ class RPSChoiceView(discord.ui.View):
             c1 = self.choices[self.parent.challenger.id]
             c2 = self.choices[self.parent.opponent.id]
 
-            # Determine winner
             if c1 == c2:
                 result = get_string("games.rps.tie", self.lang)
                 winner = None
@@ -202,7 +253,6 @@ class RPSChoiceView(discord.ui.View):
                 winner = self.parent.opponent
                 loser = self.parent.challenger
 
-            # Update stats if in a guild
             if interaction.guild and winner:
                 self.parent.cog.update_rps_stats(
                     str(interaction.guild.id), str(winner.id), won=True
@@ -211,11 +261,8 @@ class RPSChoiceView(discord.ui.View):
                     str(interaction.guild.id), str(loser.id), won=False
                 )
 
-            view = RPSPlayAgainView(
-                self.parent.cog, self.parent.challenger, self.parent.opponent, self.lang
-            )
-            await interaction.message.edit(
-                content=get_string("games.rps.results_title", self.lang)
+            body = (
+                get_string("games.rps.results_title", self.lang)
                 + "\n"
                 + get_string(
                     "games.rps.chose",
@@ -231,36 +278,13 @@ class RPSChoiceView(discord.ui.View):
                     choice=c2,
                 )
                 + "\n\n"
-                + result,
-                view=view,
+                + result
             )
+            view = RPSPlayAgainView(
+                self.parent.cog, self.parent.challenger, self.parent.opponent, self.lang, body_text=body
+            )
+            await interaction.message.edit(view=view)
             self.stop()
-
-    @discord.ui.button(
-        label="🪨 Rock", style=discord.ButtonStyle.secondary, custom_id="rps_rock"
-    )
-    async def rock_button(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ):
-        await self.handle_choice(interaction, "Rock")
-
-    @discord.ui.button(
-        label="📄 Paper", style=discord.ButtonStyle.secondary, custom_id="rps_paper"
-    )
-    async def paper_button(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ):
-        await self.handle_choice(interaction, "Paper")
-
-    @discord.ui.button(
-        label="✂️ Scissors",
-        style=discord.ButtonStyle.secondary,
-        custom_id="rps_scissors",
-    )
-    async def scissors_button(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ):
-        await self.handle_choice(interaction, "Scissors")
 
     async def handle_choice(self, interaction: discord.Interaction, choice: str):
         user_id = interaction.user.id
@@ -289,81 +313,60 @@ class RPSChoiceView(discord.ui.View):
         await self.check_and_resolve(interaction)
 
 
-class RPSSingleChoiceView(discord.ui.View):
-    """View for selecting RPS choice in single player (after 'Play Again')."""
+class RPSSingleChoiceView(discord.ui.LayoutView):
+    """Components V2 LayoutView for selecting RPS choice in single player."""
 
-    def __init__(self, cog, lang: str = "en"):
+    def __init__(self, cog, lang: str = "en", body_text: str = ""):
         super().__init__(timeout=60)
         self.cog = cog
         self.lang = lang
-        self._localize_buttons()
 
-    def _localize_buttons(self):
-        for item in self.children:
-            if hasattr(item, "custom_id"):
-                if item.custom_id == "rps_single_rock":
-                    item.label = get_string("ui.buttons.rock", self.lang)
-                elif item.custom_id == "rps_single_paper":
-                    item.label = get_string("ui.buttons.paper", self.lang)
-                elif item.custom_id == "rps_single_scissors":
-                    item.label = get_string("ui.buttons.scissors", self.lang)
+        rock_btn = discord.ui.Button(
+            label=get_string("fun.rps.rock", self.lang),
+            style=discord.ButtonStyle.secondary,
+            custom_id="rps_single_rock",
+        )
+        rock_btn.callback = lambda i: self.cog.resolve_single_rps(i, "Rock", self.lang)
 
-    @discord.ui.button(
-        label="🪨 Rock",
-        style=discord.ButtonStyle.secondary,
-        custom_id="rps_single_rock",
-    )
-    async def rock_button(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ):
-        await self.cog.resolve_single_rps(interaction, "Rock", self.lang)
+        paper_btn = discord.ui.Button(
+            label=get_string("fun.rps.paper", self.lang),
+            style=discord.ButtonStyle.secondary,
+            custom_id="rps_single_paper",
+        )
+        paper_btn.callback = lambda i: self.cog.resolve_single_rps(i, "Paper", self.lang)
 
-    @discord.ui.button(
-        label="📄 Paper",
-        style=discord.ButtonStyle.secondary,
-        custom_id="rps_single_paper",
-    )
-    async def paper_button(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ):
-        await self.cog.resolve_single_rps(interaction, "Paper", self.lang)
+        scissors_btn = discord.ui.Button(
+            label=get_string("fun.rps.scissors", self.lang),
+            style=discord.ButtonStyle.secondary,
+            custom_id="rps_single_scissors",
+        )
+        scissors_btn.callback = lambda i: self.cog.resolve_single_rps(i, "Scissors", self.lang)
 
-    @discord.ui.button(
-        label="✂️ Scissors",
-        style=discord.ButtonStyle.secondary,
-        custom_id="rps_single_scissors",
-    )
-    async def scissors_button(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ):
-        await self.cog.resolve_single_rps(interaction, "Scissors", self.lang)
+        row = discord.ui.ActionRow(rock_btn, paper_btn, scissors_btn)
+        self.add_item(_wrap_layout_container(body_text, row))
 
 
-class RPSPlayAgainView(discord.ui.View):
-    """View with a 'Play Again' button for RPS."""
+class RPSPlayAgainView(discord.ui.LayoutView):
+    """Components V2 LayoutView with a 'Play Again' button for RPS."""
 
-    def __init__(self, cog, challenger, opponent=None, lang: str = "en"):
+    def __init__(self, cog, challenger, opponent=None, lang: str = "en", body_text: str = ""):
         super().__init__(timeout=60)
         self.cog = cog
         self.challenger = challenger
         self.opponent = opponent
         self.lang = lang
-        self._localize_buttons()
 
-    def _localize_buttons(self):
-        for item in self.children:
-            if hasattr(item, "custom_id") and item.custom_id == "rps_play_again":
-                item.label = get_string("ui.buttons.play_again", self.lang)
+        again_btn = discord.ui.Button(
+            label=get_string("fun.rps.play_again", self.lang),
+            style=discord.ButtonStyle.blurple,
+            custom_id="rps_play_again",
+        )
+        again_btn.callback = self._on_play_again
 
-    @discord.ui.button(
-        label="🔄 Play Again",
-        style=discord.ButtonStyle.blurple,
-        custom_id="rps_play_again",
-    )
-    async def play_again(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ):
-        # Check if the user was part of the game
+        row = discord.ui.ActionRow(again_btn)
+        self.add_item(_wrap_layout_container(body_text, row))
+
+    async def _on_play_again(self, interaction: discord.Interaction):
         if interaction.user.id != self.challenger.id and (
             self.opponent and interaction.user.id != self.opponent.id
         ):
@@ -373,24 +376,17 @@ class RPSPlayAgainView(discord.ui.View):
             return
 
         if self.opponent is None:
-            # Single player - show selection view
-            view = RPSSingleChoiceView(self.cog, self.lang)
-            await interaction.response.send_message(
-                get_string("ui.status.choose_move", self.lang),
-                view=view,
-                ephemeral=False,
-            )
+            body = get_string("ui.status.choose_move", self.lang)
+            view = RPSSingleChoiceView(self.cog, self.lang, body_text=body)
+            await interaction.response.send_message(view=view, ephemeral=False)
         else:
-            # Multiplayer - start a new challenge
             new_challenger = interaction.user
             new_opponent = (
                 self.opponent
                 if interaction.user.id == self.challenger.id
                 else self.challenger
             )
-
-            view = RPSChallengeView(self.cog, new_challenger, new_opponent, self.lang)
-            await interaction.response.send_message(
+            body = (
                 get_string("games.rps.challenge_title", self.lang)
                 + "\n"
                 + get_string(
@@ -399,87 +395,104 @@ class RPSPlayAgainView(discord.ui.View):
                     challenger=new_challenger.mention,
                     opponent=new_opponent.mention,
                     opponent_name=new_opponent.display_name,
-                ),
-                view=view,
+                )
             )
+            view = RPSChallengeView(self.cog, new_challenger, new_opponent, self.lang, body_text=body)
+            await interaction.response.send_message(view=view)
 
 
-# --- Joke View with Voting ---
-class JokeView(discord.ui.View):
-    def __init__(self, cog, joke_id: str, joke_text: str, lang: str = "en"):
+# --- Joke View with Voting (Components V2 LayoutView) ---
+class JokeView(discord.ui.LayoutView):
+    def __init__(self, cog, joke_id: str, joke_text: str, lang: str = "en", body_text: str = ""):
         super().__init__(timeout=None)
         self.cog = cog
         self.joke_id = joke_id
         self.joke_text = joke_text
         self.lang = lang
-        self.voted_users = set()  # Track who has voted on this instance
-        self._localize_buttons()
+        self.voted_users = set()
 
-    def _localize_buttons(self):
-        for item in self.children:
-            if hasattr(item, "custom_id"):
-                if item.custom_id == "joke_image":
-                    item.label = get_string("ui.buttons.joke_image", self.lang)
-                elif item.custom_id == "joke_another":
-                    item.label = get_string("ui.buttons.joke_another", self.lang)
+        up_btn = discord.ui.Button(
+            label=get_string("fun.joke.upvote_btn", self.lang),
+            emoji=EMOJI_CHECK,
+            style=discord.ButtonStyle.gray,
+            custom_id="joke_upvote",
+        )
+        up_btn.callback = self._on_upvote
 
-    @discord.ui.button(
-        label="👍", style=discord.ButtonStyle.gray, custom_id="joke_upvote"
-    )
-    async def upvote(self, interaction: discord.Interaction, button: discord.ui.Button):
+        down_btn = discord.ui.Button(
+            label=get_string("fun.joke.downvote_btn", self.lang),
+            emoji=EMOJI_CROSS,
+            style=discord.ButtonStyle.gray,
+            custom_id="joke_downvote",
+        )
+        down_btn.callback = self._on_downvote
+
+        img_btn = discord.ui.Button(
+            label=get_string("fun.joke.image_btn", self.lang),
+            style=discord.ButtonStyle.gray,
+            custom_id="joke_image",
+        )
+        img_btn.callback = self._on_image
+
+        another_btn = discord.ui.Button(
+            label=get_string("fun.joke.another_btn", self.lang),
+            style=discord.ButtonStyle.blurple,
+            custom_id="joke_another",
+        )
+        another_btn.callback = self._on_another
+
+        row = discord.ui.ActionRow(up_btn, down_btn, img_btn, another_btn)
+        self.add_item(_wrap_layout_container(body_text or joke_text, row))
+
+    async def _on_upvote(self, interaction: discord.Interaction):
         if interaction.user.id in self.voted_users:
             await interaction.response.send_message(
-                "You already voted on this joke!", ephemeral=True
+                get_string("fun.joke.already_voted", self.lang), ephemeral=True
             )
             return
         self.voted_users.add(interaction.user.id)
         self.cog.track_joke_vote(self.joke_id, self.joke_text, upvote=True)
         stats = self.cog.joke_stats.get(self.joke_id, {})
         await interaction.response.send_message(
-            f"👍 Upvoted! This joke: {stats.get('upvotes', 0)} 👍 / {stats.get('downvotes', 0)} 👎",
+            get_string(
+                "fun.joke.upvoted",
+                self.lang,
+                upvotes=stats.get("upvotes", 0),
+                downvotes=stats.get("downvotes", 0),
+            ),
             ephemeral=True,
         )
 
-    @discord.ui.button(
-        label="👎", style=discord.ButtonStyle.gray, custom_id="joke_downvote"
-    )
-    async def downvote(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ):
+    async def _on_downvote(self, interaction: discord.Interaction):
         if interaction.user.id in self.voted_users:
             await interaction.response.send_message(
-                "You already voted on this joke!", ephemeral=True
+                get_string("fun.joke.already_voted", self.lang), ephemeral=True
             )
             return
         self.voted_users.add(interaction.user.id)
         self.cog.track_joke_vote(self.joke_id, self.joke_text, upvote=False)
         stats = self.cog.joke_stats.get(self.joke_id, {})
         await interaction.response.send_message(
-            f"👎 Downvoted! This joke: {stats.get('upvotes', 0)} 👍 / {stats.get('downvotes', 0)} 👎",
+            get_string(
+                "fun.joke.downvoted",
+                self.lang,
+                upvotes=stats.get("upvotes", 0),
+                downvotes=stats.get("downvotes", 0),
+            ),
             ephemeral=True,
         )
 
-    @discord.ui.button(
-        label="🖼️ Image", style=discord.ButtonStyle.gray, custom_id="joke_image"
-    )
-    async def get_image(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ):
+    async def _on_image(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
         await self.cog.get_joke_as_image(
             interaction, self.joke_id, self.joke_text, font="Pacifico"
         )
 
-    @discord.ui.button(
-        label="🔄 Another", style=discord.ButtonStyle.blurple, custom_id="joke_another"
-    )
-    async def get_another(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ):
+    async def _on_another(self, interaction: discord.Interaction):
         await self.cog.send_random_joke(interaction, edit_original=True)
 
 
-class JokeImageView(discord.ui.View):
+class JokeImageView(discord.ui.LayoutView):
     def __init__(
         self,
         cog,
@@ -487,6 +500,7 @@ class JokeImageView(discord.ui.View):
         joke_text: str,
         current_font: str = "Pacifico",
         lang: str = "en",
+        body_text: str = "",
     ):
         super().__init__(timeout=None)
         self.cog = cog
@@ -494,21 +508,19 @@ class JokeImageView(discord.ui.View):
         self.joke_text = joke_text
         self.current_font = current_font
         self.lang = lang
-        self._update_button()
 
-    def _update_button(self):
-        for item in self.children:
-            if hasattr(item, "custom_id") and item.custom_id == "joke_toggle_font":
-                item.label = (
-                    "Readable" if self.current_font == "Pacifico" else "Stylized"
-                )
+        label_key = "fun.joke.readable_btn" if self.current_font == "Pacifico" else "fun.joke.stylized_btn"
+        toggle_btn = discord.ui.Button(
+            label=get_string(label_key, self.lang),
+            style=discord.ButtonStyle.gray,
+            custom_id="joke_toggle_font",
+        )
+        toggle_btn.callback = self._on_toggle_font
 
-    @discord.ui.button(
-        label="Readable", style=discord.ButtonStyle.gray, custom_id="joke_toggle_font"
-    )
-    async def toggle_font(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ):
+        row = discord.ui.ActionRow(toggle_btn)
+        self.add_item(_wrap_layout_container(body_text, row))
+
+    async def _on_toggle_font(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
         new_font = "Inter" if self.current_font == "Pacifico" else "Pacifico"
         await self.cog.get_joke_as_image(
@@ -614,10 +626,15 @@ class GuessModal(discord.ui.Modal):
 class FunCommands(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-        self.joke_stats = load_joke_stats()
-        self.rps_stats = load_rps_stats()
+        self.joke_stats = {}
+        self.rps_stats = {}
         self.all_fonts = []
         self._load_all_fonts()
+
+    async def cog_load(self):
+        """Load joke & RPS stats from SQL global_data (read-only JSON fallback if DB empty)."""
+        self.joke_stats = await _load_global_stats("joke_stats", JOKE_STATS_FILE)
+        self.rps_stats = await _load_global_stats("rps_stats", RPS_STATS_FILE)
 
     def _load_all_fonts(self):
         """Loads all fonts from TAAG fonts index file."""
@@ -857,7 +874,7 @@ class FunCommands(commands.Cog):
                 bar = make_loading_bar(percentage)
                 value_text += f"\n{bar}"
 
-            message += f"**#{i} • {upvotes} 👍 {downvotes} 👎 (Score: {score:+d})**\n{value_text}\n\n"
+            message += get_string("fun.joke.leaderboard_entry", lang, rank=i, upvotes=upvotes, downvotes=downvotes, score=score, text=value_text)
 
         total_votes = sum(
             j.get("upvotes", 0) + j.get("downvotes", 0)
@@ -897,7 +914,7 @@ class FunCommands(commands.Cog):
                 else get_string("games.coinflip.tails", lang)
             )
             await interaction.response.send_message(
-                f"🪙 **{result_text}**!", ephemeral=False
+                get_string("fun.coinflip.result", lang, result=result_text), ephemeral=False
             )
         else:
             results_str = ", ".join(results)
@@ -1013,8 +1030,8 @@ class FunCommands(commands.Cog):
 
             value_text = (
                 f"{mention}\n"
-                f"🔥 Best Streak: **{stats['best_streak']}**\n"
-                f"Current: {stats['current_streak']} | W: {stats['wins']} L: {stats['losses']}"
+                + get_string("fun.rps.best_streak", lang, streak=stats['best_streak'])
+                + f"Current: {stats['current_streak']} | W: {stats['wins']} L: {stats['losses']}"
             )
 
             if (
@@ -1132,7 +1149,7 @@ class FunCommands(commands.Cog):
             
             result = f.renderText(text)
         except Exception:
-            await interaction.response.send_message("Error generating ASCII.", ephemeral=True)
+            await interaction.response.send_message(get_string("fun.ascii.error_generating", lang), ephemeral=True)
             return
 
         # Discord TextDisplay in V2 allows for 4k chars.
@@ -1165,15 +1182,15 @@ class FunCommands(commands.Cog):
         self, interaction: discord.Interaction, user1: discord.User, user2: discord.User
     ):
         percentage = random.randint(0, 100)
-        emoji = "💔"
+        emoji = get_string("fun.love.tier_0", lang)
         if percentage > 20:
-            emoji = "❤️‍🩹"
+            emoji = get_string("fun.love.tier_1", lang)
         if percentage > 50:
-            emoji = "❤️"
+            emoji = get_string("fun.love.tier_2", lang)
         if percentage > 80:
-            emoji = "💖"
+            emoji = get_string("fun.love.tier_3", lang)
         if percentage == 100:
-            emoji = "🔥"
+            emoji = get_string("fun.love.tier_4", lang)
         lang = await resolve_locale(interaction)
         await interaction.response.send_message(
             f"{get_string('fun.ship.title', lang)}\n"

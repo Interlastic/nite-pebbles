@@ -4849,6 +4849,31 @@ class TicketsCog(commands.Cog):
 
     # ==================== CORE TICKET ACTIONS ====================
 
+    async def _emit_ticket_mod_log(
+        self,
+        guild_id: int,
+        event_type: str,
+        locale_key: str,
+        lang: str,
+        action_by: Any = None,
+        **fmt_kwargs: Any,
+    ) -> None:
+        """Forward a ticket lifecycle event into moderation_logs if enabled (non-blocking)."""
+        try:
+            from moderation_logs.handlers.base import send_log_message
+        except ImportError:
+            return
+        if not hasattr(self.bot, "server_settings"):
+            return
+        try:
+            settings = await self.bot.server_settings.get_settings(guild_id)
+            if not settings or not settings.get("logging_enabled"):
+                return
+            content = get_string(locale_key, lang, **fmt_kwargs)
+            await send_log_message(self.bot, guild_id, event_type, content, action_by=action_by)
+        except (discord.Forbidden, discord.HTTPException):
+            pass
+
     async def create_ticket_for_user(
         self,
         interaction: discord.Interaction,
@@ -5049,6 +5074,17 @@ class TicketsCog(commands.Cog):
             except (discord.Forbidden, discord.HTTPException):
                 pass
 
+            await self._emit_ticket_mod_log(
+                interaction.guild.id,
+                "thread_create",
+                "tickets.mod_log.opened",
+                guild_lang,
+                action_by=interaction.user,
+                number=f"{int(ticket_row["ticket_number"]):04d}",
+                thread=thread.mention,
+                user=interaction.user.mention,
+            )
+
             await interaction.followup.send(
                 view=template.success(
                     title=get_string("tickets.opened_title", lang),
@@ -5123,6 +5159,17 @@ class TicketsCog(commands.Cog):
             )
         except (discord.Forbidden, discord.HTTPException):
             pass
+
+        await self._emit_ticket_mod_log(
+            interaction.guild.id,
+            "thread_update",
+            "tickets.mod_log.claimed",
+            guild_lang,
+            action_by=interaction.user,
+            number=f"{int(updated["ticket_number"]):04d}",
+            thread=interaction.channel.mention,
+            actor=interaction.user.mention,
+        )
 
         await interaction.followup.send(
             view=template.success(
@@ -5225,6 +5272,18 @@ class TicketsCog(commands.Cog):
                     f"[Tickets] Failed to disable control bar in thread {thread.id} "
                     f"(ticket #{ticket_num:04d}): {exc}"
                 )
+
+        # 1b. Emit ticket close event to moderation_logs (non-blocking)
+        await self._emit_ticket_mod_log(
+            guild.id,
+            "thread_delete",
+            "tickets.mod_log.closed",
+            guild_lang,
+            action_by=closed_by if hasattr(closed_by, "id") else None,
+            number=f"{ticket_num:04d}",
+            thread=thread.mention,
+            actor=closer_mention,
+        )
 
         # 2. Send transcript to log channel if configured
         log_channel_id = cfg.get("log_channel_id")
@@ -5568,6 +5627,22 @@ class TicketsCog(commands.Cog):
             return await self._send_error(interaction, lang, "tickets.already_closed")
 
         guild_lang = await _get_guild_lang(self.bot, interaction.guild.id)
+        _transfer_targets = []
+        if target_member is not None:
+            _transfer_targets.append(target_member.mention)
+        if target_role is not None:
+            _transfer_targets.append(target_role.mention)
+        await self._emit_ticket_mod_log(
+            interaction.guild.id,
+            "thread_update",
+            "tickets.mod_log.transferred",
+            guild_lang,
+            action_by=interaction.user,
+            number=f"{int(updated["ticket_number"]):04d}",
+            thread=target_thread.mention,
+            actor=interaction.user.mention,
+            target=", ".join(_transfer_targets) if _transfer_targets else get_string("tickets.none", guild_lang),
+        )
         if control_message is not None:
             try:
                 refreshed = build_controls_view(
