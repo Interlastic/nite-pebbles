@@ -51,7 +51,6 @@ DEFAULT_LEVELING_CONFIG: Dict[str, Any] = {
     "announce_delete_after_seconds": 0,
     "card_accent_color": DEFAULT_ACCENT_COLOR,
     "dm_on_reward": False,
-    "pebbles_reward_per_level": 0,
     "reset_on_leave": False,
     "ignored_channel_ids": [],
     "ignored_role_ids": [],
@@ -305,13 +304,6 @@ def normalize_leveling_config(raw: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         cfg["card_accent_color"] = DEFAULT_ACCENT_COLOR
 
     cfg["dm_on_reward"] = bool(raw.get("dm_on_reward", cfg["dm_on_reward"]))
-
-    try:
-        cfg["pebbles_reward_per_level"] = max(
-            0, min(10000, int(raw.get("pebbles_reward_per_level", cfg["pebbles_reward_per_level"])))
-        )
-    except (TypeError, ValueError):
-        pass
 
     cfg["reset_on_leave"] = bool(raw.get("reset_on_leave", cfg["reset_on_leave"]))
 
@@ -710,21 +702,6 @@ async def apply_role_rewards_for_member(
             pass
 
     return added
-
-
-async def _credit_pebbles_reward(user_id: int, amount: int) -> bool:
-    """Safely credit Pebbles to a user's wallet if pebbles_db is available."""
-    if amount <= 0:
-        return False
-    try:
-        from pebbles_db import pebbles_db
-    except ImportError:
-        return False
-    try:
-        await pebbles_db.atomic_credit_wallet(int(user_id), int(amount))
-        return True
-    except (OSError, RuntimeError, ValueError):
-        return False
 
 
 # ---------------------------------------------------------------------------
@@ -1186,39 +1163,41 @@ class LevelingAccentColorModal(ui.Modal):
         await interaction.response.edit_message(view=self.parent_view)
 
 
-class LevelingPebblesRewardModal(ui.Modal):
-    """Modal for editing the Pebbles reward per level-up."""
+class LevelingRoleRewardModal(ui.Modal):
+    """Tiny 1-field modal asking only for the level number to unlock a selected role."""
 
-    def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
-        super().__init__(title=get_string("leveling.modal.pebbles_reward_title", lang))
+    def __init__(self, parent_view: "LevelingDashboardView", role_id: int, lang: str):
+        super().__init__(title=get_string("leveling.modal.reward_level_title", lang)[:45])
         self.parent_view = parent_view
+        self.role_id = int(role_id)
         self.lang = lang
-        self.amount_input = ui.TextInput(
-            label=get_string("leveling.modal.pebbles_reward_label", lang),
-            default=str(config.get("pebbles_reward_per_level", 0)),
+        self.level_input = ui.TextInput(
+            label=get_string("leveling.modal.reward_level_label", lang)[:45],
+            placeholder=get_string("leveling.modal.reward_level_placeholder", lang)[:100],
             required=True,
-            max_length=5,
+            max_length=4,
         )
-        self.add_item(self.amount_input)
+        self.add_item(self.level_input)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         try:
-            amount = int(self.amount_input.value.strip())
-            if amount < 0 or amount > 10000:
+            level = int(self.level_input.value.strip())
+            if level < 1 or level > 1000:
                 raise ValueError("out of range")
         except ValueError:
             await interaction.response.send_message(
                 view=template.error(
                     get_string("leveling.error.invalid_title", self.lang),
-                    get_string("leveling.modal.invalid_number", self.lang),
+                    get_string("leveling.modal.invalid_reward_level", self.lang),
                 ),
                 ephemeral=True,
             )
             return
 
         cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
-        cfg["pebbles_reward_per_level"] = amount
+        cfg["role_rewards"][str(level)] = self.role_id
         await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
+        self.parent_view._selected_reward_role_id = None
 
         await self.parent_view.build()
         await interaction.response.edit_message(view=self.parent_view)
@@ -1285,7 +1264,7 @@ class LevelingIdListModal(ui.Modal):
 class LevelingDashboardView(ui.LayoutView):
     """Rich multi-tab Components V2 settings panel for /dashboard and /leveling settings."""
 
-    TABS: Tuple[str, ...] = ("general", "multipliers", "announcements", "rewards")
+    TABS: Tuple[str, ...] = ("general", "multipliers", "announcements", "rewards", "ignores")
     GLOBAL_MULT_OPTIONS: Tuple[float, ...] = (0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 5.0)
     TARGET_MULT_OPTIONS: Tuple[float, ...] = (0.5, 0.75, 1.25, 1.5, 2.0, 2.5, 3.0, 5.0)
 
@@ -1307,6 +1286,7 @@ class LevelingDashboardView(ui.LayoutView):
         self.from_dashboard = from_dashboard
         self._selected_mult_role_id: Optional[int] = None
         self._selected_mult_channel_id: Optional[int] = None
+        self._selected_reward_role_id: Optional[int] = None
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         lang = await resolve_locale(interaction)
@@ -1342,12 +1322,23 @@ class LevelingDashboardView(ui.LayoutView):
     def _on_off_label(self, val: bool, lang: str) -> str:
         return get_string("leveling.dashboard.on_short" if val else "leveling.dashboard.off_short", lang)[:80]
 
+    def _format_cooldown(self, seconds: int, lang: str) -> str:
+        if int(seconds) <= 0:
+            return get_string("leveling.dashboard.off_word", lang)
+        return f"{int(seconds)}s"
+
+    def _format_min_length(self, length: int, lang: str) -> str:
+        if int(length) <= 0:
+            return get_string("leveling.dashboard.any_length", lang)
+        return get_string("leveling.dashboard.min_chars_fmt", lang, count=int(length))
+
     def _build_tab_bar(self, lang: str) -> ui.ActionRow:
         tab_labels = {
             "general": get_string("leveling.dashboard.tab_general", lang),
             "multipliers": get_string("leveling.dashboard.tab_multipliers", lang),
             "announcements": get_string("leveling.dashboard.tab_announcements", lang),
             "rewards": get_string("leveling.dashboard.tab_rewards", lang),
+            "ignores": get_string("leveling.dashboard.tab_ignores", lang),
         }
         buttons: List[ui.Button] = []
         for tab_id in self.TABS:
@@ -1402,8 +1393,8 @@ class LevelingDashboardView(ui.LayoutView):
             lang,
             xp_min=cfg["xp_min"],
             xp_max=cfg["xp_max"],
-            cooldown=cfg["cooldown_seconds"],
-            min_length=cfg["min_message_length"],
+            cooldown=self._format_cooldown(cfg["cooldown_seconds"], lang),
+            min_length=self._format_min_length(cfg["min_message_length"], lang),
         )
 
         async def _edit_xp(interaction: discord.Interaction):
@@ -1439,7 +1430,12 @@ class LevelingDashboardView(ui.LayoutView):
 
         # Global XP Multiplier native select
         items.append(
-            ui.TextDisplay(content=f"**{get_string('leveling.dashboard.global_mult_label', lang)}**")
+            ui.TextDisplay(
+                content=(
+                    f"**{get_string('leveling.dashboard.global_mult_label', lang)}**\n"
+                    f"-# {get_string('leveling.dashboard.global_mult_desc', lang)}"
+                )
+            )
         )
         cur_mult = round(float(cfg["global_multiplier"]), 2)
         mult_select = ui.Select(
@@ -1487,9 +1483,24 @@ class LevelingDashboardView(ui.LayoutView):
             )
         )
 
-        # Interactive Role Multiplier Picker
+        # Interactive Role Multiplier Picker (2-step flow)
+        selected_role_obj = (
+            self.guild.get_role(int(self._selected_mult_role_id))
+            if self._selected_mult_role_id and hasattr(self.guild, "get_role")
+            else None
+        )
+        selected_role_name = (
+            f"@{selected_role_obj.name}"
+            if selected_role_obj is not None and getattr(selected_role_obj, "name", None)
+            else None
+        )
         items.append(
-            ui.TextDisplay(content=f"**{get_string('leveling.dashboard.role_mult_picker_label', lang)}**")
+            ui.TextDisplay(
+                content=(
+                    f"**{get_string('leveling.dashboard.role_mult_picker_label', lang)}**\n"
+                    f"-# {get_string('leveling.dashboard.role_mult_steps_desc', lang)}"
+                )
+            )
         )
         role_select = ui.RoleSelect(
             placeholder=get_string("leveling.dashboard.role_mult_select_placeholder", lang)[:100],
@@ -1512,13 +1523,17 @@ class LevelingDashboardView(ui.LayoutView):
             if self._selected_mult_role_id
             else None
         )
+        if self._selected_mult_role_id:
+            role_mult_placeholder = (
+                get_string("leveling.dashboard.mult_value_for_target", lang, target=selected_role_name)
+                if selected_role_name
+                else get_string("leveling.dashboard.mult_value_placeholder", lang)
+            )
+        else:
+            role_mult_placeholder = get_string("leveling.dashboard.pick_role_first_placeholder", lang)
+
         role_mult_select = ui.Select(
-            placeholder=get_string(
-                "leveling.dashboard.mult_value_placeholder"
-                if self._selected_mult_role_id
-                else "leveling.dashboard.pick_role_first_placeholder",
-                lang,
-            )[:100],
+            placeholder=role_mult_placeholder[:100],
             min_values=1,
             max_values=1,
             disabled=(self._selected_mult_role_id is None),
@@ -1552,9 +1567,24 @@ class LevelingDashboardView(ui.LayoutView):
         role_mult_select.callback = _set_role_mult_cb
         items.append(ui.ActionRow(role_mult_select))
 
-        # Interactive Channel Multiplier Picker
+        # Interactive Channel Multiplier Picker (2-step flow)
+        selected_ch_obj = (
+            self.guild.get_channel(int(self._selected_mult_channel_id))
+            if self._selected_mult_channel_id and hasattr(self.guild, "get_channel")
+            else None
+        )
+        selected_ch_name = (
+            f"#{selected_ch_obj.name}"
+            if selected_ch_obj is not None and getattr(selected_ch_obj, "name", None)
+            else None
+        )
         items.append(
-            ui.TextDisplay(content=f"**{get_string('leveling.dashboard.channel_mult_picker_label', lang)}**")
+            ui.TextDisplay(
+                content=(
+                    f"**{get_string('leveling.dashboard.channel_mult_picker_label', lang)}**\n"
+                    f"-# {get_string('leveling.dashboard.channel_mult_steps_desc', lang)}"
+                )
+            )
         )
         if hasattr(ui, "ChannelSelect"):
             ch_select = ui.ChannelSelect(
@@ -1579,13 +1609,17 @@ class LevelingDashboardView(ui.LayoutView):
             if self._selected_mult_channel_id
             else None
         )
+        if self._selected_mult_channel_id:
+            ch_mult_placeholder = (
+                get_string("leveling.dashboard.mult_value_for_target", lang, target=selected_ch_name)
+                if selected_ch_name
+                else get_string("leveling.dashboard.mult_value_placeholder", lang)
+            )
+        else:
+            ch_mult_placeholder = get_string("leveling.dashboard.pick_channel_first_placeholder", lang)
+
         ch_mult_select = ui.Select(
-            placeholder=get_string(
-                "leveling.dashboard.mult_value_placeholder"
-                if self._selected_mult_channel_id
-                else "leveling.dashboard.pick_channel_first_placeholder",
-                lang,
-            )[:100],
+            placeholder=ch_mult_placeholder[:100],
             min_values=1,
             max_values=1,
             disabled=(self._selected_mult_channel_id is None),
@@ -1622,7 +1656,12 @@ class LevelingDashboardView(ui.LayoutView):
     def _build_tab_announcements(self, items: List[Any], cfg: Dict[str, Any], lang: str) -> None:
         # Announce Mode native select
         items.append(
-            ui.TextDisplay(content=f"**{get_string('leveling.dashboard.announce_mode_label', lang)}**")
+            ui.TextDisplay(
+                content=(
+                    f"**{get_string('leveling.dashboard.announce_mode_label', lang)}**\n"
+                    f"-# {get_string('leveling.dashboard.announce_mode_desc', lang)}"
+                )
+            )
         )
         mode_select = ui.Select(
             placeholder=get_string("leveling.dashboard.announce_mode_placeholder", lang)[:100],
@@ -1648,7 +1687,12 @@ class LevelingDashboardView(ui.LayoutView):
 
         # Announce Channel native ChannelSelect
         items.append(
-            ui.TextDisplay(content=f"**{get_string('leveling.dashboard.announce_channel_label', lang)}**")
+            ui.TextDisplay(
+                content=(
+                    f"**{get_string('leveling.dashboard.announce_channel_label', lang)}**\n"
+                    f"-# {get_string('leveling.dashboard.announce_channel_desc', lang)}"
+                )
+            )
         )
         if hasattr(ui, "ChannelSelect"):
             ch_select = ui.ChannelSelect(
@@ -1690,7 +1734,7 @@ class LevelingDashboardView(ui.LayoutView):
         delete_str = (
             f"{cfg['announce_delete_after_seconds']}s"
             if cfg["announce_delete_after_seconds"] > 0
-            else get_string("leveling.settings.announce_mode_disabled", lang)
+            else get_string("leveling.dashboard.off_word", lang)
         )
         color_desc = get_string(
             "leveling.dashboard.color_delete_desc",
@@ -1724,6 +1768,26 @@ class LevelingDashboardView(ui.LayoutView):
         )
 
     def _build_tab_rewards(self, items: List[Any], cfg: Dict[str, Any], lang: str) -> None:
+        sorted_rewards = sorted(
+            ((int(lvl), int(rid)) for lvl, rid in (cfg.get("role_rewards") or {}).items()),
+            key=lambda pair: pair[0],
+        )
+        if sorted_rewards:
+            reward_lines = [
+                get_string("leveling.dashboard.reward_list_row", lang, level=lvl, role=f"<@&{rid}>")
+                for lvl, rid in sorted_rewards
+            ]
+            rewards_summary = "\n".join(reward_lines)
+        else:
+            rewards_summary = f"-# {get_string('leveling.dashboard.rewards_empty_hint', lang)}"
+
+        items.append(
+            ui.TextDisplay(
+                content=f"**{get_string('leveling.dashboard.rewards_list_title', lang)}**\n{rewards_summary}"
+            )
+        )
+
+        # Keep Previous Role Rewards toggle
         items.append(
             self._make_toggle_section(
                 get_string("leveling.dashboard.stack_rewards_label", lang),
@@ -1734,29 +1798,139 @@ class LevelingDashboardView(ui.LayoutView):
             )
         )
 
-        pebbles_desc = get_string(
-            "leveling.dashboard.pebbles_desc",
-            lang,
-            pebbles=cfg["pebbles_reward_per_level"],
-            rewards_count=len(cfg["role_rewards"]),
+        # Step 1: Pick a role to award at a level
+        reward_role_select = ui.RoleSelect(
+            placeholder=get_string("leveling.dashboard.reward_role_select_placeholder", lang)[:100],
+            min_values=1,
+            max_values=1,
+        )
+        if self._selected_reward_role_id:
+            reward_role_select.default_values = [discord.Object(id=int(self._selected_reward_role_id))]
+
+        async def _pick_reward_role_cb(interaction: discord.Interaction):
+            if not reward_role_select.values:
+                self._selected_reward_role_id = None
+                await self.build()
+                await interaction.response.edit_message(view=self)
+                return
+
+            role = reward_role_select.values[0]
+            me = getattr(self.guild, "me", None)
+            if getattr(role, "is_default", lambda: False)() or getattr(role, "managed", False):
+                await interaction.response.send_message(
+                    view=template.error(
+                        get_string("leveling.error.invalid_title", lang),
+                        get_string("leveling.dashboard.reward_role_unassignable", lang),
+                    ),
+                    ephemeral=True,
+                )
+                return
+            if me is not None and getattr(me, "top_role", None) is not None and role >= me.top_role:
+                await interaction.response.send_message(
+                    view=template.error(
+                        get_string("leveling.error.invalid_title", lang),
+                        get_string("leveling.dashboard.reward_role_above_bot", lang),
+                    ),
+                    ephemeral=True,
+                )
+                return
+            is_owner = getattr(self.guild, "owner_id", None) == interaction.user.id
+            invoker_top = getattr(interaction.user, "top_role", None)
+            if not is_owner and invoker_top is not None and role >= invoker_top:
+                await interaction.response.send_message(
+                    view=template.error(
+                        get_string("leveling.error.invalid_title", lang),
+                        get_string("leveling.dashboard.reward_role_above_user", lang),
+                    ),
+                    ephemeral=True,
+                )
+                return
+
+            self._selected_reward_role_id = int(role.id)
+            await self.build()
+            await interaction.response.edit_message(view=self)
+
+        reward_role_select.callback = _pick_reward_role_cb
+        items.append(ui.ActionRow(reward_role_select))
+
+        # Step 2: Set Level button section
+        if self._selected_reward_role_id:
+            step2_desc = get_string(
+                "leveling.dashboard.reward_selected_hint",
+                lang,
+                role=f"<@&{self._selected_reward_role_id}>",
+            )
+        else:
+            step2_desc = get_string("leveling.dashboard.reward_pick_first_hint", lang)
+
+        set_level_btn = ui.Button(
+            label=get_string("leveling.dashboard.set_level_btn", lang)[:80],
+            style=discord.ButtonStyle.primary if self._selected_reward_role_id else discord.ButtonStyle.secondary,
+            disabled=(self._selected_reward_role_id is None),
         )
 
-        async def _edit_pebbles(interaction: discord.Interaction):
-            cur = await get_leveling_config(self.server_settings, self.guild.id)
-            await interaction.response.send_modal(LevelingPebblesRewardModal(self, cur, lang))
+        async def _open_level_modal(interaction: discord.Interaction):
+            if not self._selected_reward_role_id:
+                await interaction.response.defer()
+                return
+            await interaction.response.send_modal(
+                LevelingRoleRewardModal(self, self._selected_reward_role_id, lang)
+            )
 
+        set_level_btn.callback = _open_level_modal
         items.append(
-            self._make_edit_section(
-                get_string("leveling.dashboard.pebbles_label", lang),
-                pebbles_desc,
-                lang,
-                _edit_pebbles,
+            ui.Section(
+                ui.TextDisplay(
+                    content=f"**{get_string('leveling.dashboard.add_reward_label', lang)}**\n-# {step2_desc}"
+                ),
+                accessory=set_level_btn,
             )
         )
 
+        # 1-Click Remove Reward dropdown (only when rewards exist)
+        if sorted_rewards:
+            remove_select = ui.Select(
+                placeholder=get_string("leveling.dashboard.remove_reward_placeholder", lang)[:100],
+                min_values=1,
+                max_values=1,
+            )
+            for lvl, rid in sorted_rewards[:25]:
+                role_obj = self.guild.get_role(rid) if hasattr(self.guild, "get_role") else None
+                role_label = (
+                    f"@{role_obj.name}"
+                    if role_obj is not None and getattr(role_obj, "name", None)
+                    else f"Role {rid}"
+                )
+                remove_select.add_option(
+                    label=get_string(
+                        "leveling.dashboard.remove_reward_option",
+                        lang,
+                        level=lvl,
+                        role=role_label,
+                    )[:100],
+                    value=str(lvl),
+                )
+
+            async def _remove_reward_cb(interaction: discord.Interaction):
+                lvl_key = str(remove_select.values[0])
+                cur = await get_leveling_config(self.server_settings, self.guild.id)
+                cur["role_rewards"].pop(lvl_key, None)
+                await save_leveling_config(self.server_settings, self.guild.id, cur)
+                await self.build()
+                await interaction.response.edit_message(view=self)
+
+            remove_select.callback = _remove_reward_cb
+            items.append(ui.ActionRow(remove_select))
+
+    def _build_tab_ignores(self, items: List[Any], cfg: Dict[str, Any], lang: str) -> None:
         # Ignored Channels native ChannelSelect
         items.append(
-            ui.TextDisplay(content=f"**{get_string('leveling.dashboard.ignored_channels_label', lang)}**")
+            ui.TextDisplay(
+                content=(
+                    f"**{get_string('leveling.dashboard.ignored_channels_label', lang)}**\n"
+                    f"-# {get_string('leveling.dashboard.ignored_channels_desc', lang)}"
+                )
+            )
         )
         if hasattr(ui, "ChannelSelect"):
             ign_ch_select = ui.ChannelSelect(
@@ -1782,7 +1956,12 @@ class LevelingDashboardView(ui.LayoutView):
 
         # Ignored Roles native RoleSelect
         items.append(
-            ui.TextDisplay(content=f"**{get_string('leveling.dashboard.ignored_roles_label', lang)}**")
+            ui.TextDisplay(
+                content=(
+                    f"**{get_string('leveling.dashboard.ignored_roles_label', lang)}**\n"
+                    f"-# {get_string('leveling.dashboard.ignored_roles_desc', lang)}"
+                )
+            )
         )
         ign_role_select = ui.RoleSelect(
             placeholder=get_string("leveling.dashboard.ignored_roles_placeholder", lang)[:100],
@@ -1830,7 +2009,7 @@ class LevelingDashboardView(ui.LayoutView):
             lang,
             xp_min=cfg["xp_min"],
             xp_max=cfg["xp_max"],
-            cooldown=cfg["cooldown_seconds"],
+            cooldown=self._format_cooldown(cfg["cooldown_seconds"], lang),
             global_mult=f"{cfg['global_multiplier']:g}x",
         )
         header_section = ui.Section(
@@ -1851,8 +2030,10 @@ class LevelingDashboardView(ui.LayoutView):
             self._build_tab_multipliers(items, cfg, lang)
         elif self.active_tab == "announcements":
             self._build_tab_announcements(items, cfg, lang)
-        else:
+        elif self.active_tab == "rewards":
             self._build_tab_rewards(items, cfg, lang)
+        else:
+            self._build_tab_ignores(items, cfg, lang)
 
         if self.from_dashboard:
             back_btn = ui.Button(
@@ -2120,23 +2301,11 @@ def register_leveling_settings() -> None:
     )
     register_setting(
         key="leveling.dm_on_reward",
-        description="Send a DM to members when they unlock a role or Pebbles reward on level-up.",
+        description="Send a DM to members when they unlock a role reward on level-up.",
         value_type="bool",
         default=False,
         getter=_make_getter("dm_on_reward"),
         setter=_make_setter("dm_on_reward"),
-        category="leveling",
-        source="leveling",
-    )
-    register_setting(
-        key="leveling.pebbles_reward_per_level",
-        description="Pebbles credited to a member's wallet for each level gained (0-10000, 0 disables).",
-        value_type="int",
-        default=0,
-        min_value=0,
-        max_value=10000,
-        getter=_make_getter("pebbles_reward_per_level"),
-        setter=_make_setter("pebbles_reward_per_level"),
         category="leveling",
         source="leveling",
     )
@@ -2351,13 +2520,6 @@ class LevelingCog(commands.Cog):
         if new_level > old_level:
             lang = settings.get("language", "en")
             added_roles = await apply_role_rewards_for_member(message.author, new_level, config)
-            levels_gained = new_level - old_level
-            pebbles_per_level = int(config.get("pebbles_reward_per_level", 0) or 0)
-            pebbles_awarded = 0
-            if pebbles_per_level > 0:
-                total_pebbles = levels_gained * pebbles_per_level
-                if await _credit_pebbles_reward(message.author.id, total_pebbles):
-                    pebbles_awarded = total_pebbles
 
             reward_parts: List[str] = []
             if added_roles:
@@ -2366,14 +2528,6 @@ class LevelingCog(commands.Cog):
                         "leveling.level_up.reward_roles",
                         lang,
                         roles=", ".join(r.mention for r in added_roles),
-                    )
-                )
-            if pebbles_awarded > 0:
-                reward_parts.append(
-                    get_string(
-                        "leveling.level_up.reward_pebbles",
-                        lang,
-                        amount=f"{pebbles_awarded:,}",
                     )
                 )
             rewards_text = " | ".join(reward_parts)
