@@ -51,7 +51,7 @@ class ServerStatsButton(ui.Button):
     async def callback(self, interaction: discord.Interaction):
         try:
             if not interaction.user.guild_permissions.manage_guild:
-                return await interaction.response.send_message("You do not have the required permissions to use this (Manage Server).", ephemeral=True)
+                return await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", self.lang), ephemeral=True)
                 
             await interaction.response.defer(ephemeral=True)
             view = ServerStatsView(self.bot, self.server_settings, interaction.guild, interaction.user)
@@ -77,10 +77,10 @@ class ServerStatsView(ui.LayoutView):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.user.id:
-            await interaction.response.send_message("This menu is not for you.", ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
             return False
         if not interaction.user.guild_permissions.manage_guild:
-            await interaction.response.send_message("You do not have the required permissions to use this menu (Manage Server).", ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
             return False
         return True
 
@@ -357,10 +357,10 @@ class ChannelCreationWizard(ui.LayoutView):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.user.id:
-            await interaction.response.send_message("This menu is not for you.", ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
             return False
         if not interaction.user.guild_permissions.manage_guild:
-            await interaction.response.send_message("You do not have the required permissions to use this (Manage Server).", ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
             return False
         return True
 
@@ -418,10 +418,10 @@ class ChannelTypeCategoryWizard(ui.LayoutView):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.user.id:
-            await interaction.response.send_message("This menu is not for you.", ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
             return False
         if not interaction.user.guild_permissions.manage_guild:
-            await interaction.response.send_message("You do not have the required permissions to use this (Manage Server).", ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
             return False
         return True
 
@@ -529,10 +529,10 @@ class ExistingChannelPicker(ui.LayoutView):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.user.id:
-            await interaction.response.send_message("This menu is not for you.", ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
             return False
         if not interaction.user.guild_permissions.manage_guild:
-            await interaction.response.send_message("You do not have the required permissions to use this (Manage Server).", ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
             return False
         return True
 
@@ -544,7 +544,7 @@ class ExistingChannelPicker(ui.LayoutView):
         ))
 
         select = ui.ChannelSelect(
-            placeholder="Select a channel to track",
+            placeholder=get_string("server_stats.modals.channel_select_placeholder", self.lang),
             channel_types=[discord.ChannelType.text, discord.ChannelType.voice, discord.ChannelType.news, discord.ChannelType.stage_voice, discord.ChannelType.category]
         )
         async def select_cb(interaction):
@@ -582,7 +582,7 @@ class NewChannelTemplateModal(ui.Modal):
         
         self.template_input = ui.TextInput(
             label=get_string("server_stats.modals.template_label", lang),
-            placeholder="{members} Members",
+            placeholder=get_string("server_stats.modals.template_placeholder", lang),
             min_length=1,
             max_length=100,
             required=True
@@ -592,7 +592,7 @@ class NewChannelTemplateModal(ui.Modal):
     async def on_submit(self, interaction: discord.Interaction):
         try:
             if not interaction.user.guild_permissions.manage_guild:
-                return await interaction.response.send_message("You do not have the required permissions to perform this action (Manage Server).", ephemeral=True)
+                return await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
 
             await interaction.response.defer(ephemeral=True)
             guild = interaction.guild
@@ -680,7 +680,7 @@ class ChannelTemplateModal(ui.Modal):
         
         self.template_input = ui.TextInput(
             label=get_string("server_stats.modals.template_label", lang),
-            placeholder="{members} Members",
+            placeholder=get_string("server_stats.modals.template_placeholder", lang),
             default=current_val if current_val else "",
             min_length=1,
             max_length=100,
@@ -691,7 +691,7 @@ class ChannelTemplateModal(ui.Modal):
     async def on_submit(self, interaction: discord.Interaction):
         try:
             if not interaction.user.guild_permissions.manage_guild:
-                return await interaction.response.send_message("You do not have the required permissions to perform this action (Manage Server).", ephemeral=True)
+                return await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
 
             await interaction.response.defer(ephemeral=True)
             settings = await self.server_settings.get_settings(self.guild_id)
@@ -748,10 +748,10 @@ class ChannelEditWizard(ui.LayoutView):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.user.id:
-            await interaction.response.send_message("This menu is not for you.", ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
             return False
         if not interaction.user.guild_permissions.manage_guild:
-            await interaction.response.send_message("You do not have the required permissions to use this (Manage Server).", ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
             return False
         return True
 
@@ -803,10 +803,10 @@ class RemoveConfirmView(ui.LayoutView):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.user.id:
-            await interaction.response.send_message("This menu is not for you.", ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
             return False
         if not interaction.user.guild_permissions.manage_guild:
-            await interaction.response.send_message("You do not have the required permissions to use this (Manage Server).", ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
             return False
         return True
 
@@ -890,7 +890,7 @@ class ServerNameModal(ui.Modal):
         
         self.template_input = ui.TextInput(
             label=get_string("server_stats.modals.template_label", lang),
-            placeholder="{members} Members",
+            placeholder=get_string("server_stats.modals.template_placeholder", lang),
             default=current_val if current_val else "",
             min_length=0,
             max_length=100,
@@ -901,7 +901,7 @@ class ServerNameModal(ui.Modal):
     async def on_submit(self, interaction: discord.Interaction):
         try:
             if not interaction.user.guild_permissions.manage_guild:
-                return await interaction.response.send_message("You do not have the required permissions to perform this action (Manage Server).", ephemeral=True)
+                return await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
 
             await interaction.response.defer(ephemeral=True)
             settings = await self.server_settings.get_settings(self.guild_id)

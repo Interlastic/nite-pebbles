@@ -535,7 +535,8 @@
       "stat_channel_title": "Statistik-Kanal erstellen",
       "template_help_placeholder": "{members}, {channels}, {boost_level}, {boost_count} — verwende {var,N} für Dezimalstellen",
       "template_label_text": "Vorlage",
-      "template_label_desc": "{members}, {channels}, {boost_level}, {boost_count} | {members,1} für Kurzformat oder {members,raw} für volle Zahl"
+      "template_label_desc": "{members}, {channels}, {boost_level}, {boost_count} | {members,1} für Kurzformat oder {members,raw} für volle Zahl",
+      "channel_select_placeholder": "Wähle einen Kanal zum Tracken aus"
     },
     "wizard": {
       "choose_mode_title": "Kanal hinzufügen",
@@ -592,6 +593,10 @@
     },
     "conflict": {
       "notify": "Hey! The {type} is currently controlled by nite-pebbles. Your change will be overridden on the next update cycle. To change this, open /dashboard and go to Server Stats."
+    },
+    "common": {
+      "menu_not_for_you": "Dieses Menü ist nicht für dich.",
+      "no_permission_manage_guild": "Du hast nicht die erforderlichen Berechtigungen für diese Aktion (Server verwalten)."
     }
   },
   "leveling": {
