@@ -52,6 +52,7 @@ LOG_RATING_MERGE_WINDOW_HOURS = 24
 REQUIRED_BOT_THREAD_PERMS = (
     "view_channel",
     "send_messages",
+    "read_message_history",
     "manage_messages",
     "create_private_threads",
     "manage_threads",
@@ -5136,6 +5137,26 @@ class TicketsCog(commands.Cog):
             ephemeral=True,
         )
 
+    async def _find_control_message(self, thread: Any) -> Optional[discord.Message]:
+        """Best-effort lookup for the ticket's initial control bar when closing without a button click."""
+        bot_user = getattr(self.bot, "user", None)
+        bot_id = getattr(bot_user, "id", None)
+        if not bot_id or not hasattr(thread, "history"):
+            return None
+        try:
+            async for msg in thread.history(limit=5, oldest_first=True):
+                author_id = getattr(getattr(msg, "author", None), "id", None)
+                if author_id is None or int(author_id) != int(bot_id):
+                    continue
+                for comp in getattr(msg, "components", None) or []:
+                    children = getattr(comp, "children", None) or []
+                    for child in children:
+                        if getattr(child, "custom_id", None) in ("ticket:close", "ticket:claim"):
+                            return msg
+        except (discord.Forbidden, discord.NotFound, discord.HTTPException):
+            return None
+        return None
+
     async def _finalize_ticket_close(
         self,
         guild: Any,
@@ -5152,19 +5173,41 @@ class TicketsCog(commands.Cog):
         if not closed_row:
             return None
         self._active_ticket_threads.discard(int(thread.id))
+        ticket_num = int(closed_row["ticket_number"])
+        close_audit_reason = f"Ticket #{ticket_num:04d} closed"
+
+        # 0. Unarchive first if Discord already auto-archived the thread;
+        # Discord rejects editing messages, sending notices, or locking an archived thread (50083).
+        if getattr(thread, "archived", False):
+            try:
+                await thread.edit(archived=False, reason=f"{close_audit_reason} (unarchiving to finalize)")
+            except (discord.Forbidden, discord.HTTPException) as exc:
+                print(
+                    f"[Tickets] Failed to unarchive thread {thread.id} before closing "
+                    f"ticket #{ticket_num:04d}: {exc}"
+                )
 
         guild_lang = await _get_guild_lang(self.bot, guild.id)
         display_reason = clean_reason or get_string("tickets.no_reason", guild_lang)
         need_transcript = bool(cfg.get("log_channel_id") or cfg.get("dm_transcript_enabled", False))
         transcript_bytes: Optional[bytes] = None
         transcript_fmt = normalize_transcript_format(cfg.get("transcript_format"))
-        transcript_filename = f"ticket-{int(closed_row['ticket_number']):04d}.{transcript_fmt}"
+        transcript_filename = f"ticket-{ticket_num:04d}.{transcript_fmt}"
         if need_transcript:
-            transcript_bytes = await collect_transcript_bytes(
-                thread, closed_row, guild=guild, config=cfg, fmt=transcript_fmt
-            )
+            try:
+                transcript_bytes = await collect_transcript_bytes(
+                    thread, closed_row, guild=guild, config=cfg, fmt=transcript_fmt
+                )
+            except (discord.Forbidden, discord.NotFound, discord.HTTPException, OSError) as exc:
+                print(
+                    f"[Tickets] Failed to collect transcript for thread {thread.id} "
+                    f"(ticket #{ticket_num:04d}): {exc}"
+                )
+                transcript_bytes = None
 
-        # 1. Disable original control bar if we have it
+        # 1. Disable original control bar (look it up if closing via /ticket close, web, or auto-close)
+        if control_message is None:
+            control_message = await self._find_control_message(thread)
         if control_message is not None:
             try:
                 closed_controls = build_controls_view(
@@ -5177,8 +5220,11 @@ class TicketsCog(commands.Cog):
                     reopen_callback=None,
                 )
                 await control_message.edit(view=closed_controls)
-            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-                pass
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException) as exc:
+                print(
+                    f"[Tickets] Failed to disable control bar in thread {thread.id} "
+                    f"(ticket #{ticket_num:04d}): {exc}"
+                )
 
         # 2. Send transcript to log channel if configured
         log_channel_id = cfg.get("log_channel_id")
@@ -5206,8 +5252,11 @@ class TicketsCog(commands.Cog):
                     if isinstance(sent_log_id, int):
                         await db.set_ticket_log_message_id(thread.id, sent_log_id)
                         closed_row["log_message_id"] = sent_log_id
-                except (discord.Forbidden, discord.NotFound, discord.HTTPException):
-                    pass
+                except (discord.Forbidden, discord.NotFound, discord.HTTPException) as exc:
+                    print(
+                        f"[Tickets] Failed to send close log for thread {thread.id} "
+                        f"(ticket #{ticket_num:04d}): {exc}"
+                    )
 
         # 3. Post closed notice with persistent Reopen button inside thread
         closed_notice = template.ticket_closed_notice(
@@ -5215,7 +5264,7 @@ class TicketsCog(commands.Cog):
             message=get_string(
                 "tickets.closed_message",
                 guild_lang,
-                number=int(closed_row["ticket_number"]),
+                number=ticket_num,
                 closer=closer_mention,
                 reason=display_reason,
             ),
@@ -5228,18 +5277,36 @@ class TicketsCog(commands.Cog):
                 view=closed_notice,
                 allowed_mentions=discord.AllowedMentions.none(),
             )
-        except (discord.Forbidden, discord.HTTPException):
-            pass
+        except (discord.Forbidden, discord.HTTPException) as exc:
+            print(
+                f"[Tickets] Failed to send closed notice in thread {thread.id} "
+                f"(ticket #{ticket_num:04d}): {exc}"
+            )
 
-        # 4. Archive + lock thread
+        # 4. Archive + lock thread (fall back to archive-only if missing Manage Threads)
         try:
             await thread.edit(
                 archived=True,
                 locked=True,
-                reason=f"Ticket #{int(closed_row['ticket_number']):04d} closed",
+                reason=close_audit_reason,
             )
-        except (discord.Forbidden, discord.HTTPException):
-            pass
+        except discord.Forbidden as exc:
+            print(
+                f"[Tickets] Failed to lock thread {thread.id} when closing "
+                f"ticket #{ticket_num:04d}: {exc}; falling back to archive-only."
+            )
+            try:
+                await thread.edit(archived=True, reason=close_audit_reason)
+            except (discord.Forbidden, discord.HTTPException) as archive_exc:
+                print(
+                    f"[Tickets] Failed to archive thread {thread.id} when closing "
+                    f"ticket #{ticket_num:04d}: {archive_exc}"
+                )
+        except discord.HTTPException as exc:
+            print(
+                f"[Tickets] Failed to archive/lock thread {thread.id} when closing "
+                f"ticket #{ticket_num:04d}: {exc}"
+            )
 
         # 5. Send optional DM transcript & 1-5 rating prompt to opener
         dm_transcript = bool(cfg.get("dm_transcript_enabled", False))
@@ -5271,8 +5338,11 @@ class TicketsCog(commands.Cog):
                     )
                 try:
                     await opener_user.send(**send_kwargs)
-                except (discord.Forbidden, discord.HTTPException):
-                    pass
+                except (discord.Forbidden, discord.HTTPException) as exc:
+                    print(
+                        f"[Tickets] Failed to DM receipt for ticket #{ticket_num:04d} "
+                        f"to user {closed_row['user_id']}: {exc}"
+                    )
 
         return closed_row
 
