@@ -886,7 +886,8 @@
       "remove_reward_placeholder": "Usuń nagrodę za poziom...",
       "remove_reward_option": "Poziom {level} — {role}",
       "ignored_channels_desc": "Kanały, na których pisanie nie daje XP.",
-      "ignored_roles_desc": "Role, które nie zdobywają XP."
+      "ignored_roles_desc": "Role, które nie zdobywają XP.",
+      "btn_back": "Wstecz"
     },
     "admin": {
       "toggle_title": "Zaktualizowano system poziomów",

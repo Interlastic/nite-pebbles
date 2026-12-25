@@ -886,7 +886,8 @@
       "remove_reward_placeholder": "Remove a level reward...",
       "remove_reward_option": "Level {level} — {role}",
       "ignored_channels_desc": "Channels where chatting won't give XP.",
-      "ignored_roles_desc": "Roles that won't earn XP."
+      "ignored_roles_desc": "Roles that won't earn XP.",
+      "btn_back": "Back"
     },
     "admin": {
       "toggle_title": "Leveling Updated",

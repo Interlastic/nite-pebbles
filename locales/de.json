@@ -886,7 +886,8 @@
       "remove_reward_placeholder": "Level-Belohnung entfernen...",
       "remove_reward_option": "Level {level} — {role}",
       "ignored_channels_desc": "Kanäle, in denen Nachrichten keine XP geben.",
-      "ignored_roles_desc": "Rollen, die keine XP sammeln."
+      "ignored_roles_desc": "Rollen, die keine XP sammeln.",
+      "btn_back": "Zurück"
     },
     "admin": {
       "toggle_title": "Leveling aktualisiert",
