@@ -2251,8 +2251,8 @@ def _register_utilities_settings() -> None:
         ("afk.mention_cooldown_seconds", "Cooldown in seconds between AFK mention notices per channel/user (5-300).", "int", 30, {"min_value": 5, "max_value": 300}),
         ("afk.mention_delete_after_seconds", "Auto-delete AFK mention notices after N seconds (0 = never, max 300).", "int", 0, {"min_value": 0, "max_value": 300}),
         ("afk.welcome_back_delete_after_seconds", "Auto-delete welcome-back messages after N seconds (0 = never, max 300).", "int", 15, {"min_value": 0, "max_value": 300}),
-        ("afk.ignored_channel_ids", "Channel IDs where AFK auto-clear and mention notices are ignored.", "list", [], {}),
-        ("afk.ignored_role_ids", "Role IDs whose members are ignored by AFK auto-clear.", "list", [], {}),
+        ("afk.ignored_channel_ids", "Channel IDs where AFK auto-clear and mention notices are ignored.", "channel_id_list", [], {}),
+        ("afk.ignored_role_ids", "Role IDs whose members are ignored by AFK auto-clear.", "role_id_list", [], {}),
         ("afk.allow_custom_reason", "Allow members to provide a custom AFK reason.", "bool", True, {}),
         ("afk.max_reason_length", "Maximum allowed AFK reason length (20-256).", "int", 140, {"min_value": 20, "max_value": 256}),
         ("afk.custom_set_message", "Custom AFK set message template ({user}, {reason}, {duration}, {since}).", "str", "", {}),
@@ -2275,7 +2275,7 @@ def _register_utilities_settings() -> None:
     # Reminders Settings (7)
     rem_specs = [
         ("reminders.enabled", "Enable or disable /remind on this server.", "bool", True, {}),
-        ("reminders.default_delivery", "Default reminder delivery target ('dm' or 'channel').", "str", "dm", {"choices": ("dm", "channel")}),
+        ("reminders.default_delivery", "Default reminder delivery target ('dm' or 'channel').", "enum", "dm", {"choices": ("dm", "channel")}),
         ("reminders.allow_channel_fallback", "Fallback to the original channel if a DM cannot be delivered.", "bool", True, {}),
         ("reminders.max_per_user", "Maximum active reminders allowed per user (1-100).", "int", 25, {"min_value": 1, "max_value": 100}),
         ("reminders.min_seconds", "Minimum reminder lead time in seconds (10-3600).", "int", 30, {"min_value": 10, "max_value": 3600}),

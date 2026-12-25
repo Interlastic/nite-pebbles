@@ -2271,7 +2271,7 @@ def register_leveling_settings() -> None:
     register_setting(
         key="leveling.channel_multipliers",
         description="JSON object mapping channel IDs to XP multipliers (0.25-5.0).",
-        value_type="json",
+        value_type="dict",
         default={},
         from_ai=_from_ai_channel_multipliers,
         getter=_make_getter("channel_multipliers"),
@@ -2282,7 +2282,7 @@ def register_leveling_settings() -> None:
     register_setting(
         key="leveling.role_multipliers",
         description="JSON object mapping role IDs to XP multipliers (0.25-5.0; highest matching role applies).",
-        value_type="json",
+        value_type="dict",
         default={},
         from_ai=_from_ai_role_multipliers,
         getter=_make_getter("role_multipliers"),
@@ -2392,7 +2392,7 @@ def register_leveling_settings() -> None:
     register_setting(
         key="leveling.role_rewards",
         description="JSON object mapping level numbers (as strings) to Discord role IDs awarded on level-up.",
-        value_type="json",
+        value_type="dict",
         default={},
         from_ai=_from_ai_role_rewards,
         getter=_make_getter("role_rewards"),

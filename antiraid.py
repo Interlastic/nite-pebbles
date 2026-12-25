@@ -2149,14 +2149,14 @@ def _register_antiraid_settings() -> None:
     except ImportError:
         return
 
-    def _window_from_ai(val: Any, _current: Any = None) -> int:
+    def _window_from_ai(val: Any, _current: Any = None, _ctx: Any = None) -> int:
         try:
             parsed = int(val)
         except (TypeError, ValueError) as exc:
             raise SettingValidationError(f"Window duration must be an integer between {MIN_WINDOW_SECONDS} and {MAX_WINDOW_SECONDS}.") from exc
         return clamp_window_seconds(parsed, 10)
 
-    def _action_from_ai(val: Any, _current: Any = None) -> str:
+    def _action_from_ai(val: Any, _current: Any = None, _ctx: Any = None) -> str:
         s = str(val or "").strip().lower()
         if s not in ACTION_LADDER:
             raise SettingValidationError(f"Invalid action '{val}'. Allowed: {', '.join(ACTION_LADDER)}.")
@@ -2183,7 +2183,7 @@ def _register_antiraid_settings() -> None:
     register_setting(
         key="antiraid.log_channel_id",
         description="Channel ID for dedicated Anti-Raid alert cards (or null to disable).",
-        value_type="int",
+        value_type="channel_id",
         default=None,
         nullable=True,
         storage_path=("antiraid", "log_channel_id"),
@@ -2244,14 +2244,14 @@ def _register_antiraid_settings() -> None:
         )
 
     list_specs = (
-        ("exempt_role_ids", "List of role IDs exempt from Anti-Raid checks."),
-        ("exempt_channel_ids", "List of channel IDs exempt from Anti-Raid checks."),
+        ("exempt_role_ids", "role_id_list", "List of role IDs exempt from Anti-Raid checks."),
+        ("exempt_channel_ids", "channel_id_list", "List of channel IDs exempt from Anti-Raid checks."),
     )
-    for key, desc in list_specs:
+    for key, vtype, desc in list_specs:
         register_setting(
             key=f"antiraid.{key}",
             description=desc,
-            value_type="list[int]",
+            value_type=vtype,
             default=[],
             storage_path=("antiraid", key),
             category="antiraid",
