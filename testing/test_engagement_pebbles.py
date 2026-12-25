@@ -511,7 +511,7 @@ class TestEngagementLocalesAndHygiene(unittest.TestCase):
         de = json.loads((PEBBLES_ROOT / "locales" / "de.json").read_text(encoding="utf-8"))
         pl = json.loads((PEBBLES_ROOT / "locales" / "pl.json").read_text(encoding="utf-8"))
 
-        for section in ("starboard", "giveaways"):
+        for section in ("starboard", "giveaways", "role_panels", "autorole"):
             en_keys = self._flatten_keys(en[section])
             de_keys = self._flatten_keys(de[section])
             pl_keys = self._flatten_keys(pl[section])
@@ -538,10 +538,217 @@ class TestEngagementLocalesAndHygiene(unittest.TestCase):
             self.assertIn(key, pl_cmd, f"Missing PL command localization: {key}")
 
     def test_ast_syntax_and_zero_discord_embed(self):
-        for fname in ("starboard.py", "giveaways.py"):
+        for fname in ("starboard.py", "role_panels.py", "giveaways.py"):
             src = (PEBBLES_ROOT / fname).read_text(encoding="utf-8")
             ast.parse(src)
             self.assertNotIn("discord.Embed", src, f"{fname} must not use discord.Embed")
+
+
+class TestStarboardPolish(unittest.TestCase):
+    def test_new_config_defaults_and_validators(self):
+        cfg = starboard.normalize_starboard_config(
+            {
+                "allow_bots": True,
+                "allow_nsfw": True,
+                "allow_threads": False,
+                "ignored_role_ids": ["10", 20, "10", "bad"],
+                "remove_below_threshold": False,
+                "min_account_age_days": 99999,
+                "show_author_avatar": False,
+                "show_channel_link": False,
+                "card_accent_color": "ff00aa",
+                "jump_button_label": "  Go There  ",
+                "custom_header_template": "{emoji} {count} by {author}",
+                "pebbles_reward_author": 25000,
+            }
+        )
+        self.assertTrue(cfg["allow_bots"])
+        self.assertTrue(cfg["allow_nsfw"])
+        self.assertFalse(cfg["allow_threads"])
+        self.assertEqual(cfg["ignored_role_ids"], [10, 20])
+        self.assertFalse(cfg["remove_below_threshold"])
+        self.assertEqual(cfg["min_account_age_days"], 3650)
+        self.assertFalse(cfg["show_author_avatar"])
+        self.assertFalse(cfg["show_channel_link"])
+        self.assertEqual(cfg["card_accent_color"], "#FF00AA")
+        self.assertEqual(cfg["jump_button_label"], "Go There")
+        self.assertEqual(cfg["pebbles_reward_author"], 10000)
+
+        # Invalid hex falls back to #F1C40F
+        bad_cfg = starboard.normalize_starboard_config({"card_accent_color": "not-a-color"})
+        self.assertEqual(bad_cfg["card_accent_color"], "#F1C40F")
+
+    def test_nsfw_thread_and_reactor_filters(self):
+        cfg = starboard.normalize_starboard_config(
+            {"enabled": True, "channel_id": 999, "allow_nsfw": False, "allow_threads": False}
+        )
+        self.assertFalse(starboard.is_channel_eligible(cfg, 100, is_nsfw=True))
+        self.assertFalse(starboard.is_channel_eligible(cfg, 100, is_thread=True))
+        self.assertTrue(starboard.is_channel_eligible(cfg, 100, is_nsfw=False, is_thread=False))
+
+        count = starboard.count_valid_star_reactors(
+            [1, 2, 3, 4],
+            author_id=99,
+            ignored_role_ids=[500],
+            reactor_role_map={1: {500}, 2: {100}, 3: {100}, 4: {100}},
+            min_account_age_days=7,
+            reactor_account_ages_days={2: 2.0, 3: 10.0, 4: 30.0},
+        )
+        # User 1 ignored by role, user 2 too young -> only 3 and 4 count
+        self.assertEqual(count, 2)
+
+    def test_custom_header_template_rendering(self):
+        rendered = starboard.render_starboard_header(
+            "{emoji} {count} in {channel} ({author})",
+            star_count=7,
+            channel_mention="#general",
+            author_name="Alice",
+            emoji="⭐",
+            show_channel_link=True,
+        )
+        self.assertEqual(rendered, "⭐ 7 in #general (Alice)")
+
+
+class TestRolePanelsPolish(unittest.TestCase):
+    def setUp(self):
+        import role_panels as rp_mod
+
+        self.rp = rp_mod
+
+    def test_autorole_config_normalization(self):
+        cfg = self.rp.normalize_autorole_config(
+            {
+                "enabled": True,
+                "role_ids": ["111", "222", "111"],
+                "delay_seconds": 9999,
+                "require_verified": False,
+                "dm_on_grant": True,
+                "dm_message": "Welcome {user}!",
+            }
+        )
+        self.assertTrue(cfg["enabled"])
+        self.assertEqual(cfg["role_ids"], ["111", "222"])
+        self.assertEqual(cfg["delay_seconds"], 3600)
+        self.assertFalse(cfg["require_verified"])
+        self.assertTrue(cfg["dm_on_grant"])
+        self.assertEqual(cfg["dm_message"], "Welcome {user}!")
+
+    def test_panel_modes_and_role_gates(self):
+        base_roles = [{"role_id": 10}, {"role_id": 20}, {"role_id": 30}]
+
+        # Multi mode: add & toggle off independently
+        multi_panel = {"id": "p1", "mode": "multi", "roles": base_roles}
+        ok, err, add, rem = self.rp.evaluate_role_panel_click(multi_panel, {10}, 20)
+        self.assertTrue(ok)
+        self.assertIsNone(err)
+        self.assertEqual(add, [20])
+        self.assertEqual(rem, [])
+
+        # Single mode: removes sibling role when picking another, allows unselecting same
+        single_panel = {"id": "p2", "mode": "single", "roles": base_roles}
+        ok, err, add, rem = self.rp.evaluate_role_panel_click(single_panel, {10, 999}, 20)
+        self.assertTrue(ok)
+        self.assertEqual(add, [20])
+        self.assertEqual(rem, [10])
+        ok2, err2, add2, rem2 = self.rp.evaluate_role_panel_click(single_panel, {20}, 20)
+        self.assertTrue(ok2)
+        self.assertEqual(add2, [])
+        self.assertEqual(rem2, [20])
+
+        # Unique mode: swaps sibling role, blocks unselecting current role
+        unique_panel = {"id": "p3", "mode": "unique", "roles": base_roles}
+        ok, err, add, rem = self.rp.evaluate_role_panel_click(unique_panel, {10}, 30)
+        self.assertTrue(ok)
+        self.assertEqual(add, [30])
+        self.assertEqual(rem, [10])
+        ok_lock, err_lock, _, _ = self.rp.evaluate_role_panel_click(unique_panel, {30}, 30)
+        self.assertFalse(ok_lock)
+        self.assertEqual(err_lock, "role_panels.errors.unique_locked")
+
+        # Required & blocked role gates
+        gated_panel = {
+            "id": "p4",
+            "mode": "multi",
+            "roles": base_roles,
+            "required_role_id": 777,
+            "blocked_role_id": 888,
+        }
+        ok_req, err_req, _, _ = self.rp.evaluate_role_panel_click(gated_panel, {10}, 20)
+        self.assertFalse(ok_req)
+        self.assertEqual(err_req, "role_panels.errors.required_role")
+
+        ok_blk, err_blk, _, _ = self.rp.evaluate_role_panel_click(gated_panel, {777, 888}, 20)
+        self.assertFalse(ok_blk)
+        self.assertEqual(err_blk, "role_panels.errors.blocked_role")
+
+        ok_pass, err_pass, add_pass, _ = self.rp.evaluate_role_panel_click(gated_panel, {777}, 20)
+        self.assertTrue(ok_pass)
+        self.assertEqual(add_pass, [20])
+
+
+class TestGiveawaysPolish(unittest.TestCase):
+    def test_normalize_giveaways_config_and_validators(self):
+        cfg = giveaways.normalize_giveaways_config(
+            {
+                "enabled": False,
+                "default_channel_id": "12345",
+                "default_winners": 99,
+                "accent_color": "00ff88",
+                "bonus_role_entries": {"111": 5, "222": 99, "bad": 3},
+                "blocked_role_ids": ["333", 444, "333"],
+                "min_account_age_days": 5000,
+                "allow_host_entry": True,
+            }
+        )
+        self.assertFalse(cfg["enabled"])
+        self.assertEqual(cfg["default_channel_id"], 12345)
+        self.assertEqual(cfg["default_winners"], 20)
+        self.assertEqual(cfg["accent_color"], "#00FF88")
+        self.assertEqual(cfg["bonus_role_entries"], {"111": 5, "222": 20})
+        self.assertEqual(cfg["blocked_role_ids"], [333, 444])
+        self.assertEqual(cfg["min_account_age_days"], 3650)
+        self.assertTrue(cfg["allow_host_entry"])
+
+    def test_parse_giveaway_duration_with_func_timeutils_mock(self):
+        # Compact duration works without FUNC_timeUtils
+        self.assertEqual(giveaways.parse_giveaway_duration("2d 4h"), 2 * 86400 + 4 * 3600)
+
+        # Natural language delegates to cmds.FUNC_timeUtils.parse_time_consume
+        fake_timeutils = types.ModuleType("cmds.FUNC_timeUtils")
+        fake_timeutils.parse_time_consume = lambda s, lang="en", tz_offset_mins=0: (1000 + 7200, "")
+        fake_cmds = types.ModuleType("cmds")
+        fake_cmds.FUNC_timeUtils = fake_timeutils
+
+        with unittest.mock.patch.dict(sys.modules, {"cmds": fake_cmds, "cmds.FUNC_timeUtils": fake_timeutils}):
+            delta = giveaways.parse_giveaway_duration("in 2 hours", lang="en", now_ts=1000)
+            self.assertEqual(delta, 7200)
+
+    def test_eligibility_host_blocked_age_and_weighted_draw(self):
+        ok, reason = giveaways.check_entry_eligibility(
+            set(), 0, user_id=5, host_id=5, allow_host_entry=False
+        )
+        self.assertFalse(ok)
+        self.assertEqual(reason, "host")
+
+        ok, reason = giveaways.check_entry_eligibility(
+            {900}, 0, blocked_role_ids=[900]
+        )
+        self.assertFalse(ok)
+        self.assertEqual(reason, "blocked_role")
+
+        ok, reason = giveaways.check_entry_eligibility(
+            set(), 0, min_account_age_days=14, account_age_days=3.5
+        )
+        self.assertFalse(ok)
+        self.assertEqual(reason, "account_age")
+
+        weight = giveaways.compute_entrant_weight({10, 20}, {"10": 3, "20": 2})
+        self.assertEqual(weight, 6)
+
+        rng = random.Random(42)
+        winners = giveaways.draw_winners([1, 2, 3], 2, rng=rng, weights={1: 1, 2: 20, 3: 1})
+        self.assertEqual(len(winners), 2)
+        self.assertEqual(len(set(winners)), 2)
 
 
 if __name__ == "__main__":
