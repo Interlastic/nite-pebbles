@@ -84,7 +84,7 @@ if "discord" not in sys.modules:
         discord_mod.ButtonStyle = _ButtonStyle
         discord_mod.TextStyle = _TextStyle
         discord_mod.SeparatorSpacing = types.SimpleNamespace(small="small", large="large")
-        discord_mod.ChannelType = types.SimpleNamespace(text="text", voice="voice", category="category")
+        discord_mod.ChannelType = types.SimpleNamespace(text="text", voice="voice", category="category", news="news", forum="forum")
         discord_mod.Object = lambda id: types.SimpleNamespace(id=id)
         discord_mod.HTTPException = _HTTPException
         discord_mod.Forbidden = _Forbidden
