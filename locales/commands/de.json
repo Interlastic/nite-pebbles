@@ -932,5 +932,103 @@
         "description": "Die ID des zu löschenden Rollen-Panels"
       }
     }
+  },
+  "starboard": {
+    "name": "starboard",
+    "description": "Server-Starboard konfigurieren und ansehen",
+    "parameters": {}
+  },
+  "starboard setup": {
+    "name": "einrichten",
+    "description": "Starboard-Kanal und optionalen Schwellenwert festlegen",
+    "parameters": {
+      "channel": {
+        "name": "kanal",
+        "description": "Textkanal für Starboard-Nachrichten"
+      },
+      "threshold": {
+        "name": "schwelle",
+        "description": "Benötigte Sterne (1-50)"
+      }
+    }
+  },
+  "starboard toggle": {
+    "name": "umschalten",
+    "description": "Starboard aktivieren oder deaktivieren",
+    "parameters": {}
+  },
+  "starboard settings": {
+    "name": "einstellungen",
+    "description": "Interaktives Starboard-Dashboard öffnen",
+    "parameters": {}
+  },
+  "starboard top": {
+    "name": "top",
+    "description": "Die am häufigsten markierten Nachrichten ansehen",
+    "parameters": {}
+  },
+  "giveaway": {
+    "name": "gewinnspiel",
+    "description": "Server-Gewinnspiele erstellen und verwalten",
+    "parameters": {}
+  },
+  "giveaway create": {
+    "name": "erstellen",
+    "description": "Ein neues Gewinnspiel starten",
+    "parameters": {
+      "duration": {
+        "name": "dauer",
+        "description": "Dauer (z. B. 10m, 2h, 1d)"
+      },
+      "winners": {
+        "name": "gewinner",
+        "description": "Anzahl der Gewinner (1-20)"
+      },
+      "prize": {
+        "name": "preis",
+        "description": "Beschreibung des Preises"
+      },
+      "channel": {
+        "name": "kanal",
+        "description": "Zielkanal (Standard: aktueller Kanal)"
+      },
+      "required_role": {
+        "name": "rolle",
+        "description": "Optionale erforderliche Rolle"
+      },
+      "min_level": {
+        "name": "mindestlevel",
+        "description": "Optionales Mindest-Serverlevel"
+      }
+    }
+  },
+  "giveaway end": {
+    "name": "beenden",
+    "description": "Ein aktives Gewinnspiel sofort beenden",
+    "parameters": {
+      "giveaway_id": {
+        "name": "gewinnspiel_id",
+        "description": "ID des Gewinnspiels"
+      }
+    }
+  },
+  "giveaway reroll": {
+    "name": "neuauslosen",
+    "description": "Neue Gewinner für ein beendetes Gewinnspiel auslosen",
+    "parameters": {
+      "giveaway_id": {
+        "name": "gewinnspiel_id",
+        "description": "ID des beendeten Gewinnspiels"
+      },
+      "count": {
+        "name": "anzahl",
+        "description": "Anzahl neuer Gewinner"
+      }
+    }
+  },
+  "giveaway list": {
+    "name": "liste",
+    "description": "Aktive Gewinnspiele auf diesem Server auflisten",
+    "parameters": {}
   }
 }
