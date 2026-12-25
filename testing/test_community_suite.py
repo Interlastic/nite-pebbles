@@ -503,7 +503,17 @@ class TestUtilitiesHelpers(unittest.TestCase):
             self.assertEqual(len(ch_def_clear.sent), 1)
             self.assertEqual(ch_def_clear.sent[0]["view"]["message"], "afk.cleared.with_duration")
 
-        with patch.object(utilities, "db", _InMemoryDB()):
+        fake_tpl = types.SimpleNamespace(
+            success=lambda **kw: kw,
+            error=lambda **kw: kw,
+            warning=lambda **kw: kw,
+            message=lambda **kw: kw,
+        )
+        with (
+            patch.object(utilities, "db", _InMemoryDB()),
+            patch.object(utilities, "template", fake_tpl),
+            patch.object(utilities, "get_string", lambda key, lang="en", **kwargs: key),
+        ):
             asyncio.run(_run())
 
 
