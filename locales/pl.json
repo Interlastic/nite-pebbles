@@ -114,6 +114,38 @@
     "choose": {
       "no_options": "Podaj jakieś opcje!",
       "response": "<:niteleft:1450433564444327946> Wybieram... **{choice}**!"
+    },
+    "joke": {
+      "already_voted": "Już zagłosowałeś na ten żart!",
+      "upvoted": "<:ch:1481722599590334565> Głos za! Ten żart: **{upvotes}** za / **{downvotes}** przeciw",
+      "downvoted": "<:cr:1481722596327297177> Głos przeciw! Ten żart: **{upvotes}** za / **{downvotes}** przeciw",
+      "upvote_btn": "Plus",
+      "downvote_btn": "Minus",
+      "image_btn": "Obraz",
+      "another_btn": "Kolejny",
+      "readable_btn": "Czytelny",
+      "stylized_btn": "Stylizowany",
+      "leaderboard_entry": "**#{rank} • {upvotes} za / {downvotes} przeciw (Wynik: {score:+d})**\n{text}\n\n"
+    },
+    "ascii": {
+      "error_generating": "Błąd podczas generowania grafiki ASCII."
+    },
+    "coinflip": {
+      "result": "**{result}**!"
+    },
+    "rps": {
+      "best_streak": "Najlepsza seria: **{streak}**\n",
+      "rock": "Kamień",
+      "paper": "Papier",
+      "scissors": "Nożyce",
+      "play_again": "Zagraj ponownie"
+    },
+    "love": {
+      "tier_0": "[Chłodno]",
+      "tier_1": "[Trudno]",
+      "tier_2": "[Ciepło]",
+      "tier_3": "[Silnie]",
+      "tier_4": "[Bratnie dusze]"
     }
   },
   "moderation": {

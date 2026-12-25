@@ -114,6 +114,38 @@
     "choose": {
       "no_options": "Please provide some options!",
       "response": "<:niteleft:1450433564444327946> I choose... **{choice}**!"
+    },
+    "joke": {
+      "already_voted": "You already voted on this joke!",
+      "upvoted": "<:ch:1481722599590334565> Upvoted! This joke: **{upvotes}** up / **{downvotes}** down",
+      "downvoted": "<:cr:1481722596327297177> Downvoted! This joke: **{upvotes}** up / **{downvotes}** down",
+      "upvote_btn": "Upvote",
+      "downvote_btn": "Downvote",
+      "image_btn": "Image",
+      "another_btn": "Another",
+      "readable_btn": "Readable",
+      "stylized_btn": "Stylized",
+      "leaderboard_entry": "**#{rank} • {upvotes} up / {downvotes} down (Score: {score:+d})**\n{text}\n\n"
+    },
+    "ascii": {
+      "error_generating": "Error generating ASCII art."
+    },
+    "coinflip": {
+      "result": "**{result}**!"
+    },
+    "rps": {
+      "best_streak": "Best Streak: **{streak}**\n",
+      "rock": "Rock",
+      "paper": "Paper",
+      "scissors": "Scissors",
+      "play_again": "Play Again"
+    },
+    "love": {
+      "tier_0": "[Cold]",
+      "tier_1": "[Rocky]",
+      "tier_2": "[Warm]",
+      "tier_3": "[Strong]",
+      "tier_4": "[Soulmates]"
     }
   },
   "moderation": {
