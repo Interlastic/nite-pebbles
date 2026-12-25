@@ -151,7 +151,7 @@ def _install_mock_modules():
                 self.style = style
 
         discord_mod.SeparatorSpacing = types.SimpleNamespace(small="small", large="large")
-        discord_mod.ChannelType = types.SimpleNamespace(text="text", voice="voice", category="category")
+        discord_mod.ChannelType = types.SimpleNamespace(text="text", voice="voice", category="category", news="news", forum="forum")
         discord_mod.Object = lambda id: types.SimpleNamespace(id=id)
         ui_mod.LayoutView = _LayoutView
         ui_mod.Container = _Container
