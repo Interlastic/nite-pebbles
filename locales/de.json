@@ -2395,6 +2395,21 @@
       "note_ban_failed": "\n**Hinweis:** Bann konnte wegen fehlender Berechtigung `Mitglieder bannen` oder Rollenhierarchie nicht angewendet werden.",
       "audit_reason": "NiteBot Anti-Raid ({trigger})",
       "footer": "Deterministischer Anti-Raid • Server-ID {guild_id}"
-    }
+    },
+    "dashboard": {
+      "button_label": "Anti-Raid",
+      "title": "Anti-Raid & Anti-Phishing",
+      "overview": "**Status:** {status}\n**Phishing-Schutz:** {phishing}\n**Weiterleitungs-Check:** {redirect_check}\n**Duplikat-Raid-Schutz:** {duplicate_raid} ({duplicate_channels} K / {duplicate_window}s)\n**Burst-Schutz:** {burst} ({burst_window}s Fenster)\n**Max. Maßnahme:** {max_action} | **Timeout:** {timeout_minutes}m\n**Log-Kanal:** {log_channel}",
+      "footer": "Nutze /antiraid setup für Schwellenwerte, Ausnahmen und Log-Kanal.",
+      "toggle_enabled": "Aktivieren",
+      "toggle_disabled": "Deaktivieren",
+      "toggle_phishing": "Phishing",
+      "toggle_redirect": "Weiterleitungen",
+      "toggle_raid": "Raid-Schutz",
+      "toggle_burst": "Burst-Schutz",
+      "menu_not_for_you": "Dieses Menü ist nicht für dich.",
+      "no_permission": "Du benötigst die Berechtigung **Server verwalten**, um Anti-Raid zu verwalten."
+    },
+    "mod_log_entry": "**Auslöser:** {trigger}\n**Mitglied:** {user} (`{user_id}`)\n**Kanal:** {channel}\n**Details:** {details}\n**Maßnahme:** {action} | **Gelöscht:** {deleted_count}"
   }
 }

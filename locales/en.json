@@ -2395,6 +2395,21 @@
       "note_ban_failed": "\n**Note:** Ban could not be applied due to missing `Ban Members` permission or role hierarchy.",
       "audit_reason": "NiteBot Anti-Raid ({trigger})",
       "footer": "Deterministic Anti-Raid • Guild ID {guild_id}"
-    }
+    },
+    "dashboard": {
+      "button_label": "Anti-Raid",
+      "title": "Anti-Raid & Anti-Phishing",
+      "overview": "**Status:** {status}\n**Phishing Protection:** {phishing}\n**Redirect Check:** {redirect_check}\n**Duplicate Raid Guard:** {duplicate_raid} ({duplicate_channels} ch / {duplicate_window}s)\n**Burst Protection:** {burst} ({burst_window}s window)\n**Max Action:** {max_action} | **Timeout:** {timeout_minutes}m\n**Log Channel:** {log_channel}",
+      "footer": "Use /antiraid setup for thresholds, exemptions, and log channel.",
+      "toggle_enabled": "Enable",
+      "toggle_disabled": "Disable",
+      "toggle_phishing": "Phishing",
+      "toggle_redirect": "Redirects",
+      "toggle_raid": "Raid Guard",
+      "toggle_burst": "Burst Guard",
+      "menu_not_for_you": "This menu is not for you.",
+      "no_permission": "You need the **Manage Server** permission to manage Anti-Raid settings."
+    },
+    "mod_log_entry": "**Trigger:** {trigger}\n**Member:** {user} (`{user_id}`)\n**Channel:** {channel}\n**Details:** {details}\n**Action:** {action} | **Deleted:** {deleted_count}"
   }
 }
