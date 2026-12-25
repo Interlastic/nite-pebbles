@@ -3060,7 +3060,7 @@ class TicketConfigView(ui.LayoutView):
 
         title_section = ui.Section(
             ui.TextDisplay(
-                content=f"# {get_string('tickets.dashboard.title', lang)}\n{subtitle}"
+                content=f"# <a:ticket:1586144456405426369> {get_string('tickets.dashboard.title', lang)}\n{subtitle}"
             ),
             accessory=toggle_btn,
         )

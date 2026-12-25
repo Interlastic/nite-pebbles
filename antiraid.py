@@ -2075,7 +2075,7 @@ class AntiRaidDashboardView(discord.ui.LayoutView):
 
         title_section = discord.ui.Section(
             discord.ui.TextDisplay(
-                content=f"# {get_string('antiraid.dashboard.title', lang)}\n{subtitle}"
+                content=f"# <a:shield:1586144445357891867> {get_string('antiraid.dashboard.title', lang)}\n{subtitle}"
             ),
             accessory=master_btn,
         )
