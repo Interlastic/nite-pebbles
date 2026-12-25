@@ -762,7 +762,7 @@ class StarboardFiltersModal(ui.Modal):
 
 
 class StarboardAppearanceModal(ui.Modal):
-    """Modal for editing starboard card accent color and jump button label."""
+    """Modal for editing starboard jump button label."""
 
     def __init__(self, dashboard_view: "StarboardDashboardView", cfg: Dict[str, Any], lang: str):
         super().__init__(title=get_string("starboard.dashboard.modal_appearance_title", lang)[:45])
@@ -771,21 +771,40 @@ class StarboardAppearanceModal(ui.Modal):
 
         if hasattr(ui, "TextDisplay"):
             self.add_item(ui.TextDisplay(content=get_string("starboard.dashboard.modal_appearance_help", lang)))
-        self.color_input = ui.TextInput(
-            label=get_string("starboard.dashboard.modal_color_label", lang)[:45],
-            default=str(cfg["card_accent_color"]),
-            placeholder="#F1C40F",
-            max_length=7,
-            required=True,
-        )
         self.jump_input = ui.TextInput(
             label=get_string("starboard.dashboard.modal_jump_label", lang)[:45],
             default=str(cfg["jump_button_label"]),
             max_length=80,
             required=False,
         )
-        self.add_item(self.color_input)
         self.add_item(self.jump_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        cfg = await get_starboard_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id)
+        cfg["jump_button_label"] = (self.jump_input.value or "").strip()[:80]
+        await save_starboard_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id, cfg)
+        await self.dashboard_view.build()
+        await interaction.response.edit_message(view=self.dashboard_view, allowed_mentions=discord.AllowedMentions.none())
+
+
+class StarboardCustomColorModal(ui.Modal):
+    """Focused 1-field modal for setting a custom starboard card accent hex color."""
+
+    def __init__(self, dashboard_view: "StarboardDashboardView", cfg: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("common.colors.custom_modal_title", lang)[:45])
+        self.dashboard_view = dashboard_view
+        self.lang = lang
+
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("common.colors.custom_modal_help", lang)))
+        self.color_input = ui.TextInput(
+            label=get_string("common.colors.hex_label", lang)[:45],
+            default=str(cfg["card_accent_color"]),
+            placeholder="#5865F2",
+            max_length=7,
+            required=True,
+        )
+        self.add_item(self.color_input)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         raw_color = self.color_input.value.strip()
@@ -801,7 +820,6 @@ class StarboardAppearanceModal(ui.Modal):
 
         cfg = await get_starboard_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id)
         cfg["card_accent_color"] = normalize_hex_color(raw_color)
-        cfg["jump_button_label"] = (self.jump_input.value or "").strip()[:80]
         await save_starboard_config(self.dashboard_view.server_settings, self.dashboard_view.guild.id, cfg)
         await self.dashboard_view.build()
         await interaction.response.edit_message(view=self.dashboard_view, allowed_mentions=discord.AllowedMentions.none())
@@ -1267,7 +1285,61 @@ class StarboardDashboardView(ui.LayoutView):
             )
         )
 
-        # 3. Accent Color & Jump Button Label
+        # 3. Card Accent Color Preset Picker (+ Custom Hex)
+        cur_color = str(cfg.get("card_accent_color") or DEFAULT_STARBOARD_CONFIG["card_accent_color"]).upper()
+        color_presets = [
+            ("common.colors.blurple", "#5865F2"),
+            ("common.colors.gold", "#F1C40F"),
+            ("common.colors.emerald", "#2ECC71"),
+            ("common.colors.coral_red", "#E74C3C"),
+            ("common.colors.royal_purple", "#9B59B6"),
+            ("common.colors.sky_blue", "#3498DB"),
+            ("common.colors.rose_pink", "#E91E63"),
+            ("common.colors.sunset_orange", "#E67E22"),
+            ("common.colors.slate_gray", "#95A5A6"),
+        ]
+        preset_hexes = {h for _, h in color_presets}
+        color_options = [
+            discord.SelectOption(
+                label=get_string(key, lang),
+                value=hex_val,
+                description=hex_val,
+                default=(cur_color == hex_val),
+            )
+            for key, hex_val in color_presets
+        ]
+        color_options.append(
+            discord.SelectOption(
+                label=get_string("common.colors.custom_hex", lang),
+                value="custom",
+                description=(
+                    cur_color
+                    if cur_color not in preset_hexes
+                    else get_string("common.colors.custom_hex_desc", lang)
+                ),
+                default=(cur_color not in preset_hexes),
+            )
+        )
+        color_select = ui.Select(
+            placeholder=get_string("common.colors.placeholder", lang),
+            options=color_options,
+        )
+
+        async def _on_color_select(interaction: discord.Interaction):
+            selected = color_select.values[0]
+            cur = await get_starboard_config(self.server_settings, self.guild.id)
+            if selected == "custom":
+                await interaction.response.send_modal(StarboardCustomColorModal(self, cur, lang))
+                return
+            cur["card_accent_color"] = normalize_hex_color(selected)
+            await save_starboard_config(self.server_settings, self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
+
+        color_select.callback = _on_color_select
+        items.append(ui.ActionRow(color_select))
+
+        # 4. Jump Button Label
         async def _style_cb(interaction: discord.Interaction):
             cur = await get_starboard_config(self.server_settings, self.guild.id)
             await interaction.response.send_modal(StarboardAppearanceModal(self, cur, lang))

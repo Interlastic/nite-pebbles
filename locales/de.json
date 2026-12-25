@@ -3380,5 +3380,24 @@
             "modal_afk_prefix_help": "Präfix für Nicknames von AFK-Mitgliedern (max. 16 Zeichen, z. B. [AFK] ). Leer = Standard.",
             "modal_rem_limits_help": "Lege das Limit pro Nutzer (1-100), die Mindestzeit in Sekunden (10-3600) und max. Tage (1-730) fest."
         }
+    },
+    "common": {
+        "colors": {
+            "placeholder": "Kartenfarbe wählen...",
+            "blurple": "Blurple",
+            "gold": "Gold",
+            "emerald": "Smaragd",
+            "coral_red": "Korallenrot",
+            "royal_purple": "Königslila",
+            "sky_blue": "Himmelblau",
+            "rose_pink": "Rosenpink",
+            "sunset_orange": "Sonnenuntergang",
+            "slate_gray": "Schiefergrau",
+            "custom_hex": "Eigener Hex-Code...",
+            "custom_hex_desc": "Beliebigen #RRGGBB-Farbcode eingeben",
+            "custom_modal_title": "Eigene Kartenfarbe",
+            "custom_modal_help": "Gib einen 6-stelligen Hex-Farbcode ein (z. B. #5865F2), um die Kartenfarbe anzupassen.",
+            "hex_label": "Hex-Farbe"
+        }
     }
 }
