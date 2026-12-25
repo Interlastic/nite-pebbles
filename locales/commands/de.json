@@ -815,5 +815,122 @@
     "name": "einstellungen",
     "description": "Öffne das interaktive Leveling-Dashboard",
     "parameters": {}
+  },
+  "afk": {
+    "name": "afk",
+    "description": "Setze deinen AFK-Status auf diesem Server",
+    "parameters": {
+      "reason": {
+        "name": "grund",
+        "description": "Optionaler Grund für deine Abwesenheit"
+      }
+    }
+  },
+  "remind": {
+    "name": "erinnern",
+    "description": "Erstelle eine dauerhafte Erinnerung",
+    "parameters": {
+      "when": {
+        "name": "wann",
+        "description": "Wann du erinnert werden möchtest (z. B. 10m, 2h30m, 1d)"
+      },
+      "message": {
+        "name": "nachricht",
+        "description": "Woran du erinnert werden möchtest"
+      }
+    }
+  },
+  "reminders": {
+    "name": "erinnerungen",
+    "description": "Zeige und verwalte deine aktiven Erinnerungen",
+    "parameters": {}
+  },
+  "rolepanel": {
+    "name": "rollenpanel",
+    "description": "Erstelle und verwalte dauerhafte Rollen-Panels",
+    "parameters": {}
+  },
+  "rolepanel create": {
+    "name": "erstellen",
+    "description": "Erstelle ein neues dauerhaftes V2-Rollen-Panel",
+    "parameters": {
+      "title": {
+        "name": "titel",
+        "description": "Titel des Rollen-Panels"
+      },
+      "description": {
+        "name": "beschreibung",
+        "description": "Optionale Beschreibung"
+      },
+      "channel": {
+        "name": "kanal",
+        "description": "Optionaler Standardkanal für dieses Panel"
+      }
+    }
+  },
+  "rolepanel add-role": {
+    "name": "rolle-hinzufügen",
+    "description": "Füge einem Panel einen umschaltbaren Rollen-Button hinzu",
+    "parameters": {
+      "panel_id": {
+        "name": "panel_id",
+        "description": "Die ID des Rollen-Panels"
+      },
+      "role": {
+        "name": "rolle",
+        "description": "Die zuzuweisende oder zu entfernende Rolle"
+      },
+      "label": {
+        "name": "beschriftung",
+        "description": "Optionale benutzerdefinierte Button-Beschriftung"
+      },
+      "style": {
+        "name": "stil",
+        "description": "Farbstil des Buttons"
+      }
+    }
+  },
+  "rolepanel remove-role": {
+    "name": "rolle-entfernen",
+    "description": "Entferne einen Rollen-Button aus einem Panel",
+    "parameters": {
+      "panel_id": {
+        "name": "panel_id",
+        "description": "Die ID des Rollen-Panels"
+      },
+      "role": {
+        "name": "rolle",
+        "description": "Die zu entfernende Rolle"
+      }
+    }
+  },
+  "rolepanel post": {
+    "name": "senden",
+    "description": "Sende oder aktualisiere eine Rollen-Panel-Nachricht",
+    "parameters": {
+      "panel_id": {
+        "name": "panel_id",
+        "description": "Die ID des Rollen-Panels"
+      },
+      "channel": {
+        "name": "kanal",
+        "description": "Zielkanal (Standard: Panel-Kanal oder aktueller Kanal)"
+      }
+    }
+  },
+  "rolepanel list": {
+    "name": "liste",
+    "description": "Liste alle konfigurierten Rollen-Panels auf diesem Server auf",
+    "parameters": {}
+  },
+  "rolepanel delete": {
+    "name": "löschen",
+    "description": "Lösche eine Rollen-Panel-Konfiguration",
+    "parameters": {
+      "panel_id": {
+        "name": "panel_id",
+        "description": "Die ID des zu löschenden Rollen-Panels"
+      }
+    }
   }
 }
