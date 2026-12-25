@@ -982,7 +982,7 @@
       },
       "winners": {
         "name": "zwycięzcy",
-        "description": "Liczba zwycięzców (1-20)"
+        "description": "Liczba zwycięzców (1-25)"
       },
       "prize": {
         "name": "nagroda",
