@@ -4387,7 +4387,13 @@ class TicketsCog(commands.Cog):
         if not isinstance(log_channel, discord.TextChannel):
             return
         guild_lang = await _get_guild_lang(self.bot, guild.id)
-        staff_id = ticket.get("claimed_by") if ticket.get("claimed_by") is not None else ticket.get("closed_by")
+        closer_id = ticket.get("closed_by")
+        opener_id = ticket.get("user_id")
+        staff_id = (
+            ticket.get("claimed_by")
+            if ticket.get("claimed_by") is not None
+            else (closer_id if closer_id is not None and closer_id != opener_id else None)
+        )
         staff_str = f"<@{int(staff_id)}>" if staff_id is not None else get_string("tickets.none", guild_lang)
         thread_ref = f"<#{int(ticket['thread_id'])}>" if ticket.get("thread_id") else get_string("tickets.none", guild_lang)
 
@@ -5204,6 +5210,40 @@ class TicketsCog(commands.Cog):
             return None
         return None
 
+    async def _infer_handler_from_thread(
+        self,
+        thread: Any,
+        guild: Any,
+        cfg: dict,
+        ticket: dict,
+    ) -> Optional[int]:
+        """Return the staff member ID who sent the most messages in an unclaimed ticket thread, if any."""
+        if not hasattr(thread, "history"):
+            return None
+        opener_id = ticket.get("user_id")
+        staff_counts: dict[int, int] = {}
+        try:
+            async for msg in thread.history(limit=200):
+                author = getattr(msg, "author", None)
+                if author is None or getattr(author, "bot", False):
+                    continue
+                aid = getattr(author, "id", None)
+                if aid is None or (opener_id is not None and int(aid) == int(opener_id)):
+                    continue
+                uid = int(aid)
+                member = (
+                    author
+                    if hasattr(author, "guild_permissions")
+                    else (guild.get_member(uid) if guild and hasattr(guild, "get_member") else None)
+                )
+                if member is not None and self.is_staff(member, cfg, ticket):
+                    staff_counts[uid] = staff_counts.get(uid, 0) + 1
+        except (discord.Forbidden, discord.NotFound, discord.HTTPException):
+            return None
+        if not staff_counts:
+            return None
+        return max(staff_counts, key=lambda uid: staff_counts[uid])
+
     async def _finalize_ticket_close(
         self,
         guild: Any,
@@ -5216,6 +5256,19 @@ class TicketsCog(commands.Cog):
         control_message: Optional[discord.Message] = None,
     ) -> Optional[dict]:
         clean_reason = (reason or "").strip()[:300]
+        # If the ticket is unclaimed and being closed by its creator, infer the most active
+        # staff responder from thread history so the creator is never credited as the handler.
+        if closer_id is not None:
+            existing = await db.get_ticket_by_thread(thread.id)
+            if (
+                existing
+                and existing.get("status") != "closed"
+                and existing.get("claimed_by") is None
+                and int(existing["user_id"]) == int(closer_id)
+            ):
+                inferred_staff_id = await self._infer_handler_from_thread(thread, guild, cfg, existing)
+                if inferred_staff_id is not None:
+                    await db.claim_ticket(thread.id, inferred_staff_id)
         closed_row = await db.close_ticket(thread.id, closer_id, clean_reason)
         if not closed_row:
             return None
