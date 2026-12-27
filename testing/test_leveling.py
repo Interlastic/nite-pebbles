@@ -1135,6 +1135,47 @@ class TestLevelingCustomizations(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res2.matched[0].user_id, 4)
         self.assertEqual(res2.matched[0].level, 7)
 
+    async def test_custom_formula_bot_defaults_and_bulk_xp_edit(self):
+        from leveling_curves import (
+            evaluate_custom_formula,
+            get_bot_default_curve,
+            get_bot_default_formula_text,
+            validate_custom_formula,
+            xp_for_level,
+        )
+
+        # Arcane default formula: 100 * level + 75
+        arcane_curve = get_bot_default_curve("arcane")
+        self.assertIsNotNone(arcane_curve)
+        self.assertEqual(get_bot_default_formula_text("arcane"), "100 * level + 75")
+        self.assertEqual(xp_for_level(0, arcane_curve), 75)
+        self.assertEqual(xp_for_level(10, arcane_curve), 1075)
+
+        # Custom formula with ^, @level, implicit multiplication, and math funcs
+        ok, cleaned = validate_custom_formula("5 * @level^2 + 50 * level + 75")
+        self.assertTrue(ok)
+        self.assertEqual(evaluate_custom_formula(cleaned, 0), 75)
+        self.assertEqual(evaluate_custom_formula(cleaned, 10), 1075)
+        self.assertEqual(evaluate_custom_formula("2x + 100", 5), 110)
+
+        # Unsafe expressions are rejected
+        for bad in ("", "__import__('os').system('ls')", "open('/etc/passwd')", "unknown_var + 10"):
+            is_ok, _ = validate_custom_formula(bad)
+            self.assertFalse(is_ok, f"Unsafe formula should be rejected: {bad}")
+
+        # Server-wide bulk_modify_xp (multiplier + offset + clamping at 0)
+        mem_db = InMemoryDB()
+        store = LevelingStore(db_manager=mem_db)
+        await store.set_xp(50, 1, 1000)
+        await store.set_xp(50, 2, 400)
+        await store.set_xp(50, 3, 100)
+
+        affected = await store.bulk_modify_xp(50, multiplier=0.5, offset=-100)
+        self.assertEqual(affected, 3)
+        self.assertEqual((await store.get_user_stats(50, 1))["xp"], 400)
+        self.assertEqual((await store.get_user_stats(50, 2))["xp"], 100)
+        self.assertEqual((await store.get_user_stats(50, 3))["xp"], 0)
+
     def test_all_referenced_locale_keys_exist_in_all_languages(self):
         import re
 

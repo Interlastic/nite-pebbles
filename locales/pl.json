@@ -1021,6 +1021,7 @@
       "type_power": "Potęgowa / Pierwiastkowa",
       "type_stepped": "Schodkowa",
       "type_s_curve": "Krzywa S (Logistyczna)",
+      "type_custom": "Własny wzór",
       "desc_quadratic": "Klasyczna krzywa RPG, stopniowo coraz trudniejsza",
       "desc_flat": "Taka sama ilość XP na każdy poziom",
       "desc_linear": "Stały, przewidywalny wzrost co poziom",
@@ -1028,7 +1029,8 @@
       "desc_logarithmic": "Szybki start, łagodniejszy na wyższych poziomach",
       "desc_power": "Płynna krzywa z własnym tempem wzrostu",
       "desc_stepped": "Równe progi rosnące co kilka poziomów",
-      "desc_s_curve": "Łatwy start, stromy środek, łagodna końcówka"
+      "desc_s_curve": "Łatwy start, stromy środek, łagodna końcówka",
+      "desc_custom": "Wpisz własny wzór matematyczny (np. 100 * level + 75)"
     },
     "import": {
       "failed_title": "Import nie powiódł się",
@@ -1082,7 +1084,39 @@
       "partial_failed_note": "<:wn:1520360511039082537> Nie udało się odczytać **{count}** pliku(ów).",
       "stage_preparing": "Przygotowywanie listy członków serwera...",
       "stage_scanning": "Odczytywanie przesłanych plików...",
-      "stage_verifying": "Sprawdzanie spójności poziomów między zrzutami..."
+      "stage_verifying": "Sprawdzanie spójności poziomów między zrzutami...",
+      "formula_modal_title": "Własny wzór poziomów",
+      "formula_modal_help": "Wpisz wzór XP na poziom używany przez starego bota. Użyj `level` (lub `x`) jako zmiennej, np. `100 * level + 75` lub `5 * level^2 + 50 * level + 100`.",
+      "formula_modal_label": "Wzór XP na poziom",
+      "formula_modal_placeholder": "100 * level + 75",
+      "formula_invalid": "Ten wzór jest nieprawidłowy: `{detail}`. Spróbuj np. `100 * level + 75`.",
+      "formula_current_server": "Obecna krzywa serwera",
+      "formula_question_line": "**Czy wiesz, jakiego wzoru używacie dla poziomów?**\nAktywny wzór: {formula}",
+      "formula_question_placeholder": "Czy wiesz, jakiego wzoru używacie dla poziomów?",
+      "formula_opt_default": "Nie — użyj domyślnego {bot} ({formula})",
+      "formula_opt_server_default": "Nie — zachowaj obecny wzór serwera",
+      "formula_opt_custom": "Tak — wpisz własny wzór...",
+      "formula_opt_custom_set": "Tak — własny wzór: {formula}",
+      "done_formula_note": "Krzywa XP serwera została zaktualizowana: `{formula}`"
+    },
+    "bulk_xp": {
+      "btn_label": "Masowa edycja XP",
+      "modal_title": "Masowa edycja XP serwera",
+      "modal_help": "Zmień XP wszystkim członkom serwera naraz. Wzór: `nowe XP = stare XP * mnożnik + przesunięcie`. Zobaczysz podgląd przed zatwierdzeniem.",
+      "mult_label": "Mnożnik XP (np. 0.5, 2, 1)",
+      "mult_placeholder": "0.5 zmniejsza XP o połowę, 2 podwaja",
+      "offset_label": "Stała zmiana XP (opcjonalnie, np. -500)",
+      "offset_placeholder": "0",
+      "invalid_input": "Podaj prawidłowy mnożnik (od 0 do 1000) oraz liczbę całkowitą dla przesunięcia XP.",
+      "noop_title": "Brak zmian",
+      "noop_desc": "Mnożnik `1` i przesunięcie `0` nie zmieniłyby niczyjego XP.",
+      "confirm_title": "Potwierdź zmianę XP na całym serwerze",
+      "confirm_desc": "Mnożnik: **{multiplier}** | Przesunięcie: **{offset} XP**\nDotyczy członków: **{count}**\n\n**Podgląd top członków:**\n{preview}",
+      "confirm_btn": "Zastosuj dla wszystkich",
+      "done_title": "Zaktualizowano XP serwera",
+      "done_desc": "Zaktualizowano XP dla **{count}** członka(ów) (`{multiplier}`, przesunięcie `{offset} XP`).",
+      "cancelled_title": "Anulowano edycję",
+      "cancelled_desc": "Nie zmieniono niczyjego XP."
     }
   },
   "serverinfo": {

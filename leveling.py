@@ -938,6 +938,54 @@ class LevelingStore:
         if changed:
             await self._save_fallback_periods(gid, pdata)
 
+    async def bulk_modify_xp(
+        self,
+        guild_id: int,
+        *,
+        multiplier: float = 1.0,
+        offset: int = 0,
+    ) -> int:
+        """Scale and/or offset XP for every tracked member in a guild.
+
+        Formula per user: `new_xp = clamp(round(old_xp * multiplier + offset), 0, 100_000_000)`.
+        Returns the number of affected users.
+        """
+        gid = int(guild_id)
+        mult = max(0.0, min(1000.0, float(multiplier)))
+        off = int(offset)
+
+        if self._has_pool():
+            await self.ensure_schema()
+            async with self._db.pool.acquire() as conn:
+                rows = await conn.fetch(
+                    """
+                    UPDATE pebbles_leveling_users
+                    SET xp = LEAST(100000000, GREATEST(0, ROUND(xp * $2 + $3)::BIGINT)),
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE guild_id = $1 AND (xp > 0 OR $3 > 0)
+                    RETURNING user_id
+                    """,
+                    gid,
+                    mult,
+                    off,
+                )
+            return len(rows)
+
+        guild_data = await self._load_fallback_guild(gid)
+        affected = 0
+        for uid, entry in list(guild_data.items()):
+            if not str(uid).isdigit() or not isinstance(entry, dict):
+                continue
+            old_xp = int(entry.get("xp", 0))
+            if old_xp <= 0 and off <= 0:
+                continue
+            new_xp = max(0, min(100_000_000, int(round(old_xp * mult + off))))
+            entry["xp"] = new_xp
+            affected += 1
+        if affected > 0:
+            await self._save_fallback_guild(gid, guild_data)
+        return affected
+
     async def get_leaderboard(
         self,
         guild_id: int,
@@ -1837,6 +1885,49 @@ class LevelingImportUploadModal(ui.Modal):
         )
 
 
+class LevelingImportFormulaModal(ui.Modal):
+    """Modal allowing admins to enter their custom XP-per-level formula during /leveling import."""
+
+    def __init__(self, wizard: "LevelingImportWizardView", lang: str):
+        super().__init__(title=get_string("leveling.import.formula_modal_title", lang)[:45])
+        self.wizard = wizard
+        self.lang = lang
+        default_val = (
+            wizard.custom_formula
+            or get_bot_default_formula_text(wizard.selected_bot)
+            or "100 * level + 75"
+        )
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("leveling.import.formula_modal_help", lang)))
+        self.formula_input = ui.TextInput(
+            label=get_string("leveling.import.formula_modal_label", lang)[:45],
+            placeholder=get_string("leveling.import.formula_modal_placeholder", lang)[:100],
+            default=default_val[:120],
+            required=True,
+            max_length=120,
+        )
+        self.add_item(self.formula_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        ok, cleaned_or_err = validate_custom_formula(self.formula_input.value)
+        if not ok:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.import.formula_invalid", self.lang, detail=cleaned_or_err),
+                ),
+                ephemeral=True,
+            )
+            return
+        self.wizard.formula_mode = "custom"
+        self.wizard.custom_formula = cleaned_or_err
+        self.wizard._build_view()
+        await interaction.response.edit_message(
+            view=self.wizard,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+
+
 class LevelingImportWizardView(ui.LayoutView):
     """Interactive Components V2 wizard for /leveling import (auto API + native modal FileUpload)."""
 
@@ -1865,6 +1956,8 @@ class LevelingImportWizardView(ui.LayoutView):
         self.lang = lang
         self.selected_bot: str = "mee6"
         self.selected_mode: str = "merge_max"
+        self.formula_mode: str = "default"
+        self.custom_formula: Optional[str] = None
         self.files_processed: int = 0
         self.files_failed: int = 0
         self.unmatched_count: int = 0
@@ -1892,6 +1985,15 @@ class LevelingImportWizardView(ui.LayoutView):
             if val == self.selected_bot:
                 return label
         return self.selected_bot
+
+    def _resolve_import_curve(self, current_cfg: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]:
+        """Return `(curve_config, should_sync_server_curve)` based on the wizard's formula choice."""
+        if self.formula_mode == "custom" and self.custom_formula:
+            return normalize_curve_config({"type": "custom", "formula": self.custom_formula}), True
+        bot_default = get_bot_default_curve(self.selected_bot)
+        if bot_default is not None:
+            return bot_default, True
+        return normalize_curve_config(current_cfg.get("curve")), False
 
     def _build_progress_view(
         self,
@@ -2091,6 +2193,10 @@ class LevelingImportWizardView(ui.LayoutView):
 
             async def _confirm_upload(interaction: discord.Interaction):
                 cfg = await get_leveling_config(self.cog.bot.server_settings, self.guild.id)
+                import_curve, sync_curve = self._resolve_import_curve(cfg)
+                if sync_curve:
+                    cfg["curve"] = import_curve
+                    await save_leveling_config(self.cog.bot.server_settings, self.guild.id, cfg)
                 records = list(self.collected.values())
                 has_levels = any(r.level is not None for r in records)
                 vmode = "level" if has_levels else "xp"
@@ -2100,17 +2206,24 @@ class LevelingImportWizardView(ui.LayoutView):
                     records,
                     strategy=self.selected_mode,
                     value_mode=vmode,
-                    curve_config=cfg["curve"],
+                    curve_config=import_curve,
                 )
+                done_msg = get_string(
+                    "leveling.import.done_desc",
+                    self.lang,
+                    imported=summary["imported"],
+                    skipped=summary["skipped"],
+                    total=summary["total"],
+                )
+                if sync_curve:
+                    done_msg += "\n" + get_string(
+                        "leveling.import.done_formula_note",
+                        self.lang,
+                        formula=format_curve_formula(import_curve),
+                    )
                 done_view = template.success(
                     get_string("leveling.import.done_title", self.lang),
-                    get_string(
-                        "leveling.import.done_desc",
-                        self.lang,
-                        imported=summary["imported"],
-                        skipped=summary["skipped"],
-                        total=summary["total"],
-                    ),
+                    done_msg,
                 )
                 await interaction.response.edit_message(view=done_view)
 
@@ -2136,10 +2249,23 @@ class LevelingImportWizardView(ui.LayoutView):
             )
             return
 
-        # Step 1: Choose bot & merge mode
+        # Step 1: Choose bot, merge mode & level formula
         can_auto = self.selected_bot in API_SOURCES
         desc_key = "leveling.import.wizard_desc_auto" if can_auto else "leveling.import.wizard_desc_upload"
         body = get_string(desc_key, self.lang, bot=self._bot_display_name(), limit=MAX_IMPORT_ATTACHMENTS)
+
+        default_formula_txt = get_bot_default_formula_text(self.selected_bot)
+        if self.formula_mode == "custom" and self.custom_formula:
+            active_formula_label = f"`{self.custom_formula}`"
+        elif default_formula_txt:
+            active_formula_label = f"`{default_formula_txt}` ({self._bot_display_name()})"
+        else:
+            active_formula_label = get_string("leveling.import.formula_current_server", self.lang)
+        body += "\n\n" + get_string(
+            "leveling.import.formula_question_line",
+            self.lang,
+            formula=active_formula_label,
+        )
 
         bot_select = ui.Select(
             placeholder=get_string("leveling.import.select_bot_placeholder", self.lang)[:100],
@@ -2185,6 +2311,49 @@ class LevelingImportWizardView(ui.LayoutView):
 
         mode_select.callback = _on_mode_select
 
+        if default_formula_txt:
+            default_opt_label = get_string(
+                "leveling.import.formula_opt_default",
+                self.lang,
+                bot=self._bot_display_name(),
+                formula=default_formula_txt,
+            )
+        else:
+            default_opt_label = get_string("leveling.import.formula_opt_server_default", self.lang)
+
+        custom_opt_label = (
+            get_string("leveling.import.formula_opt_custom_set", self.lang, formula=self.custom_formula)
+            if (self.formula_mode == "custom" and self.custom_formula)
+            else get_string("leveling.import.formula_opt_custom", self.lang)
+        )
+        formula_select = ui.Select(
+            placeholder=get_string("leveling.import.formula_question_placeholder", self.lang)[:100],
+            options=[
+                discord.SelectOption(
+                    label=default_opt_label[:100],
+                    value="default",
+                    default=(self.formula_mode != "custom"),
+                ),
+                discord.SelectOption(
+                    label=custom_opt_label[:100],
+                    value="custom",
+                    default=(self.formula_mode == "custom"),
+                ),
+            ],
+        )
+
+        async def _on_formula_select(interaction: discord.Interaction):
+            choice = formula_select.values[0]
+            if choice == "custom":
+                await interaction.response.send_modal(LevelingImportFormulaModal(self, self.lang))
+                return
+            self.formula_mode = "default"
+            self.custom_formula = None
+            self._build_view()
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
+
+        formula_select.callback = _on_formula_select
+
         action_buttons: List[ui.Button] = []
         if can_auto:
             auto_btn = ui.Button(
@@ -2195,6 +2364,7 @@ class LevelingImportWizardView(ui.LayoutView):
             async def _run_auto(interaction: discord.Interaction):
                 await interaction.response.defer()
                 cfg = await get_leveling_config(self.cog.bot.server_settings, self.guild.id)
+                import_curve, sync_curve = self._resolve_import_curve(cfg)
                 try:
                     records = await fetch_api_leaderboard(self.selected_bot, self.guild.id)
                 except ImportSourceError as exc:
@@ -2214,24 +2384,35 @@ class LevelingImportWizardView(ui.LayoutView):
                     )
                     return
 
+                if sync_curve:
+                    cfg["curve"] = import_curve
+                    await save_leveling_config(self.cog.bot.server_settings, self.guild.id, cfg)
+
                 summary = await apply_import_records(
                     self.cog.store,
                     self.guild.id,
                     records,
                     strategy=self.selected_mode,
                     value_mode="xp",
-                    curve_config=cfg["curve"],
+                    curve_config=import_curve,
                 )
+                done_msg = get_string(
+                    "leveling.import.done_desc",
+                    self.lang,
+                    imported=summary["imported"],
+                    skipped=summary["skipped"],
+                    total=summary["total"],
+                )
+                if sync_curve:
+                    done_msg += "\n" + get_string(
+                        "leveling.import.done_formula_note",
+                        self.lang,
+                        formula=format_curve_formula(import_curve),
+                    )
                 await interaction.edit_original_response(
                     view=template.success(
                         get_string("leveling.import.done_title", self.lang),
-                        get_string(
-                            "leveling.import.done_desc",
-                            self.lang,
-                            imported=summary["imported"],
-                            skipped=summary["skipped"],
-                            total=summary["total"],
-                        ),
+                        done_msg,
                     )
                 )
 
@@ -2256,6 +2437,7 @@ class LevelingImportWizardView(ui.LayoutView):
                 ui.TextDisplay(content=body),
                 ui.ActionRow(bot_select),
                 ui.ActionRow(mode_select),
+                ui.ActionRow(formula_select),
                 ui.ActionRow(*action_buttons),
                 accent_colour=discord.Color.blurple(),
             )
@@ -2634,7 +2816,7 @@ class LevelingIdListModal(ui.Modal):
 
 
 class LevelingCurveModal(ui.Modal):
-    """Modal for tuning the selected XP curve's numeric parameters and max level cap."""
+    """Modal for tuning the selected XP curve's numeric parameters (or custom formula) and max level cap."""
 
     def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
         super().__init__(title=get_string("leveling.modal.curve_title", lang)[:45])
@@ -2642,6 +2824,27 @@ class LevelingCurveModal(ui.Modal):
         self.lang = lang
         curve = normalize_curve_config(config.get("curve"))
         ctype = curve["type"]
+        self._is_custom = ctype == "custom"
+
+        if self._is_custom:
+            if hasattr(ui, "TextDisplay"):
+                self.add_item(ui.TextDisplay(content=get_string("leveling.import.formula_modal_help", lang)))
+            self.formula_input = ui.TextInput(
+                label=get_string("leveling.import.formula_modal_label", lang)[:45],
+                placeholder=get_string("leveling.import.formula_modal_placeholder", lang)[:100],
+                default=str(curve.get("formula") or "100 * level + 75")[:120],
+                required=True,
+                max_length=120,
+            )
+            self.max_level_input = ui.TextInput(
+                label=get_string("leveling.modal.curve_max_level_label", lang)[:45],
+                default=str(curve["max_level"]),
+                required=True,
+                max_length=6,
+            )
+            self.add_item(self.formula_input)
+            self.add_item(self.max_level_input)
+            return
 
         self.base_input = ui.TextInput(
             label=get_string("leveling.modal.curve_base_label", lang)[:45],
@@ -2715,6 +2918,39 @@ class LevelingCurveModal(ui.Modal):
         self.add_item(self.max_level_input)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
+        if self._is_custom:
+            ok, cleaned_or_err = validate_custom_formula(self.formula_input.value)
+            if not ok:
+                await interaction.response.send_message(
+                    view=template.error(
+                        get_string("leveling.error.invalid_title", self.lang),
+                        get_string("leveling.import.formula_invalid", self.lang, detail=cleaned_or_err),
+                    ),
+                    ephemeral=True,
+                )
+                return
+            try:
+                max_lvl = int(self.max_level_input.value.strip())
+            except ValueError:
+                await interaction.response.send_message(
+                    view=template.error(
+                        get_string("leveling.error.invalid_title", self.lang),
+                        get_string("leveling.modal.invalid_number", self.lang),
+                    ),
+                    ephemeral=True,
+                )
+                return
+            cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
+            curve = normalize_curve_config(cfg.get("curve"))
+            curve["type"] = "custom"
+            curve["formula"] = cleaned_or_err
+            curve["max_level"] = max_lvl
+            cfg["curve"] = normalize_curve_config(curve)
+            await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
+            await self.parent_view.build()
+            await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
+            return
+
         try:
             base_val = int(self.base_input.value.strip())
             sec_val = float(self.sec_input.value.strip())
@@ -2741,6 +2977,187 @@ class LevelingCurveModal(ui.Modal):
 
         await self.parent_view.build()
         await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
+
+
+class LevelingBulkXPConfirmView(ui.LayoutView):
+    """Confirmation view showing a before/after preview before scaling all server XP."""
+
+    def __init__(
+        self,
+        *,
+        guild_id: int,
+        user_id: int,
+        store: LevelingStore,
+        multiplier: float,
+        offset: int,
+        preview_lines: List[str],
+        total_members: int,
+        lang: str,
+    ):
+        super().__init__(timeout=120)
+        self.guild_id = int(guild_id)
+        self.user_id = int(user_id)
+        self.store = store
+        self.multiplier = float(multiplier)
+        self.offset = int(offset)
+        self.lang = lang
+
+        offset_str = f"+{self.offset:,}" if self.offset > 0 else f"{self.offset:,}"
+        body = get_string(
+            "leveling.bulk_xp.confirm_desc",
+            lang,
+            multiplier=f"{self.multiplier:g}x",
+            offset=offset_str,
+            count=total_members,
+            preview="\n".join(preview_lines) if preview_lines else "-",
+        )
+
+        confirm_btn = ui.Button(
+            label=get_string("leveling.bulk_xp.confirm_btn", lang)[:80],
+            style=discord.ButtonStyle.danger,
+        )
+        cancel_btn = ui.Button(
+            label=get_string("leveling.import.cancel_btn", lang)[:80],
+            style=discord.ButtonStyle.secondary,
+        )
+
+        async def _confirm(interaction: discord.Interaction):
+            affected = await self.store.bulk_modify_xp(
+                self.guild_id,
+                multiplier=self.multiplier,
+                offset=self.offset,
+            )
+            done = template.success(
+                get_string("leveling.bulk_xp.done_title", self.lang),
+                get_string(
+                    "leveling.bulk_xp.done_desc",
+                    self.lang,
+                    count=affected,
+                    multiplier=f"{self.multiplier:g}x",
+                    offset=offset_str,
+                ),
+            )
+            await interaction.response.edit_message(view=done, allowed_mentions=discord.AllowedMentions.none())
+
+        async def _cancel(interaction: discord.Interaction):
+            cancelled = template.warning(
+                get_string("leveling.bulk_xp.cancelled_title", self.lang),
+                get_string("leveling.bulk_xp.cancelled_desc", self.lang),
+            )
+            await interaction.response.edit_message(view=cancelled, allowed_mentions=discord.AllowedMentions.none())
+
+        confirm_btn.callback = _confirm
+        cancel_btn.callback = _cancel
+
+        self.add_item(
+            ui.Container(
+                ui.TextDisplay(content=f"## {EMOJI_WARN} {get_string('leveling.bulk_xp.confirm_title', lang)}"),
+                ui.Separator(visible=True),
+                ui.TextDisplay(content=body),
+                ui.ActionRow(confirm_btn, cancel_btn),
+                accent_colour=discord.Color.orange(),
+            )
+        )
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.user_id:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.no_perm_title", self.lang),
+                    get_string("leveling.error.not_your_menu", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return False
+        return True
+
+
+class LevelingBulkXPModal(ui.Modal):
+    """Modal for multiplying and/or offsetting XP for every member in the server."""
+
+    def __init__(self, parent_view: "LevelingDashboardView", lang: str):
+        super().__init__(title=get_string("leveling.bulk_xp.modal_title", lang)[:45])
+        self.parent_view = parent_view
+        self.lang = lang
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("leveling.bulk_xp.modal_help", lang)))
+        self.mult_input = ui.TextInput(
+            label=get_string("leveling.bulk_xp.mult_label", lang)[:45],
+            placeholder=get_string("leveling.bulk_xp.mult_placeholder", lang)[:100],
+            default="1",
+            required=True,
+            max_length=12,
+        )
+        self.offset_input = ui.TextInput(
+            label=get_string("leveling.bulk_xp.offset_label", lang)[:45],
+            placeholder=get_string("leveling.bulk_xp.offset_placeholder", lang)[:100],
+            default="0",
+            required=False,
+            max_length=12,
+        )
+        self.add_item(self.mult_input)
+        self.add_item(self.offset_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        raw_mult = (self.mult_input.value or "").strip().lower().rstrip("x").replace(",", ".")
+        raw_off = (self.offset_input.value or "0").strip().replace(",", "")
+        try:
+            mult = float(raw_mult)
+            offset = int(raw_off) if raw_off else 0
+            if not (0.0 <= mult <= 1000.0) or not (-100_000_000 <= offset <= 100_000_000):
+                raise ValueError("out of range")
+        except ValueError:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.bulk_xp.invalid_input", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        if abs(mult - 1.0) < 1e-9 and offset == 0:
+            await interaction.response.send_message(
+                view=template.warning(
+                    get_string("leveling.bulk_xp.noop_title", self.lang),
+                    get_string("leveling.bulk_xp.noop_desc", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cog = self.parent_view.bot.get_cog("LevelingCog") if hasattr(self.parent_view.bot, "get_cog") else None
+        store = getattr(cog, "store", None) or LevelingStore()
+        cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
+        curve = normalize_curve_config(cfg.get("curve"))
+        top_entries, total_members = await store.get_leaderboard(self.parent_view.guild.id, limit=5, offset=0)
+
+        preview_lines: List[str] = []
+        for entry in top_entries:
+            uid = entry["user_id"]
+            old_xp = int(entry["xp"])
+            new_xp = max(0, min(100_000_000, int(round(old_xp * mult + offset))))
+            old_lvl, _, _ = level_from_xp(old_xp, curve)
+            new_lvl, _, _ = level_from_xp(new_xp, curve)
+            preview_lines.append(
+                f"<@{uid}>: **{old_xp:,} XP** (Lvl {old_lvl}) → **{new_xp:,} XP** (Lvl {new_lvl})"
+            )
+
+        confirm_view = LevelingBulkXPConfirmView(
+            guild_id=self.parent_view.guild.id,
+            user_id=interaction.user.id,
+            store=store,
+            multiplier=mult,
+            offset=offset,
+            preview_lines=preview_lines,
+            total_members=total_members,
+            lang=self.lang,
+        )
+        await interaction.response.send_message(
+            view=confirm_view,
+            ephemeral=True,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
 
 
 class LevelingAntiSpamDupModal(ui.Modal):
@@ -3397,9 +3814,13 @@ class LevelingDashboardView(ui.LayoutView):
         )
 
         async def _on_curve_select(interaction: discord.Interaction):
+            chosen = curve_sel.values[0]
             cur = await get_leveling_config(self.server_settings, self.guild.id)
-            cur["curve"]["type"] = curve_sel.values[0]
+            cur["curve"]["type"] = chosen
             await save_leveling_config(self.server_settings, self.guild.id, cur)
+            if chosen == "custom":
+                await interaction.response.send_modal(LevelingCurveModal(self, cur, lang))
+                return
             await self.build()
             await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
@@ -3414,10 +3835,17 @@ class LevelingDashboardView(ui.LayoutView):
             label=get_string("leveling.dashboard.curve_preview_btn", lang)[:80],
             style=discord.ButtonStyle.primary,
         )
+        bulk_xp_btn = ui.Button(
+            label=get_string("leveling.bulk_xp.btn_label", lang)[:80],
+            style=discord.ButtonStyle.danger,
+        )
 
         async def _edit_curve(interaction: discord.Interaction):
             cur = await get_leveling_config(self.server_settings, self.guild.id)
             await interaction.response.send_modal(LevelingCurveModal(self, cur, lang))
+
+        async def _bulk_edit_xp(interaction: discord.Interaction):
+            await interaction.response.send_modal(LevelingBulkXPModal(self, lang))
 
         async def _preview_curve(interaction: discord.Interaction):
             await interaction.response.defer(ephemeral=True)
@@ -3454,7 +3882,8 @@ class LevelingDashboardView(ui.LayoutView):
 
         edit_btn.callback = _edit_curve
         preview_btn.callback = _preview_curve
-        items.append(ui.ActionRow(edit_btn, preview_btn))
+        bulk_xp_btn.callback = _bulk_edit_xp
+        items.append(ui.ActionRow(edit_btn, preview_btn, bulk_xp_btn))
 
     def _build_tab_antispam(self, items: List[Any], cfg: Dict[str, Any], lang: str) -> None:
         sp = normalize_antispam_config(cfg.get("anti_spam"))
@@ -4743,12 +5172,22 @@ def register_leveling_settings() -> None:
     # XP Curve settings (flat keys so /ask can configure every curve parameter directly)
     register_setting(
         key="leveling.curve_type",
-        description="XP curve preset: quadratic, flat, linear, exponential, logarithmic, power, stepped, or s_curve.",
+        description="XP curve preset: quadratic, flat, linear, exponential, logarithmic, power, stepped, s_curve, or custom.",
         value_type="str",
         default="quadratic",
         choices=list(CURVE_TYPES),
         getter=_make_nested_getter("curve", "type"),
         setter=_make_nested_setter("curve", "type"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.curve_formula",
+        description="Custom math formula for XP per level when curve_type is 'custom' (e.g. '100 * level + 75').",
+        value_type="str",
+        default="100 * level + 75",
+        getter=_make_nested_getter("curve", "formula"),
+        setter=_make_nested_setter("curve", "formula"),
         category="leveling",
         source="leveling",
     )

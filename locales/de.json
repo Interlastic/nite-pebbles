@@ -1021,6 +1021,7 @@
       "type_power": "Potenz / Wurzel",
       "type_stepped": "Stufenweise",
       "type_s_curve": "S-Kurve (Logistisch)",
+      "type_custom": "Eigene Formel",
       "desc_quadratic": "Klassische RPG-Kurve, die langsam steiler wird",
       "desc_flat": "Gleiche XP für jedes einzelne Level",
       "desc_linear": "Gleichmäßiger, vorhersehbarer Anstieg pro Level",
@@ -1028,7 +1029,8 @@
       "desc_logarithmic": "Schneller Start, flacht später angenehm ab",
       "desc_power": "Sanfte, individuell anpassbare Kurve",
       "desc_stepped": "Feste Stufen, die alle paar Level ansteigen",
-      "desc_s_curve": "Leichter Start, steile Mitte, sanftes Endgame"
+      "desc_s_curve": "Leichter Start, steile Mitte, sanftes Endgame",
+      "desc_custom": "Eigene Mathe-Formel (z. B. 100 * level + 75)"
     },
     "import": {
       "failed_title": "Import fehlgeschlagen",
@@ -1082,7 +1084,39 @@
       "partial_failed_note": "<:wn:1520360511039082537> **{count}** Datei(en) konnten nicht gelesen werden.",
       "stage_preparing": "Server-Mitgliederliste wird vorbereitet...",
       "stage_scanning": "Hochgeladene Dateien werden gelesen...",
-      "stage_verifying": "Level werden bildübergreifend überprüft..."
+      "stage_verifying": "Level werden bildübergreifend überprüft...",
+      "formula_modal_title": "Eigene Level-Formel",
+      "formula_modal_help": "Gib die XP-pro-Level-Formel deines alten Bots ein. Nutze `level` (oder `x`) als Variable, z. B. `100 * level + 75` oder `5 * level^2 + 50 * level + 100`.",
+      "formula_modal_label": "XP-Formel pro Level",
+      "formula_modal_placeholder": "100 * level + 75",
+      "formula_invalid": "Diese Formel ist ungültig: `{detail}`. Versuche z. B. `100 * level + 75`.",
+      "formula_current_server": "Aktuelle Server-Kurve",
+      "formula_question_line": "**Weißt du, welche Formel ihr für Level nutzt?**\nAktive Formel: {formula}",
+      "formula_question_placeholder": "Weißt du, welche Formel ihr für Level nutzt?",
+      "formula_opt_default": "Nein — {bot}-Standard nutzen ({formula})",
+      "formula_opt_server_default": "Nein — aktuelle Server-Formel behalten",
+      "formula_opt_custom": "Ja — eigene Formel eingeben...",
+      "formula_opt_custom_set": "Ja — eigene Formel: {formula}",
+      "done_formula_note": "Server-XP-Kurve wurde angepasst: `{formula}`"
+    },
+    "bulk_xp": {
+      "btn_label": "Alle XP anpassen",
+      "modal_title": "Alle Server-XP anpassen",
+      "modal_help": "Passe die XP aller Mitglieder auf diesem Server gleichzeitig an. Formel: `neue XP = alte XP * Multiplikator + Offset`. Vor dem Anwenden siehst du eine Vorschau.",
+      "mult_label": "XP-Multiplikator (z. B. 0.5, 2, 1)",
+      "mult_placeholder": "0.5 halbiert alle XP, 2 verdoppelt sie",
+      "offset_label": "Fester XP-Versatz (optional, z. B. -500)",
+      "offset_placeholder": "0",
+      "invalid_input": "Gib einen gültigen Multiplikator (0 bis 1000) und eine ganze Zahl als XP-Versatz ein.",
+      "noop_title": "Keine Änderung",
+      "noop_desc": "Ein Multiplikator von `1` mit Versatz `0` würde keine XP verändern.",
+      "confirm_title": "Serverweite XP-Änderung bestätigen",
+      "confirm_desc": "Multiplikator: **{multiplier}** | Versatz: **{offset} XP**\nBetroffene Mitglieder: **{count}**\n\n**Vorschau der Top-Mitglieder:**\n{preview}",
+      "confirm_btn": "Für alle anwenden",
+      "done_title": "Server-XP aktualisiert",
+      "done_desc": "XP für **{count}** Mitglied(er) aktualisiert (`{multiplier}`, Versatz `{offset} XP`).",
+      "cancelled_title": "Anpassung abgebrochen",
+      "cancelled_desc": "Es wurden keine XP verändert."
     }
   },
   "serverinfo": {

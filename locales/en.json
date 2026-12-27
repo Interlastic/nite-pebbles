@@ -1021,6 +1021,7 @@
       "type_power": "Power / Sqrt",
       "type_stepped": "Stepped Tiers",
       "type_s_curve": "S-Curve (Logistic)",
+      "type_custom": "Custom Formula",
       "desc_quadratic": "Classic RPG-style curve that gets steeper over time",
       "desc_flat": "Same XP needed for every single level",
       "desc_linear": "Steady, predictable increase every level",
@@ -1028,7 +1029,8 @@
       "desc_logarithmic": "Fast early levels that smooth out later",
       "desc_power": "Smooth customizable scaling curve",
       "desc_stepped": "Flat tiers that step up every few levels",
-      "desc_s_curve": "Easy start, steeper middle, smooth late game"
+      "desc_s_curve": "Easy start, steeper middle, smooth late game",
+      "desc_custom": "Write your own math formula (e.g. 100 * level + 75)"
     },
     "import": {
       "failed_title": "Import Failed",
@@ -1082,7 +1084,39 @@
       "partial_failed_note": "<:wn:1520360511039082537> **{count}** file(s) could not be read.",
       "stage_preparing": "Preparing server member list...",
       "stage_scanning": "Reading your uploaded files...",
-      "stage_verifying": "Double-checking levels across screenshots..."
+      "stage_verifying": "Double-checking levels across screenshots...",
+      "formula_modal_title": "Custom Level Formula",
+      "formula_modal_help": "Enter the XP-per-level formula your old bot uses. Use `level` (or `x`) as the variable, e.g. `100 * level + 75` or `5 * level^2 + 50 * level + 100`.",
+      "formula_modal_label": "XP Formula per Level",
+      "formula_modal_placeholder": "100 * level + 75",
+      "formula_invalid": "That formula isn't valid: `{detail}`. Try something like `100 * level + 75`.",
+      "formula_current_server": "Current server curve",
+      "formula_question_line": "**Do you know which formula you use for levels?**\nActive formula: {formula}",
+      "formula_question_placeholder": "Do you know which formula you use for levels?",
+      "formula_opt_default": "No — use {bot} default ({formula})",
+      "formula_opt_server_default": "No — keep current server formula",
+      "formula_opt_custom": "Yes — enter my own formula...",
+      "formula_opt_custom_set": "Yes — custom: {formula}",
+      "done_formula_note": "Server XP curve updated to match: `{formula}`"
+    },
+    "bulk_xp": {
+      "btn_label": "Bulk Edit All XP",
+      "modal_title": "Bulk Edit Server XP",
+      "modal_help": "Adjust XP for every member on this server at once. Formula: `new XP = old XP * multiplier + offset`. You'll see a preview before anything changes.",
+      "mult_label": "XP Multiplier (e.g. 0.5, 2, 1)",
+      "mult_placeholder": "0.5 to halve everyone's XP, 2 to double",
+      "offset_label": "Flat XP Offset (optional, e.g. -500 or 500)",
+      "offset_placeholder": "0",
+      "invalid_input": "Enter a valid multiplier (0 to 1000) and whole-number XP offset.",
+      "noop_title": "No Change",
+      "noop_desc": "A multiplier of `1` with an offset of `0` wouldn't change anyone's XP.",
+      "confirm_title": "Confirm Server-Wide XP Change",
+      "confirm_desc": "Multiplier: **{multiplier}** | Offset: **{offset} XP**\nAffected members: **{count}**\n\n**Top members preview:**\n{preview}",
+      "confirm_btn": "Apply to Everyone",
+      "done_title": "Server XP Updated",
+      "done_desc": "Updated XP for **{count}** member(s) (`{multiplier}`, offset `{offset} XP`).",
+      "cancelled_title": "Bulk Edit Cancelled",
+      "cancelled_desc": "No member XP was changed."
     }
   },
   "serverinfo": {
