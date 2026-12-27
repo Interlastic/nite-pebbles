@@ -2020,8 +2020,8 @@ class LevelingImportWizardView(ui.LayoutView):
             async def _confirm_upload(interaction: discord.Interaction):
                 cfg = await get_leveling_config(self.cog.bot.server_settings, self.guild.id)
                 records = list(self.collected.values())
-                has_raw_xp = any(r.xp is not None for r in records)
-                vmode = "xp" if has_raw_xp else "level"
+                has_levels = any(r.level is not None for r in records)
+                vmode = "level" if has_levels else "xp"
                 summary = await apply_import_records(
                     self.cog.store,
                     self.guild.id,

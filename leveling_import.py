@@ -378,11 +378,13 @@ _SCREENSHOT_PROMPT = (
     "You are extracting Discord leveling leaderboard rows from a screenshot "
     "(e.g., Arcane, MEE6, AmariBot, ProBot, Lurkr, Tatsu).\n"
     "Return ONLY a single valid JSON object (no markdown fences, no prose) with this exact shape:\n"
-    '{"rows": [{"username": "string", "level": 10, "xp": 12500}], "reason": null}\n'
+    '{"rows": [{"username": "string", "level": 10, "xp": null}], "reason": null}\n'
     "Rules:\n"
-    "- Convert compact XP suffixes (e.g. 12.5k -> 12500, 1.2M -> 1200000). Use null if a field is missing.\n"
-    "- Remove leading @ from usernames. Skip header rows and bots.\n"
-    "- If no readable leaderboard entries are visible (e.g. wrong image, too blurry, cropped, no XP/levels shown), "
+    "- ONLY fill \"xp\" if there is a column explicitly labeled XP / Experience. "
+    "NEVER put message counts (e.g., under a chat/speech bubble icon or 'Messages'/'Msgs' column) into \"xp\" — set \"xp\": null instead.\n"
+    "- Convert compact suffixes (e.g. 12.5k -> 12500, 1.2M -> 1200000). Use null if a field is missing.\n"
+    "- Remove leading @ and rank numbers from usernames. Skip header rows and bots.\n"
+    "- If no readable leaderboard entries are visible (e.g. wrong image, too blurry, cropped, no levels/XP shown), "
     'return {"rows": [], "reason": "<short, clear explanation for the user>"}.'
 )
 
