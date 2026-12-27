@@ -1076,10 +1076,12 @@
       "wizard_uploaded_desc": "Przesłano **{files}/{limit}** plików dla **{bot}**.\n**Dopasowano:** {matched} • **Niedopasowano:** {unmatched}\n\n{rows}",
       "upload_more_btn": "Prześlij więcej ({count}/{limit})",
       "processing_title": "Odczytywanie plików...",
-      "processing_desc": "Skanowanie **{done} / {total}** plików...\n{progress}\n**Dopasowani członkowie:** {matched}",
+      "processing_desc": "{stage}\n**Postęp:** {done} / {total} plików • **Czas:** {elapsed}s\n{progress}\n**Dopasowani członkowie:** {matched}",
       "scan_failed_generic": "Coś poszło nie tak podczas skanowania plików. Spróbuj ponownie.",
       "ai_reasons_block": "**Uwagi ze skanowania:**\n{reasons}",
-      "partial_failed_note": "<:wn:1520360511039082537> Nie udało się odczytać **{count}** pliku(ów)."
+      "partial_failed_note": "<:wn:1520360511039082537> Nie udało się odczytać **{count}** pliku(ów).",
+      "stage_preparing": "Przygotowywanie listy członków serwera...",
+      "stage_scanning": "Odczytywanie przesłanych plików..."
     }
   },
   "serverinfo": {

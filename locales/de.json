@@ -1076,10 +1076,12 @@
       "wizard_uploaded_desc": "**{files}/{limit}** Datei(en) für **{bot}** hochgeladen.\n**Zugeordnet:** {matched} • **Nicht zugeordnet:** {unmatched}\n\n{rows}",
       "upload_more_btn": "Mehr hochladen ({count}/{limit})",
       "processing_title": "Dateien werden gelesen...",
-      "processing_desc": "Scanne **{done} / {total}** Datei(en)...\n{progress}\n**Bisher zugeordnete Mitglieder:** {matched}",
+      "processing_desc": "{stage}\n**Fortschritt:** {done} / {total} Datei(en) • **Vergangen:** {elapsed}s\n{progress}\n**Bisher zugeordnete Mitglieder:** {matched}",
       "scan_failed_generic": "Beim Scannen deiner Datei(en) ist ein Fehler aufgetreten. Bitte versuche es erneut.",
       "ai_reasons_block": "**Hinweise vom Scan:**\n{reasons}",
-      "partial_failed_note": "<:wn:1520360511039082537> **{count}** Datei(en) konnten nicht gelesen werden."
+      "partial_failed_note": "<:wn:1520360511039082537> **{count}** Datei(en) konnten nicht gelesen werden.",
+      "stage_preparing": "Server-Mitgliederliste wird vorbereitet...",
+      "stage_scanning": "Hochgeladene Dateien werden gelesen..."
     }
   },
   "serverinfo": {

@@ -1076,10 +1076,12 @@
       "wizard_uploaded_desc": "Uploaded **{files}/{limit}** file(s) for **{bot}**.\n**Matched:** {matched} • **Unmatched:** {unmatched}\n\n{rows}",
       "upload_more_btn": "Upload More ({count}/{limit})",
       "processing_title": "Reading Your Files...",
-      "processing_desc": "Scanning **{done} / {total}** file(s)...\n{progress}\n**Members matched so far:** {matched}",
+      "processing_desc": "{stage}\n**Progress:** {done} / {total} file(s) • **Elapsed:** {elapsed}s\n{progress}\n**Members matched so far:** {matched}",
       "scan_failed_generic": "Something went wrong while scanning your file(s). Please try again.",
       "ai_reasons_block": "**Notes from scan:**\n{reasons}",
-      "partial_failed_note": "<:wn:1520360511039082537> **{count}** file(s) could not be read."
+      "partial_failed_note": "<:wn:1520360511039082537> **{count}** file(s) could not be read.",
+      "stage_preparing": "Preparing server member list...",
+      "stage_scanning": "Reading your uploaded files..."
     }
   },
   "serverinfo": {

@@ -1752,19 +1752,33 @@ class LevelingImportUploadModal(ui.Modal):
         )
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
+        import asyncio
+
         uploaded = list(getattr(self.file_upload, "values", []) or [])
-        total_batch = min(len(uploaded), max(0, MAX_IMPORT_ATTACHMENTS - self.wizard.files_processed))
+        total_batch = max(1, min(len(uploaded), max(0, MAX_IMPORT_ATTACHMENTS - self.wizard.files_processed)))
+        started_at = time.monotonic()
+        state = {"done": 0, "total": total_batch, "stage": "preparing"}
 
         # Immediately show a loading/progress card so the UI never looks frozen
-        loading_view = self.wizard._build_progress_view(done=0, total=max(1, total_batch))
+        loading_view = self.wizard._build_progress_view(
+            done=0, total=total_batch, elapsed_seconds=0, stage="preparing"
+        )
         await interaction.response.edit_message(
             view=loading_view,
             allowed_mentions=discord.AllowedMentions.none(),
         )
 
-        async def _on_progress(done: int, total: int) -> None:
+        stop_heartbeat = asyncio.Event()
+
+        async def _refresh_card() -> None:
             try:
-                prog_view = self.wizard._build_progress_view(done=done, total=total)
+                elapsed = int(time.monotonic() - started_at)
+                prog_view = self.wizard._build_progress_view(
+                    done=state["done"],
+                    total=state["total"],
+                    elapsed_seconds=elapsed,
+                    stage=state["stage"],
+                )
                 await interaction.edit_original_response(
                     view=prog_view,
                     allowed_mentions=discord.AllowedMentions.none(),
@@ -1772,11 +1786,33 @@ class LevelingImportUploadModal(ui.Modal):
             except Exception:
                 pass
 
-        await self.wizard.ingest_attachments(uploaded, progress_callback=_on_progress)
+        async def _heartbeat() -> None:
+            while not stop_heartbeat.is_set():
+                try:
+                    await asyncio.wait_for(stop_heartbeat.wait(), timeout=5.0)
+                    break
+                except asyncio.TimeoutError:
+                    await _refresh_card()
 
-        # If every file in this batch failed with an unexpected error (e.g. AI/network failure
-        # or malformed AI output after retries), route through NiteBot's centralized error handler
-        # so the user gets a proper Error ID.
+        async def _on_progress(done: int, total: int, stage: str = "scanning") -> None:
+            state["done"] = done
+            state["total"] = total
+            state["stage"] = stage
+            await _refresh_card()
+
+        hb_task = asyncio.create_task(_heartbeat())
+        try:
+            await self.wizard.ingest_attachments(uploaded, progress_callback=_on_progress)
+        finally:
+            stop_heartbeat.set()
+            hb_task.cancel()
+            try:
+                await hb_task
+            except (asyncio.CancelledError, Exception):
+                pass
+
+        # If every file in this batch failed with an unexpected error (e.g. timeout or malformed output),
+        # route through NiteBot's centralized error handler so the user gets a proper Error ID.
         if self.wizard.files_processed == 0 and self.wizard.last_error is not None:
             err = self.wizard.last_error
             self.wizard.last_error = None
@@ -1855,16 +1891,31 @@ class LevelingImportWizardView(ui.LayoutView):
                 return label
         return self.selected_bot
 
-    def _build_progress_view(self, *, done: int, total: int) -> ui.LayoutView:
+    def _build_progress_view(
+        self,
+        *,
+        done: int,
+        total: int,
+        elapsed_seconds: int = 0,
+        stage: str = "scanning",
+    ) -> ui.LayoutView:
         """Build a live Components V2 progress card while reading uploaded files."""
         bar = build_progress_bar(done, max(1, total), length=14)
+        stage_key = (
+            "leveling.import.stage_preparing"
+            if stage == "preparing"
+            else "leveling.import.stage_scanning"
+        )
+        stage_text = get_string(stage_key, self.lang)
         body = get_string(
             "leveling.import.processing_desc",
             self.lang,
+            stage=stage_text,
             done=done,
             total=max(1, total),
             progress=bar,
             matched=len(self.collected),
+            elapsed=elapsed_seconds,
         )
         v = ui.LayoutView(timeout=300)
         v.add_item(
@@ -1900,7 +1951,7 @@ class LevelingImportWizardView(ui.LayoutView):
         guild_members = list(getattr(self.guild, "members", []) or [])
         if not getattr(self.guild, "chunked", True) and hasattr(self.guild, "chunk"):
             try:
-                await self.guild.chunk(cache=True)
+                await asyncio.wait_for(self.guild.chunk(cache=True), timeout=10.0)
                 guild_members = list(getattr(self.guild, "members", []) or [])
             except Exception:
                 pass
@@ -1910,6 +1961,9 @@ class LevelingImportWizardView(ui.LayoutView):
             except Exception:
                 pass
 
+        if progress_callback is not None:
+            await progress_callback(0, total, "scanning")
+
         async def _process_one(att: discord.Attachment) -> None:
             nonlocal completed
             ct = (att.content_type or "").lower()
@@ -1918,10 +1972,13 @@ class LevelingImportWizardView(ui.LayoutView):
             async with sem:
                 try:
                     if is_image:
-                        res = await parse_leaderboard_screenshot(
-                            att.url,
-                            guild_members,
-                            image_mime=ct if ct.startswith("image/") else "image/png",
+                        res = await asyncio.wait_for(
+                            parse_leaderboard_screenshot(
+                                att.url,
+                                guild_members,
+                                image_mime=ct if ct.startswith("image/") else "image/png",
+                            ),
+                            timeout=45.0,
                         )
                         self.files_processed += 1
                         self.unmatched_count += len(res.unmatched)
@@ -1930,7 +1987,7 @@ class LevelingImportWizardView(ui.LayoutView):
                         for rec in res.matched:
                             self.collected[rec.user_id] = rec
                     elif att.size <= 5 * 1024 * 1024:
-                        raw = await att.read()
+                        raw = await asyncio.wait_for(att.read(), timeout=15.0)
                         recs = parse_export_bytes(raw, filename=att.filename)
                         self.files_processed += 1
                         for rec in recs:
@@ -1943,7 +2000,7 @@ class LevelingImportWizardView(ui.LayoutView):
                 finally:
                     completed += 1
                     if progress_callback is not None and completed < total:
-                        await progress_callback(completed, total)
+                        await progress_callback(completed, total, "scanning")
 
         await asyncio.gather(*(_process_one(att) for att in batch))
         self._build_view()
@@ -5648,7 +5705,10 @@ class LevelingCog(commands.Cog):
             track_monthly=bool(config.get("track_monthly", True)),
         )
         await view.build()
-        await interaction.response.send_message(view=view)
+        await interaction.response.send_message(
+            view=view,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
 
     # ------------------------------------------------------------------
     # Admin Slash Command Group: /leveling
