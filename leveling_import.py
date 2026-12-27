@@ -474,10 +474,15 @@ def extract_json_rows_from_ai_text(raw_text: str) -> List[Dict[str, Any]]:
 
 _RANK_PREFIX_RE = re.compile(r"^(?:#?\d{1,4}[\s.):\-]+)")
 _ALNUM_RE = re.compile(r"[^a-z0-9]+")
+_REPEAT_CHAR_RE = re.compile(r"(.)\1+")
 
 
-def _clean_ocr_username(raw: str) -> Tuple[str, str, bool]:
-    """Return `(cleaned_lower, alnum_only, is_truncated)` for an OCR-extracted username."""
+def _collapse_repeats(s: str) -> str:
+    return _REPEAT_CHAR_RE.sub(r"\1", s)
+
+
+def _clean_ocr_username(raw: str) -> Tuple[str, str, str, bool]:
+    """Return `(cleaned_lower, alnum_only, collapsed_alnum, is_truncated)` for an OCR-extracted username."""
     s = (raw or "").strip().lstrip("@").strip()
     s = _RANK_PREFIX_RE.sub("", s).strip()
     # Strip legacy #0000 discriminator if present
@@ -488,7 +493,8 @@ def _clean_ocr_username(raw: str) -> Tuple[str, str, bool]:
         s = s.rstrip(".…").strip()
     low = s.lower()
     alnum = _ALNUM_RE.sub("", low)
-    return low, alnum, is_truncated
+    collapsed = _collapse_repeats(alnum)
+    return low, alnum, collapsed, is_truncated
 
 
 def match_screenshot_rows_to_members(
@@ -497,11 +503,19 @@ def match_screenshot_rows_to_members(
     *,
     reason: Optional[str] = None,
 ) -> ScreenshotMatchResult:
-    """Match extracted `{username, level, xp}` rows against Discord guild members."""
+    """Match extracted `{username, level, xp}` rows against Discord guild members.
+
+    Uses a 2-pass strategy:
+    - Pass 1 (high confidence): exact, alphanumeric-only, collapsed-repeats (e.g. maaaadz_ <-> madz),
+      truncated prefix, and token/substring containment (e.g. astonisx <-> Jolly AstonisX, ims_dev <-> ims).
+    - Pass 2 (close-enough fallback): best fuzzy match (>= 0.58) among remaining unmatched members.
+    """
     member_list = [m for m in members if not getattr(m, "bot", False)]
     exact_map: Dict[str, Any] = {}
     alnum_map: Dict[str, Any] = {}
-    search_pool: List[Tuple[str, str, Any]] = []
+    collapsed_map: Dict[str, Any] = {}
+    # (low, alnum, collapsed, member)
+    search_pool: List[Tuple[str, str, str, Any]] = []
 
     for m in member_list:
         seen_names = set()
@@ -513,55 +527,58 @@ def match_screenshot_rows_to_members(
                     continue
                 seen_names.add(low)
                 alnum = _ALNUM_RE.sub("", low)
+                collapsed = _collapse_repeats(alnum)
                 exact_map.setdefault(low, m)
                 if len(alnum) >= 2:
                     alnum_map.setdefault(alnum, m)
-                search_pool.append((low, alnum, m))
+                if len(collapsed) >= 3:
+                    collapsed_map.setdefault(collapsed, m)
+                search_pool.append((low, alnum, collapsed, m))
 
     result = ScreenshotMatchResult(reason=reason)
     seen_ids = set()
+    deferred: List[Tuple[Dict[str, Any], str, str, str]] = []
 
+    # Pass 1: High-confidence matches
     for row in rows:
         raw_name = str(row.get("username") or "").strip()
-        key, key_alnum, is_truncated = _clean_ocr_username(raw_name)
+        key, key_alnum, key_col, is_truncated = _clean_ocr_username(raw_name)
 
         matched_member = exact_map.get(key)
         if matched_member is None and len(key_alnum) >= 2:
             matched_member = alnum_map.get(key_alnum)
+        if matched_member is None and len(key_col) >= 3:
+            matched_member = collapsed_map.get(key_col)
 
-        # Prefix match for truncated names (e.g. "SomeLongName..." -> "SomeLongName123")
-        if matched_member is None and len(key_alnum) >= 4:
-            for cand_low, cand_alnum, cand_member in search_pool:
+        # Prefix match (truncated names or username/display-name prefix)
+        if matched_member is None and len(key_alnum) >= 3:
+            for cand_low, cand_alnum, cand_col, cand_member in search_pool:
+                if int(cand_member.id) in seen_ids:
+                    continue
                 if is_truncated and (cand_low.startswith(key) or cand_alnum.startswith(key_alnum)):
                     matched_member = cand_member
                     break
 
-        # First-token match when OCR includes a badge/tag after the username (e.g. "Inter ARNA")
-        if matched_member is None and " " in key:
-            first_tok = key.split(" ", 1)[0].strip()
-            first_alnum = _ALNUM_RE.sub("", first_tok)
-            if len(first_tok) >= 3:
-                matched_member = exact_map.get(first_tok) or (
-                    alnum_map.get(first_alnum) if len(first_alnum) >= 3 else None
-                )
-
-        # Fuzzy match across both raw lowercase and alphanumeric-only forms
-        if matched_member is None and (key or key_alnum):
-            best_score = 0.0
-            best_member = None
-            for cand_low, cand_alnum, cand_member in search_pool:
-                s1 = difflib.SequenceMatcher(None, key, cand_low).ratio() if key else 0.0
-                s2 = (
-                    difflib.SequenceMatcher(None, key_alnum, cand_alnum).ratio()
-                    if (key_alnum and cand_alnum)
-                    else 0.0
-                )
-                score = max(s1, s2)
-                if score > best_score:
-                    best_score = score
-                    best_member = cand_member
-            if best_member is not None and best_score >= 0.68:
-                matched_member = best_member
+        # Substring / token containment (e.g. "astonisx" in "jolly astonisx", or "ims" in "ims_dev")
+        if matched_member is None and len(key_alnum) >= 3:
+            best_contain = None
+            best_contain_ratio = 0.0
+            for cand_low, cand_alnum, cand_col, cand_member in search_pool:
+                if int(cand_member.id) in seen_ids or len(cand_alnum) < 3:
+                    continue
+                if (
+                    key_alnum in cand_alnum
+                    or cand_alnum in key_alnum
+                    or (len(key_col) >= 3 and len(cand_col) >= 3 and (key_col in cand_col or cand_col in key_col))
+                ):
+                    shorter = min(len(key_alnum), len(cand_alnum))
+                    longer = max(len(key_alnum), len(cand_alnum))
+                    ratio = shorter / max(1, longer)
+                    if ratio > best_contain_ratio:
+                        best_contain_ratio = ratio
+                        best_contain = cand_member
+            if best_contain is not None and best_contain_ratio >= 0.35:
+                matched_member = best_contain
 
         if matched_member is not None and int(matched_member.id) not in seen_ids:
             seen_ids.add(int(matched_member.id))
@@ -571,6 +588,44 @@ def match_screenshot_rows_to_members(
                     xp=row.get("xp"),
                     level=row.get("level"),
                     username=getattr(matched_member, "display_name", raw_name),
+                )
+            )
+        else:
+            deferred.append((row, key, key_alnum, key_col))
+
+    # Pass 2: Close-enough fuzzy matching against remaining unmatched members
+    for row, key, key_alnum, key_col in deferred:
+        raw_name = str(row.get("username") or "").strip()
+        best_score = 0.0
+        best_member = None
+        if key or key_alnum:
+            for cand_low, cand_alnum, cand_col, cand_member in search_pool:
+                if int(cand_member.id) in seen_ids:
+                    continue
+                s1 = difflib.SequenceMatcher(None, key, cand_low).ratio() if key else 0.0
+                s2 = (
+                    difflib.SequenceMatcher(None, key_alnum, cand_alnum).ratio()
+                    if (key_alnum and cand_alnum)
+                    else 0.0
+                )
+                s3 = (
+                    difflib.SequenceMatcher(None, key_col, cand_col).ratio()
+                    if (len(key_col) >= 3 and len(cand_col) >= 3)
+                    else 0.0
+                )
+                score = max(s1, s2, s3)
+                if score > best_score:
+                    best_score = score
+                    best_member = cand_member
+
+        if best_member is not None and best_score >= 0.58:
+            seen_ids.add(int(best_member.id))
+            result.matched.append(
+                ImportRecord(
+                    user_id=int(best_member.id),
+                    xp=row.get("xp"),
+                    level=row.get("level"),
+                    username=getattr(best_member, "display_name", raw_name),
                 )
             )
         else:
