@@ -1896,6 +1896,20 @@ class LevelingImportWizardView(ui.LayoutView):
         sem = asyncio.Semaphore(3)
         completed = 0
 
+        # Ensure full guild member list is loaded before matching screenshot usernames
+        guild_members = list(getattr(self.guild, "members", []) or [])
+        if not getattr(self.guild, "chunked", True) and hasattr(self.guild, "chunk"):
+            try:
+                await self.guild.chunk(cache=True)
+                guild_members = list(getattr(self.guild, "members", []) or [])
+            except Exception:
+                pass
+        if len(guild_members) <= 1 and hasattr(self.guild, "fetch_members"):
+            try:
+                guild_members = [m async for m in self.guild.fetch_members(limit=2000)]
+            except Exception:
+                pass
+
         async def _process_one(att: discord.Attachment) -> None:
             nonlocal completed
             ct = (att.content_type or "").lower()
@@ -1906,7 +1920,7 @@ class LevelingImportWizardView(ui.LayoutView):
                     if is_image:
                         res = await parse_leaderboard_screenshot(
                             att.url,
-                            self.guild.members,
+                            guild_members,
                             image_mime=ct if ct.startswith("image/") else "image/png",
                         )
                         self.files_processed += 1

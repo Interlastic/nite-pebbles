@@ -470,6 +470,25 @@ def extract_json_rows_from_ai_text(raw_text: str) -> List[Dict[str, Any]]:
     return rows
 
 
+_RANK_PREFIX_RE = re.compile(r"^(?:#?\d{1,4}[\s.):\-]+)")
+_ALNUM_RE = re.compile(r"[^a-z0-9]+")
+
+
+def _clean_ocr_username(raw: str) -> Tuple[str, str, bool]:
+    """Return `(cleaned_lower, alnum_only, is_truncated)` for an OCR-extracted username."""
+    s = (raw or "").strip().lstrip("@").strip()
+    s = _RANK_PREFIX_RE.sub("", s).strip()
+    # Strip legacy #0000 discriminator if present
+    if "#" in s and s.rsplit("#", 1)[1].isdigit():
+        s = s.rsplit("#", 1)[0].strip()
+    is_truncated = s.endswith("...") or s.endswith("…")
+    if is_truncated:
+        s = s.rstrip(".…").strip()
+    low = s.lower()
+    alnum = _ALNUM_RE.sub("", low)
+    return low, alnum, is_truncated
+
+
 def match_screenshot_rows_to_members(
     rows: List[Dict[str, Any]],
     members: Iterable[Any],
@@ -479,36 +498,67 @@ def match_screenshot_rows_to_members(
     """Match extracted `{username, level, xp}` rows against Discord guild members."""
     member_list = [m for m in members if not getattr(m, "bot", False)]
     exact_map: Dict[str, Any] = {}
-    search_pool: List[Tuple[str, Any]] = []
+    alnum_map: Dict[str, Any] = {}
+    search_pool: List[Tuple[str, str, Any]] = []
 
     for m in member_list:
-        for attr in ("name", "global_name", "display_name"):
+        seen_names = set()
+        for attr in ("name", "global_name", "display_name", "nick"):
             val = getattr(m, attr, None)
             if isinstance(val, str) and val.strip():
                 low = val.strip().lower()
+                if low in seen_names:
+                    continue
+                seen_names.add(low)
+                alnum = _ALNUM_RE.sub("", low)
                 exact_map.setdefault(low, m)
-                search_pool.append((low, m))
+                if len(alnum) >= 2:
+                    alnum_map.setdefault(alnum, m)
+                search_pool.append((low, alnum, m))
 
     result = ScreenshotMatchResult(reason=reason)
     seen_ids = set()
 
     for row in rows:
-        raw_name = str(row.get("username") or "").strip().lstrip("@")
-        # Strip legacy #0000 discriminator if present
-        if "#" in raw_name and raw_name.rsplit("#", 1)[1].isdigit():
-            raw_name = raw_name.rsplit("#", 1)[0].strip()
-        key = raw_name.lower()
+        raw_name = str(row.get("username") or "").strip()
+        key, key_alnum, is_truncated = _clean_ocr_username(raw_name)
 
         matched_member = exact_map.get(key)
-        if matched_member is None and key:
+        if matched_member is None and len(key_alnum) >= 2:
+            matched_member = alnum_map.get(key_alnum)
+
+        # Prefix match for truncated names (e.g. "SomeLongName..." -> "SomeLongName123")
+        if matched_member is None and len(key_alnum) >= 4:
+            for cand_low, cand_alnum, cand_member in search_pool:
+                if is_truncated and (cand_low.startswith(key) or cand_alnum.startswith(key_alnum)):
+                    matched_member = cand_member
+                    break
+
+        # First-token match when OCR includes a badge/tag after the username (e.g. "Inter ARNA")
+        if matched_member is None and " " in key:
+            first_tok = key.split(" ", 1)[0].strip()
+            first_alnum = _ALNUM_RE.sub("", first_tok)
+            if len(first_tok) >= 3:
+                matched_member = exact_map.get(first_tok) or (
+                    alnum_map.get(first_alnum) if len(first_alnum) >= 3 else None
+                )
+
+        # Fuzzy match across both raw lowercase and alphanumeric-only forms
+        if matched_member is None and (key or key_alnum):
             best_score = 0.0
             best_member = None
-            for cand_name, cand_member in search_pool:
-                score = difflib.SequenceMatcher(None, key, cand_name).ratio()
+            for cand_low, cand_alnum, cand_member in search_pool:
+                s1 = difflib.SequenceMatcher(None, key, cand_low).ratio() if key else 0.0
+                s2 = (
+                    difflib.SequenceMatcher(None, key_alnum, cand_alnum).ratio()
+                    if (key_alnum and cand_alnum)
+                    else 0.0
+                )
+                score = max(s1, s2)
                 if score > best_score:
                     best_score = score
                     best_member = cand_member
-            if best_member is not None and best_score >= 0.78:
+            if best_member is not None and best_score >= 0.68:
                 matched_member = best_member
 
         if matched_member is not None and int(matched_member.id) not in seen_ids:
