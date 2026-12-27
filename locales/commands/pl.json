@@ -1035,5 +1035,9 @@
     "name": "ustawienia",
     "description": "Otwórz interaktywny panel ustawień Anti-Raid",
     "parameters": {}
+  },
+  "leveling import": {
+    "name": "import",
+    "description": "Zaimportuj poziomy i XP z innego bota"
   }
 }

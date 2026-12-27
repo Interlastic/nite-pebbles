@@ -9,29 +9,126 @@ registry integration, and optional moderation_logs emission.
 from __future__ import annotations
 
 import copy
+import datetime
+import io
+import os
 import random
 import time
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 import discord
 from discord import app_commands, ui
-from discord.ext import commands
+from discord.ext import commands, tasks
 
 from core.db_manager import db
+from leveling_antispam import (
+    AntiSpamTracker,
+    DEFAULT_ANTISPAM_CONFIG,
+    PENALTY_ACTIONS,
+    normalize_antispam_config,
+)
+from leveling_curves import (
+    CURVE_TYPES,
+    DEFAULT_CURVE_CONFIG,
+    format_curve_formula,
+    level_from_xp,
+    normalize_curve_config,
+    render_curve_preview_png,
+    total_xp_for_level,
+    xp_for_level,
+)
+from leveling_import import (
+    API_SOURCES,
+    IMPORT_STRATEGIES,
+    IMPORT_VALUE_MODES,
+    ImportRecord,
+    ImportSourceError,
+    ScreenshotMatchResult,
+    apply_import_records,
+    fetch_api_leaderboard,
+    parse_export_bytes,
+    parse_leaderboard_screenshot,
+)
 from locales import get_string, resolve_locale
 from pebble_utils import register_dashboard_button, unregister_dashboard_button
 from ui_templates import template
+
+try:
+    from core.topgg import topgg as _topgg_client
+except ImportError:
+    _topgg_client = None
 
 # Custom NiteBot emojis (no standard Unicode emojis)
 EMOJI_SUCCESS = "<:ch:1481722599590334565>"
 EMOJI_ERROR = "<:cr:1481722596327297177>"
 EMOJI_WARN = "<:wn:1520360511039082537>"
 EMOJI_LEVELS = "<a:levels:1586136999243284530>"
+EMOJI_ANTI_SPAM = "<a:anti_spam:1586779388618346756>"
+EMOJI_VOICE_MIC = "<a:voice_mic:1586779385602506903>"
+EMOJI_VOTE_BOOST = "<a:vote_boost:1586779382331080774>"
+EMOJI_XP_CURVE = "<a:xp_curve:1586779378832900096>"
 
 ANNOUNCE_MODES: Tuple[str, ...] = ("current", "channel", "dm", "off")
+DECAY_MODES: Tuple[str, ...] = ("percent", "flat")
+LEADERBOARD_PERIODS: Tuple[str, ...] = ("all", "weekly", "monthly")
 COMMAND_PREFIXES: Tuple[str, ...] = ("/", "!", "?", ".")
 DEFAULT_ACCENT_COLOR = "#5865F2"
 LEADERBOARD_PAGE_SIZE = 10
+
+# Short-lived in-memory Top.gg voter cache: user_id -> (has_voted, expires_monotonic)
+_VOTER_CACHE: Dict[int, Tuple[bool, float]] = {}
+_VOTER_CACHE_TTL_POSITIVE = 300.0
+_VOTER_CACHE_TTL_NEGATIVE = 120.0
+
+
+def get_topgg_vote_url(bot: Optional[Any] = None) -> str:
+    """Resolve the Top.gg vote URL from env, bot user ID, or fallback."""
+    env_url = os.getenv("TOP_GG_VOTE_URL")
+    if env_url and env_url.strip():
+        return env_url.strip()
+    bot_user = getattr(bot, "user", None)
+    bot_id = getattr(bot_user, "id", None)
+    if bot_id:
+        return f"https://top.gg/bot/{bot_id}/vote"
+    return "https://top.gg"
+
+
+def mark_topgg_voter_active(user_id: int, ttl: float = _VOTER_CACHE_TTL_POSITIVE) -> None:
+    """Immediately mark a user as an active Top.gg voter in cache."""
+    _VOTER_CACHE[int(user_id)] = (True, time.monotonic() + max(10.0, float(ttl)))
+
+
+async def is_topgg_voter(user_id: int, topgg_inst: Optional[Any] = None) -> bool:
+    """Return True if the user has an active Top.gg vote (with caching)."""
+    uid = int(user_id)
+    now = time.monotonic()
+    cached = _VOTER_CACHE.get(uid)
+    if cached is not None and cached[1] > now:
+        return cached[0]
+
+    client = topgg_inst if topgg_inst is not None else _topgg_client
+    if client is None or not getattr(client, "is_configured", False):
+        return False
+    try:
+        voted = bool(await client.has_voted(uid))
+    except Exception:
+        return False
+
+    ttl = _VOTER_CACHE_TTL_POSITIVE if voted else _VOTER_CACHE_TTL_NEGATIVE
+    _VOTER_CACHE[uid] = (voted, now + ttl)
+    return voted
+
+
+def current_week_key(now: Optional[datetime.datetime] = None) -> str:
+    dt = now or datetime.datetime.now(datetime.timezone.utc)
+    iso = dt.isocalendar()
+    return f"{iso.year:04d}-W{iso.week:02d}"
+
+
+def current_month_key(now: Optional[datetime.datetime] = None) -> str:
+    dt = now or datetime.datetime.now(datetime.timezone.utc)
+    return f"{dt.year:04d}-{dt.month:02d}"
+
 
 DEFAULT_LEVELING_CONFIG: Dict[str, Any] = {
     "enabled": False,
@@ -54,37 +151,43 @@ DEFAULT_LEVELING_CONFIG: Dict[str, Any] = {
     "ignored_role_ids": [],
     "role_rewards": {},
     "stack_rewards": True,
+    # Customizable XP curve
+    "curve": copy.deepcopy(DEFAULT_CURVE_CONFIG),
+    # Customizable anti-spam & behavior penalties
+    "anti_spam": copy.deepcopy(DEFAULT_ANTISPAM_CONFIG),
+    # Voice Chat XP
+    "voice_enabled": False,
+    "voice_xp_per_minute": 10,
+    "voice_min_members": 2,
+    "voice_ignore_muted": True,
+    "voice_ignore_deafened": True,
+    "voice_ignore_afk": True,
+    "voice_ignored_channel_ids": [],
+    # Thread, Forum, Attachment & Long-Message Bonuses
+    "allow_threads": True,
+    "allow_forums": True,
+    "attachment_bonus_multiplier": 1.0,
+    "long_message_threshold": 0,
+    "long_message_bonus_multiplier": 1.0,
+    # XP Decay / Inactivity (OFF by default)
+    "decay_enabled": False,
+    "decay_inactive_days": 14,
+    "decay_mode": "percent",
+    "decay_amount": 5.0,
+    "decay_min_xp": 0,
+    # Periodic Leaderboards (old periods auto-deleted)
+    "track_weekly": True,
+    "track_monthly": True,
+    # Top.gg Voter XP Boost
+    "voter_boost_enabled": True,
+    "voter_boost_percent": 10,
+    "advertise_voter_boost": True,
 }
 
 
 # ---------------------------------------------------------------------------
-# Pure XP Curve, Progress Bar, Multiplier, Color & Role Reward Helpers
+# Pure Progress Bar, Multiplier, Color & Role Reward Helpers
 # ---------------------------------------------------------------------------
-
-def xp_for_level(level: int) -> int:
-    """XP required to advance from `level` to `level + 1`."""
-    if level < 0:
-        return 0
-    return 5 * (level ** 2) + 50 * level + 100
-
-
-def total_xp_for_level(level: int) -> int:
-    """Total cumulative XP required to reach `level` from level 0."""
-    if level <= 0:
-        return 0
-    return sum(xp_for_level(lvl) for lvl in range(level))
-
-
-def level_from_xp(total_xp: int) -> Tuple[int, int, int]:
-    """Return `(level, current_level_xp, needed_for_next_level)` for `total_xp`."""
-    remaining = max(0, int(total_xp))
-    level = 0
-    while True:
-        needed = xp_for_level(level)
-        if remaining < needed:
-            return level, remaining, needed
-        remaining -= needed
-        level += 1
 
 
 def build_progress_bar(current: int, needed: int, length: int = 12) -> str:
@@ -330,6 +433,88 @@ def normalize_leveling_config(raw: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     cfg["role_rewards"] = rewards
 
     cfg["stack_rewards"] = bool(raw.get("stack_rewards", cfg["stack_rewards"]))
+
+    # Curve & Anti-Spam
+    cfg["curve"] = normalize_curve_config(raw.get("curve"))
+    cfg["anti_spam"] = normalize_antispam_config(raw.get("anti_spam"))
+
+    # Voice Chat XP
+    cfg["voice_enabled"] = bool(raw.get("voice_enabled", cfg["voice_enabled"]))
+    try:
+        cfg["voice_xp_per_minute"] = max(1, min(500, int(raw.get("voice_xp_per_minute", cfg["voice_xp_per_minute"]))))
+    except (TypeError, ValueError):
+        pass
+    try:
+        cfg["voice_min_members"] = max(1, min(50, int(raw.get("voice_min_members", cfg["voice_min_members"]))))
+    except (TypeError, ValueError):
+        pass
+    cfg["voice_ignore_muted"] = bool(raw.get("voice_ignore_muted", cfg["voice_ignore_muted"]))
+    cfg["voice_ignore_deafened"] = bool(raw.get("voice_ignore_deafened", cfg["voice_ignore_deafened"]))
+    cfg["voice_ignore_afk"] = bool(raw.get("voice_ignore_afk", cfg["voice_ignore_afk"]))
+    voice_ign: List[int] = []
+    for item in raw.get("voice_ignored_channel_ids", []) or []:
+        if str(item).isdigit():
+            val = int(item)
+            if val not in voice_ign:
+                voice_ign.append(val)
+    cfg["voice_ignored_channel_ids"] = voice_ign
+
+    # Thread / Forum / Attachment / Long-Message Bonuses
+    cfg["allow_threads"] = bool(raw.get("allow_threads", cfg["allow_threads"]))
+    cfg["allow_forums"] = bool(raw.get("allow_forums", cfg["allow_forums"]))
+    try:
+        cfg["attachment_bonus_multiplier"] = round(
+            max(1.0, min(3.0, float(raw.get("attachment_bonus_multiplier", cfg["attachment_bonus_multiplier"])))), 2
+        )
+    except (TypeError, ValueError):
+        pass
+    try:
+        cfg["long_message_threshold"] = max(
+            0, min(2000, int(raw.get("long_message_threshold", cfg["long_message_threshold"])))
+        )
+    except (TypeError, ValueError):
+        pass
+    try:
+        cfg["long_message_bonus_multiplier"] = round(
+            max(1.0, min(3.0, float(raw.get("long_message_bonus_multiplier", cfg["long_message_bonus_multiplier"])))),
+            2,
+        )
+    except (TypeError, ValueError):
+        pass
+
+    # XP Decay / Inactivity (OFF by default)
+    cfg["decay_enabled"] = bool(raw.get("decay_enabled", cfg["decay_enabled"]))
+    try:
+        cfg["decay_inactive_days"] = max(1, min(365, int(raw.get("decay_inactive_days", cfg["decay_inactive_days"]))))
+    except (TypeError, ValueError):
+        pass
+    dmode = str(raw.get("decay_mode", cfg["decay_mode"])).strip().lower()
+    cfg["decay_mode"] = dmode if dmode in DECAY_MODES else "percent"
+    try:
+        d_amt = float(raw.get("decay_amount", cfg["decay_amount"]))
+        if cfg["decay_mode"] == "percent":
+            cfg["decay_amount"] = round(max(0.5, min(50.0, d_amt)), 2)
+        else:
+            cfg["decay_amount"] = round(max(1.0, min(100_000.0, d_amt)), 2)
+    except (TypeError, ValueError):
+        pass
+    try:
+        cfg["decay_min_xp"] = max(0, min(10_000_000, int(raw.get("decay_min_xp", cfg["decay_min_xp"]))))
+    except (TypeError, ValueError):
+        pass
+
+    # Periodic Leaderboards
+    cfg["track_weekly"] = bool(raw.get("track_weekly", cfg["track_weekly"]))
+    cfg["track_monthly"] = bool(raw.get("track_monthly", cfg["track_monthly"]))
+
+    # Top.gg Voter XP Boost
+    cfg["voter_boost_enabled"] = bool(raw.get("voter_boost_enabled", cfg["voter_boost_enabled"]))
+    try:
+        cfg["voter_boost_percent"] = max(0, min(100, int(raw.get("voter_boost_percent", cfg["voter_boost_percent"]))))
+    except (TypeError, ValueError):
+        pass
+    cfg["advertise_voter_boost"] = bool(raw.get("advertise_voter_boost", cfg["advertise_voter_boost"]))
+
     return cfg
 
 
@@ -388,11 +573,13 @@ def compute_role_reward_changes(
 # ---------------------------------------------------------------------------
 
 class LevelingStore:
-    """SQL-only persistence layer for per-guild user XP and message counts."""
+    """SQL-only persistence layer for per-guild user XP, periods, and decay."""
 
     def __init__(self, db_manager=db):
         self._db = db_manager
         self._schema_ready = False
+        self._last_pruned_week: Optional[str] = None
+        self._last_pruned_month: Optional[str] = None
 
     def _has_pool(self) -> bool:
         return bool(getattr(self._db, "enabled", False) and getattr(self._db, "pool", None) is not None)
@@ -409,10 +596,29 @@ class LevelingStore:
                     xp BIGINT NOT NULL DEFAULT 0,
                     messages BIGINT NOT NULL DEFAULT 0,
                     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                    last_active_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                    last_decay_at TIMESTAMP WITH TIME ZONE DEFAULT NULL,
                     PRIMARY KEY (guild_id, user_id)
                 );
+                ALTER TABLE pebbles_leveling_users
+                    ADD COLUMN IF NOT EXISTS last_active_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
+                ALTER TABLE pebbles_leveling_users
+                    ADD COLUMN IF NOT EXISTS last_decay_at TIMESTAMP WITH TIME ZONE DEFAULT NULL;
                 CREATE INDEX IF NOT EXISTS idx_pebbles_leveling_guild_xp
                     ON pebbles_leveling_users (guild_id, xp DESC, user_id ASC);
+
+                CREATE TABLE IF NOT EXISTS pebbles_leveling_periods (
+                    guild_id BIGINT NOT NULL,
+                    user_id BIGINT NOT NULL,
+                    period_type VARCHAR(16) NOT NULL,
+                    period_key VARCHAR(16) NOT NULL,
+                    xp BIGINT NOT NULL DEFAULT 0,
+                    messages BIGINT NOT NULL DEFAULT 0,
+                    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (guild_id, user_id, period_type, period_key)
+                );
+                CREATE INDEX IF NOT EXISTS idx_pebbles_leveling_periods_rank
+                    ON pebbles_leveling_periods (guild_id, period_type, period_key, xp DESC, user_id ASC);
                 """
             )
         self._schema_ready = True
@@ -421,15 +627,125 @@ class LevelingStore:
     def _fallback_key(guild_id: int) -> str:
         return f"leveling_guild_{int(guild_id)}"
 
-    async def _load_fallback_guild(self, guild_id: int) -> Dict[str, Dict[str, int]]:
+    @staticmethod
+    def _fallback_periods_key(guild_id: int) -> str:
+        return f"leveling_periods_{int(guild_id)}"
+
+    async def _load_fallback_guild(self, guild_id: int) -> Dict[str, Dict[str, Any]]:
         raw = await self._db.get_global_data(self._fallback_key(guild_id))
         return dict(raw) if isinstance(raw, dict) else {}
 
-    async def _save_fallback_guild(self, guild_id: int, data: Dict[str, Dict[str, int]]) -> None:
+    async def _save_fallback_guild(self, guild_id: int, data: Dict[str, Dict[str, Any]]) -> None:
         await self._db.save_global_data(self._fallback_key(guild_id), data)
 
-    async def get_user_stats(self, guild_id: int, user_id: int) -> Dict[str, int]:
+    async def _load_fallback_periods(self, guild_id: int) -> Dict[str, Dict[str, Dict[str, int]]]:
+        raw = await self._db.get_global_data(self._fallback_periods_key(guild_id))
+        return dict(raw) if isinstance(raw, dict) else {}
+
+    async def _save_fallback_periods(self, guild_id: int, data: Dict[str, Dict[str, Dict[str, int]]]) -> None:
+        await self._db.save_global_data(self._fallback_periods_key(guild_id), data)
+
+    async def prune_expired_periods(
+        self,
+        *,
+        guild_id: Optional[int] = None,
+        now: Optional[datetime.datetime] = None,
+    ) -> int:
+        """Delete all expired weekly/monthly period rows so old data never wastes storage."""
+        wk = current_week_key(now)
+        mo = current_month_key(now)
+        if self._has_pool():
+            await self.ensure_schema()
+            async with self._db.pool.acquire() as conn:
+                if guild_id is not None:
+                    res = await conn.execute(
+                        """
+                        DELETE FROM pebbles_leveling_periods
+                        WHERE guild_id = $1 AND (
+                            (period_type = 'weekly' AND period_key <> $2)
+                            OR (period_type = 'monthly' AND period_key <> $3)
+                        )
+                        """,
+                        int(guild_id),
+                        wk,
+                        mo,
+                    )
+                else:
+                    res = await conn.execute(
+                        """
+                        DELETE FROM pebbles_leveling_periods
+                        WHERE (period_type = 'weekly' AND period_key <> $1)
+                           OR (period_type = 'monthly' AND period_key <> $2)
+                        """,
+                        wk,
+                        mo,
+                    )
+            self._last_pruned_week = wk
+            self._last_pruned_month = mo
+            try:
+                return int(str(res).split()[-1])
+            except Exception:
+                return 0
+
+        if guild_id is None:
+            return 0
+        pdata = await self._load_fallback_periods(guild_id)
+        removed = 0
+        for ptype, cur_key in (("weekly", wk), ("monthly", mo)):
+            bucket = pdata.get(ptype)
+            if isinstance(bucket, dict):
+                stale_keys = [k for k in list(bucket.keys()) if k != cur_key]
+                for sk in stale_keys:
+                    removed += len(bucket[sk]) if isinstance(bucket[sk], dict) else 1
+                    del bucket[sk]
+        if removed:
+            await self._save_fallback_periods(guild_id, pdata)
+        self._last_pruned_week = wk
+        self._last_pruned_month = mo
+        return removed
+
+    async def _maybe_prune_on_rollover(
+        self,
+        guild_id: int,
+        now: Optional[datetime.datetime] = None,
+    ) -> None:
+        wk = current_week_key(now)
+        mo = current_month_key(now)
+        if self._last_pruned_week != wk or self._last_pruned_month != mo:
+            await self.prune_expired_periods(guild_id=guild_id, now=now)
+
+    async def get_user_stats(
+        self,
+        guild_id: int,
+        user_id: int,
+        *,
+        period: str = "all",
+        now: Optional[datetime.datetime] = None,
+    ) -> Dict[str, int]:
         gid, uid = int(guild_id), int(user_id)
+        if period in ("weekly", "monthly"):
+            pkey = current_week_key(now) if period == "weekly" else current_month_key(now)
+            if self._has_pool():
+                await self.ensure_schema()
+                async with self._db.pool.acquire() as conn:
+                    row = await conn.fetchrow(
+                        """
+                        SELECT xp, messages FROM pebbles_leveling_periods
+                        WHERE guild_id = $1 AND user_id = $2 AND period_type = $3 AND period_key = $4
+                        """,
+                        gid,
+                        uid,
+                        period,
+                        pkey,
+                    )
+                if not row:
+                    return {"xp": 0, "messages": 0}
+                return {"xp": int(row["xp"]), "messages": int(row["messages"])}
+
+            pdata = await self._load_fallback_periods(gid)
+            entry = pdata.get(period, {}).get(pkey, {}).get(str(uid), {})
+            return {"xp": int(entry.get("xp", 0)), "messages": int(entry.get("messages", 0))}
+
         if self._has_pool():
             await self.ensure_schema()
             async with self._db.pool.acquire() as conn:
@@ -453,38 +769,110 @@ class LevelingStore:
         delta_xp: int,
         *,
         increment_messages: bool = True,
+        track_weekly: bool = True,
+        track_monthly: bool = True,
+        track_periods: bool = True,
+        now: Optional[datetime.datetime] = None,
     ) -> Dict[str, int]:
         gid, uid = int(guild_id), int(user_id)
         msg_inc = 1 if increment_messages else 0
+        delta = int(delta_xp)
+        now_dt = now or datetime.datetime.now(datetime.timezone.utc)
+
         if self._has_pool():
             await self.ensure_schema()
             async with self._db.pool.acquire() as conn:
                 row = await conn.fetchrow(
                     """
-                    INSERT INTO pebbles_leveling_users (guild_id, user_id, xp, messages, updated_at)
-                    VALUES ($1, $2, GREATEST(0, $3), $4, CURRENT_TIMESTAMP)
+                    INSERT INTO pebbles_leveling_users (guild_id, user_id, xp, messages, updated_at, last_active_at)
+                    VALUES ($1, $2, GREATEST(0, $3), $4, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
                     ON CONFLICT (guild_id, user_id) DO UPDATE SET
                         xp = GREATEST(0, pebbles_leveling_users.xp + $3),
                         messages = pebbles_leveling_users.messages + $4,
-                        updated_at = CURRENT_TIMESTAMP
+                        updated_at = CURRENT_TIMESTAMP,
+                        last_active_at = CASE WHEN $3 > 0 THEN CURRENT_TIMESTAMP ELSE pebbles_leveling_users.last_active_at END
                     RETURNING xp, messages
                     """,
                     gid,
                     uid,
-                    int(delta_xp),
+                    delta,
                     msg_inc,
                 )
+                if track_periods and delta > 0:
+                    if track_weekly:
+                        wk = current_week_key(now_dt)
+                        await conn.execute(
+                            """
+                            INSERT INTO pebbles_leveling_periods (guild_id, user_id, period_type, period_key, xp, messages, updated_at)
+                            VALUES ($1, $2, 'weekly', $3, $4, $5, CURRENT_TIMESTAMP)
+                            ON CONFLICT (guild_id, user_id, period_type, period_key) DO UPDATE SET
+                                xp = pebbles_leveling_periods.xp + $4,
+                                messages = pebbles_leveling_periods.messages + $5,
+                                updated_at = CURRENT_TIMESTAMP
+                            """,
+                            gid,
+                            uid,
+                            wk,
+                            delta,
+                            msg_inc,
+                        )
+                    if track_monthly:
+                        mo = current_month_key(now_dt)
+                        await conn.execute(
+                            """
+                            INSERT INTO pebbles_leveling_periods (guild_id, user_id, period_type, period_key, xp, messages, updated_at)
+                            VALUES ($1, $2, 'monthly', $3, $4, $5, CURRENT_TIMESTAMP)
+                            ON CONFLICT (guild_id, user_id, period_type, period_key) DO UPDATE SET
+                                xp = pebbles_leveling_periods.xp + $4,
+                                messages = pebbles_leveling_periods.messages + $5,
+                                updated_at = CURRENT_TIMESTAMP
+                            """,
+                            gid,
+                            uid,
+                            mo,
+                            delta,
+                            msg_inc,
+                        )
+            if track_periods and delta > 0:
+                await self._maybe_prune_on_rollover(gid, now=now_dt)
             return {"xp": int(row["xp"]), "messages": int(row["messages"])}
 
         guild_data = await self._load_fallback_guild(gid)
         cur = guild_data.get(str(uid), {"xp": 0, "messages": 0})
         new_entry = {
-            "xp": max(0, int(cur.get("xp", 0)) + int(delta_xp)),
+            "xp": max(0, int(cur.get("xp", 0)) + delta),
             "messages": int(cur.get("messages", 0)) + msg_inc,
+            "last_active_ts": now_dt.timestamp() if delta > 0 else float(cur.get("last_active_ts", now_dt.timestamp())),
+            "last_decay_ts": cur.get("last_decay_ts"),
         }
         guild_data[str(uid)] = new_entry
         await self._save_fallback_guild(gid, guild_data)
-        return new_entry
+
+        if track_periods and delta > 0 and (track_weekly or track_monthly):
+            pdata = await self._load_fallback_periods(gid)
+            if track_weekly:
+                wk = current_week_key(now_dt)
+                # Keep only current week bucket (auto-delete old weeks)
+                cur_wk = pdata.get("weekly", {}).get(wk, {})
+                prev_u = cur_wk.get(str(uid), {"xp": 0, "messages": 0})
+                cur_wk[str(uid)] = {
+                    "xp": int(prev_u.get("xp", 0)) + delta,
+                    "messages": int(prev_u.get("messages", 0)) + msg_inc,
+                }
+                pdata["weekly"] = {wk: cur_wk}
+            if track_monthly:
+                mo = current_month_key(now_dt)
+                # Keep only current month bucket (auto-delete old months)
+                cur_mo = pdata.get("monthly", {}).get(mo, {})
+                prev_u = cur_mo.get(str(uid), {"xp": 0, "messages": 0})
+                cur_mo[str(uid)] = {
+                    "xp": int(prev_u.get("xp", 0)) + delta,
+                    "messages": int(prev_u.get("messages", 0)) + msg_inc,
+                }
+                pdata["monthly"] = {mo: cur_mo}
+            await self._save_fallback_periods(gid, pdata)
+
+        return {"xp": new_entry["xp"], "messages": new_entry["messages"]}
 
     async def set_xp(self, guild_id: int, user_id: int, xp: int) -> Dict[str, int]:
         gid, uid, clamped = int(guild_id), int(user_id), max(0, int(xp))
@@ -493,8 +881,8 @@ class LevelingStore:
             async with self._db.pool.acquire() as conn:
                 row = await conn.fetchrow(
                     """
-                    INSERT INTO pebbles_leveling_users (guild_id, user_id, xp, messages, updated_at)
-                    VALUES ($1, $2, $3, 0, CURRENT_TIMESTAMP)
+                    INSERT INTO pebbles_leveling_users (guild_id, user_id, xp, messages, updated_at, last_active_at)
+                    VALUES ($1, $2, $3, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
                     ON CONFLICT (guild_id, user_id) DO UPDATE SET
                         xp = $3,
                         updated_at = CURRENT_TIMESTAMP
@@ -508,10 +896,15 @@ class LevelingStore:
 
         guild_data = await self._load_fallback_guild(gid)
         cur = guild_data.get(str(uid), {"xp": 0, "messages": 0})
-        new_entry = {"xp": clamped, "messages": int(cur.get("messages", 0))}
+        new_entry = {
+            "xp": clamped,
+            "messages": int(cur.get("messages", 0)),
+            "last_active_ts": cur.get("last_active_ts", time.time()),
+            "last_decay_ts": cur.get("last_decay_ts"),
+        }
         guild_data[str(uid)] = new_entry
         await self._save_fallback_guild(gid, guild_data)
-        return new_entry
+        return {"xp": new_entry["xp"], "messages": new_entry["messages"]}
 
     async def reset_user(self, guild_id: int, user_id: int) -> None:
         gid, uid = int(guild_id), int(user_id)
@@ -523,20 +916,81 @@ class LevelingStore:
                     gid,
                     uid,
                 )
+                await conn.execute(
+                    "DELETE FROM pebbles_leveling_periods WHERE guild_id = $1 AND user_id = $2",
+                    gid,
+                    uid,
+                )
             return
 
         guild_data = await self._load_fallback_guild(gid)
         if str(uid) in guild_data:
             del guild_data[str(uid)]
             await self._save_fallback_guild(gid, guild_data)
+        pdata = await self._load_fallback_periods(gid)
+        changed = False
+        for ptype in ("weekly", "monthly"):
+            for bucket in (pdata.get(ptype) or {}).values():
+                if isinstance(bucket, dict) and str(uid) in bucket:
+                    del bucket[str(uid)]
+                    changed = True
+        if changed:
+            await self._save_fallback_periods(gid, pdata)
 
     async def get_leaderboard(
         self,
         guild_id: int,
         limit: int = LEADERBOARD_PAGE_SIZE,
         offset: int = 0,
+        *,
+        period: str = "all",
+        now: Optional[datetime.datetime] = None,
     ) -> Tuple[List[Dict[str, int]], int]:
         gid = int(guild_id)
+        if period in ("weekly", "monthly"):
+            pkey = current_week_key(now) if period == "weekly" else current_month_key(now)
+            if self._has_pool():
+                await self.ensure_schema()
+                async with self._db.pool.acquire() as conn:
+                    total = await conn.fetchval(
+                        """
+                        SELECT COUNT(*) FROM pebbles_leveling_periods
+                        WHERE guild_id = $1 AND period_type = $2 AND period_key = $3 AND xp > 0
+                        """,
+                        gid,
+                        period,
+                        pkey,
+                    )
+                    rows = await conn.fetch(
+                        """
+                        SELECT user_id, xp, messages
+                        FROM pebbles_leveling_periods
+                        WHERE guild_id = $1 AND period_type = $2 AND period_key = $3 AND xp > 0
+                        ORDER BY xp DESC, user_id ASC
+                        LIMIT $4 OFFSET $5
+                        """,
+                        gid,
+                        period,
+                        pkey,
+                        int(limit),
+                        int(offset),
+                    )
+                entries = [
+                    {"user_id": int(r["user_id"]), "xp": int(r["xp"]), "messages": int(r["messages"])}
+                    for r in rows
+                ]
+                return entries, int(total or 0)
+
+            pdata = await self._load_fallback_periods(gid)
+            bucket = pdata.get(period, {}).get(pkey, {})
+            all_rows = [
+                {"user_id": int(uid), "xp": int(v.get("xp", 0)), "messages": int(v.get("messages", 0))}
+                for uid, v in bucket.items()
+                if str(uid).isdigit() and int(v.get("xp", 0)) > 0
+            ]
+            all_rows.sort(key=lambda r: (-r["xp"], r["user_id"]))
+            return all_rows[offset : offset + limit], len(all_rows)
+
         if self._has_pool():
             await self.ensure_schema()
             async with self._db.pool.acquire() as conn:
@@ -571,8 +1025,60 @@ class LevelingStore:
         all_rows.sort(key=lambda r: (-r["xp"], r["user_id"]))
         return all_rows[offset : offset + limit], len(all_rows)
 
-    async def get_user_rank(self, guild_id: int, user_id: int) -> Optional[int]:
+    async def get_user_rank(
+        self,
+        guild_id: int,
+        user_id: int,
+        *,
+        period: str = "all",
+        now: Optional[datetime.datetime] = None,
+    ) -> Optional[int]:
         gid, uid = int(guild_id), int(user_id)
+        if period in ("weekly", "monthly"):
+            pkey = current_week_key(now) if period == "weekly" else current_month_key(now)
+            if self._has_pool():
+                await self.ensure_schema()
+                async with self._db.pool.acquire() as conn:
+                    user_xp = await conn.fetchval(
+                        """
+                        SELECT xp FROM pebbles_leveling_periods
+                        WHERE guild_id = $1 AND user_id = $2 AND period_type = $3 AND period_key = $4
+                        """,
+                        gid,
+                        uid,
+                        period,
+                        pkey,
+                    )
+                    if user_xp is None or int(user_xp) <= 0:
+                        return None
+                    higher = await conn.fetchval(
+                        """
+                        SELECT COUNT(*)
+                        FROM pebbles_leveling_periods
+                        WHERE guild_id = $1 AND period_type = $2 AND period_key = $3
+                          AND (xp > $4 OR (xp = $4 AND user_id < $5))
+                        """,
+                        gid,
+                        period,
+                        pkey,
+                        int(user_xp),
+                        uid,
+                    )
+                return int(higher or 0) + 1
+
+            pdata = await self._load_fallback_periods(gid)
+            bucket = pdata.get(period, {}).get(pkey, {})
+            all_rows = [
+                (int(u), int(v.get("xp", 0)))
+                for u, v in bucket.items()
+                if str(u).isdigit() and int(v.get("xp", 0)) > 0
+            ]
+            all_rows.sort(key=lambda pair: (-pair[1], pair[0]))
+            for idx, (u, _) in enumerate(all_rows, start=1):
+                if u == uid:
+                    return idx
+            return None
+
         if self._has_pool():
             await self.ensure_schema()
             async with self._db.pool.acquire() as conn:
@@ -606,6 +1112,101 @@ class LevelingStore:
             if u == uid:
                 return idx
         return None
+
+    async def apply_inactivity_decay(
+        self,
+        guild_id: int,
+        *,
+        inactive_days: int = 14,
+        mode: str = "percent",
+        amount: float = 5.0,
+        min_xp: int = 0,
+        now: Optional[datetime.datetime] = None,
+    ) -> int:
+        """Apply one daily decay step to users inactive for >= `inactive_days`.
+
+        Returns the number of users decayed.
+        """
+        gid = int(guild_id)
+        now_dt = now or datetime.datetime.now(datetime.timezone.utc)
+        cutoff = now_dt - datetime.timedelta(days=max(1, int(inactive_days)))
+        decay_cooldown = now_dt - datetime.timedelta(hours=23)
+        floor_xp = max(0, int(min_xp))
+
+        if self._has_pool():
+            await self.ensure_schema()
+            async with self._db.pool.acquire() as conn:
+                if mode == "flat":
+                    flat_drop = max(1, int(round(float(amount))))
+                    res = await conn.execute(
+                        """
+                        UPDATE pebbles_leveling_users
+                        SET xp = GREATEST($2, xp - $3),
+                            last_decay_at = $4,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE guild_id = $1
+                          AND xp > $2
+                          AND COALESCE(last_active_at, updated_at) <= $5
+                          AND (last_decay_at IS NULL OR last_decay_at <= $6)
+                        """,
+                        gid,
+                        floor_xp,
+                        flat_drop,
+                        now_dt,
+                        cutoff,
+                        decay_cooldown,
+                    )
+                else:
+                    pct = max(0.005, min(0.50, float(amount) / 100.0))
+                    res = await conn.execute(
+                        """
+                        UPDATE pebbles_leveling_users
+                        SET xp = GREATEST($2, FLOOR(xp * (1.0 - $3))::BIGINT),
+                            last_decay_at = $4,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE guild_id = $1
+                          AND xp > $2
+                          AND COALESCE(last_active_at, updated_at) <= $5
+                          AND (last_decay_at IS NULL OR last_decay_at <= $6)
+                        """,
+                        gid,
+                        floor_xp,
+                        pct,
+                        now_dt,
+                        cutoff,
+                        decay_cooldown,
+                    )
+            try:
+                return int(str(res).split()[-1])
+            except Exception:
+                return 0
+
+        guild_data = await self._load_fallback_guild(gid)
+        decayed = 0
+        cutoff_ts = cutoff.timestamp()
+        cooldown_ts = decay_cooldown.timestamp()
+        now_ts = now_dt.timestamp()
+        for uid, entry in guild_data.items():
+            cur_xp = int(entry.get("xp", 0))
+            if cur_xp <= floor_xp:
+                continue
+            last_active = float(entry.get("last_active_ts", now_ts))
+            last_decay = entry.get("last_decay_ts")
+            if last_active > cutoff_ts:
+                continue
+            if last_decay is not None and float(last_decay) > cooldown_ts:
+                continue
+            if mode == "flat":
+                new_xp = max(floor_xp, cur_xp - max(1, int(round(float(amount)))))
+            else:
+                pct = max(0.005, min(0.50, float(amount) / 100.0))
+                new_xp = max(floor_xp, int(cur_xp * (1.0 - pct)))
+            entry["xp"] = new_xp
+            entry["last_decay_ts"] = now_ts
+            decayed += 1
+        if decayed:
+            await self._save_fallback_guild(gid, guild_data)
+        return decayed
 
 
 leveling_store = LevelingStore()
@@ -720,6 +1321,12 @@ class RankCardView(ui.LayoutView):
         messages: int,
         lang: str,
         accent_color: Optional[discord.Color] = None,
+        *,
+        voter_boost_active: bool = False,
+        voter_boost_percent: int = 10,
+        vote_hint_text: Optional[str] = None,
+        weekly_xp: Optional[int] = None,
+        monthly_xp: Optional[int] = None,
     ):
         super().__init__(timeout=None)
         title = get_string("leveling.rank.title", lang, user=member.display_name)
@@ -735,6 +1342,21 @@ class RankCardView(ui.LayoutView):
             progress=progress,
             messages=f"{messages:,}",
         )
+        extra_lines: List[str] = []
+        if weekly_xp is not None or monthly_xp is not None:
+            parts: List[str] = []
+            if weekly_xp is not None:
+                parts.append(get_string("leveling.rank.weekly_stat", lang, xp=f"{weekly_xp:,}"))
+            if monthly_xp is not None:
+                parts.append(get_string("leveling.rank.monthly_stat", lang, xp=f"{monthly_xp:,}"))
+            extra_lines.append(" • ".join(parts))
+        if voter_boost_active and voter_boost_percent > 0:
+            extra_lines.append(
+                get_string("leveling.vote.active_badge", lang, percent=voter_boost_percent)
+            )
+        if extra_lines:
+            body = f"{body}\n" + "\n".join(extra_lines)
+
         avatar_url = member.display_avatar.url if getattr(member, "display_avatar", None) else None
         children: List[ui.Item] = [
             ui.TextDisplay(content=f"## {EMOJI_LEVELS} {title}"),
@@ -750,6 +1372,10 @@ class RankCardView(ui.LayoutView):
         else:
             children.append(ui.TextDisplay(content=body))
 
+        if vote_hint_text:
+            children.append(ui.Separator(visible=True))
+            children.append(ui.TextDisplay(content=f"-# {vote_hint_text}"))
+
         self.add_item(ui.Container(*children, accent_colour=accent_color or discord.Color.blurple()))
 
 
@@ -761,20 +1387,28 @@ class LevelUpView(ui.LayoutView):
         title: str,
         message: str,
         accent_color: Optional[discord.Color] = None,
+        *,
+        footer: Optional[str] = None,
     ):
         super().__init__(timeout=None)
+        children: List[ui.Item] = [
+            ui.TextDisplay(content=f"## {EMOJI_SUCCESS} {title}"),
+            ui.Separator(visible=True),
+            ui.TextDisplay(content=message),
+        ]
+        if footer:
+            children.append(ui.Separator(visible=True))
+            children.append(ui.TextDisplay(content=f"-# {footer}"))
         self.add_item(
             ui.Container(
-                ui.TextDisplay(content=f"## {EMOJI_SUCCESS} {title}"),
-                ui.Separator(visible=True),
-                ui.TextDisplay(content=message),
+                *children,
                 accent_colour=accent_color or discord.Color.blurple(),
             )
         )
 
 
 class LeaderboardView(ui.LayoutView):
-    """Paginated Components V2 leaderboard for /leaderboard."""
+    """Paginated Components V2 leaderboard for /leaderboard (All-Time, Weekly, Monthly)."""
 
     def __init__(
         self,
@@ -784,6 +1418,11 @@ class LeaderboardView(ui.LayoutView):
         lang: str,
         page: int = 0,
         accent_color: Optional[discord.Color] = None,
+        *,
+        period: str = "all",
+        curve_config: Optional[Dict[str, Any]] = None,
+        track_weekly: bool = True,
+        track_monthly: bool = True,
     ):
         super().__init__(timeout=180)
         self.guild = guild
@@ -793,6 +1432,10 @@ class LeaderboardView(ui.LayoutView):
         self.page = max(0, page)
         self.total_pages = 1
         self.accent_color = accent_color or discord.Color.blurple()
+        self.period = period if period in LEADERBOARD_PERIODS else "all"
+        self.curve_config = curve_config
+        self.track_weekly = bool(track_weekly)
+        self.track_monthly = bool(track_monthly)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.viewer.id:
@@ -806,6 +1449,13 @@ class LeaderboardView(ui.LayoutView):
             return False
         return True
 
+    def _period_title(self) -> str:
+        if self.period == "weekly":
+            return get_string("leveling.leaderboard.title_weekly", self.lang)
+        if self.period == "monthly":
+            return get_string("leveling.leaderboard.title_monthly", self.lang)
+        return get_string("leveling.leaderboard.title", self.lang)
+
     async def build(self) -> None:
         self.clear_items()
         offset = self.page * LEADERBOARD_PAGE_SIZE
@@ -813,6 +1463,7 @@ class LeaderboardView(ui.LayoutView):
             self.guild.id,
             limit=LEADERBOARD_PAGE_SIZE,
             offset=offset,
+            period=self.period,
         )
         self.total_pages = max(1, (total + LEADERBOARD_PAGE_SIZE - 1) // LEADERBOARD_PAGE_SIZE)
         if self.page >= self.total_pages:
@@ -822,42 +1473,65 @@ class LeaderboardView(ui.LayoutView):
                 self.guild.id,
                 limit=LEADERBOARD_PAGE_SIZE,
                 offset=offset,
+                period=self.period,
             )
 
-        title = get_string("leveling.leaderboard.title", self.lang)
+        title = self._period_title()
         lines: List[str] = []
         if not entries:
             body_text = get_string("leveling.leaderboard.empty", self.lang)
         else:
             for idx, row in enumerate(entries, start=offset + 1):
-                lvl, _, _ = level_from_xp(row["xp"])
                 member = self.guild.get_member(row["user_id"])
                 name = member.display_name if member else f"<@{row['user_id']}>"
-                lines.append(
-                    get_string(
-                        "leveling.leaderboard.row",
-                        self.lang,
-                        rank=idx,
-                        user=name,
-                        level=lvl,
-                        xp=f"{row['xp']:,}",
+                if self.period == "all":
+                    lvl, _, _ = level_from_xp(row["xp"], self.curve_config)
+                    lines.append(
+                        get_string(
+                            "leveling.leaderboard.row",
+                            self.lang,
+                            rank=idx,
+                            user=name,
+                            level=lvl,
+                            xp=f"{row['xp']:,}",
+                        )
                     )
-                )
+                else:
+                    lines.append(
+                        get_string(
+                            "leveling.leaderboard.row_period",
+                            self.lang,
+                            rank=idx,
+                            user=name,
+                            xp=f"{row['xp']:,}",
+                            messages=f"{row['messages']:,}",
+                        )
+                    )
             body_text = "\n".join(lines)
 
-        viewer_rank = await self.store.get_user_rank(self.guild.id, self.viewer.id)
+        viewer_rank = await self.store.get_user_rank(self.guild.id, self.viewer.id, period=self.period)
         if viewer_rank is not None:
-            viewer_stats = await self.store.get_user_stats(self.guild.id, self.viewer.id)
-            viewer_lvl, _, _ = level_from_xp(viewer_stats["xp"])
-            footer_text = get_string(
-                "leveling.leaderboard.footer_ranked",
-                self.lang,
-                page=self.page + 1,
-                pages=self.total_pages,
-                rank=viewer_rank,
-                level=viewer_lvl,
-                xp=f"{viewer_stats['xp']:,}",
-            )
+            viewer_stats = await self.store.get_user_stats(self.guild.id, self.viewer.id, period=self.period)
+            if self.period == "all":
+                viewer_lvl, _, _ = level_from_xp(viewer_stats["xp"], self.curve_config)
+                footer_text = get_string(
+                    "leveling.leaderboard.footer_ranked",
+                    self.lang,
+                    page=self.page + 1,
+                    pages=self.total_pages,
+                    rank=viewer_rank,
+                    level=viewer_lvl,
+                    xp=f"{viewer_stats['xp']:,}",
+                )
+            else:
+                footer_text = get_string(
+                    "leveling.leaderboard.footer_ranked_period",
+                    self.lang,
+                    page=self.page + 1,
+                    pages=self.total_pages,
+                    rank=viewer_rank,
+                    xp=f"{viewer_stats['xp']:,}",
+                )
         else:
             footer_text = get_string(
                 "leveling.leaderboard.footer_unranked",
@@ -876,6 +1550,38 @@ class LeaderboardView(ui.LayoutView):
                 accent_colour=self.accent_color,
             )
         )
+
+        # Period switcher row (only show if weekly or monthly tracking is enabled)
+        available_periods = ["all"]
+        if self.track_weekly:
+            available_periods.append("weekly")
+        if self.track_monthly:
+            available_periods.append("monthly")
+        if len(available_periods) > 1:
+            period_labels = {
+                "all": get_string("leveling.leaderboard.period_all", self.lang),
+                "weekly": get_string("leveling.leaderboard.period_weekly", self.lang),
+                "monthly": get_string("leveling.leaderboard.period_monthly", self.lang),
+            }
+            p_btns: List[ui.Button] = []
+            for p_id in available_periods:
+                btn = ui.Button(
+                    label=period_labels[p_id][:80],
+                    style=discord.ButtonStyle.primary if self.period == p_id else discord.ButtonStyle.secondary,
+                    disabled=self.period == p_id,
+                )
+
+                async def _switch_period(interaction: discord.Interaction, target_p: str = p_id):
+                    self.period = target_p
+                    self.page = 0
+                    await self.build()
+                    await interaction.response.edit_message(
+                        view=self, allowed_mentions=discord.AllowedMentions.none()
+                    )
+
+                btn.callback = _switch_period
+                p_btns.append(btn)
+            self.add_item(ui.ActionRow(*p_btns))
 
         if self.total_pages > 1:
             prev_btn = ui.Button(
@@ -902,6 +1608,572 @@ class LeaderboardView(ui.LayoutView):
             prev_btn.callback = _prev
             next_btn.callback = _next
             self.add_item(ui.ActionRow(prev_btn, next_btn))
+
+
+class ScreenshotImportConfirmView(ui.LayoutView):
+    """Confirmation view before applying Vision-extracted leaderboard screenshot rows."""
+
+    def __init__(
+        self,
+        *,
+        guild: discord.Guild,
+        user: discord.abc.User,
+        store: LevelingStore,
+        result: ScreenshotMatchResult,
+        strategy: str,
+        value_mode: str,
+        curve_config: Dict[str, Any],
+        lang: str,
+    ):
+        super().__init__(timeout=180)
+        self.guild = guild
+        self.user = user
+        self.store = store
+        self.result = result
+        self.strategy = strategy
+        self.value_mode = value_mode
+        self.curve_config = curve_config
+        self.lang = lang
+        self._build_initial()
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.user.id:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.no_perm_title", self.lang),
+                    get_string("leveling.error.not_your_menu", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    def _build_initial(self) -> None:
+        self.clear_items()
+        preview_lines: List[str] = []
+        for rec in self.result.matched[:15]:
+            lvl_str = str(rec.level) if rec.level is not None else "-"
+            xp_str = f"{rec.xp:,}" if rec.xp is not None else "-"
+            preview_lines.append(f"<@{rec.user_id}> — Lvl **{lvl_str}** | XP **{xp_str}**")
+        if len(self.result.matched) > 15:
+            preview_lines.append(
+                get_string("leveling.import.more_rows", self.lang, count=len(self.result.matched) - 15)
+            )
+
+        body = get_string(
+            "leveling.import.screenshot_preview_desc",
+            self.lang,
+            matched=len(self.result.matched),
+            unmatched=len(self.result.unmatched),
+            strategy=self.strategy,
+            value_mode=self.value_mode,
+            rows="\n".join(preview_lines) if preview_lines else "-",
+        )
+
+        confirm_btn = ui.Button(
+            label=get_string("leveling.import.confirm_btn", self.lang)[:80],
+            style=discord.ButtonStyle.success,
+        )
+        cancel_btn = ui.Button(
+            label=get_string("leveling.import.cancel_btn", self.lang)[:80],
+            style=discord.ButtonStyle.danger,
+        )
+
+        async def _confirm(interaction: discord.Interaction):
+            summary = await apply_import_records(
+                self.store,
+                self.guild.id,
+                self.result.matched,
+                strategy=self.strategy,
+                value_mode=self.value_mode,
+                curve_config=self.curve_config,
+            )
+            done_view = template.success(
+                get_string("leveling.import.done_title", self.lang),
+                get_string(
+                    "leveling.import.done_desc",
+                    self.lang,
+                    imported=summary["imported"],
+                    skipped=summary["skipped"],
+                    total=summary["total"],
+                ),
+            )
+            await interaction.response.edit_message(view=done_view)
+
+        async def _cancel(interaction: discord.Interaction):
+            cancel_view = template.warning(
+                get_string("leveling.import.cancelled_title", self.lang),
+                get_string("leveling.import.cancelled_desc", self.lang),
+            )
+            await interaction.response.edit_message(view=cancel_view)
+
+        confirm_btn.callback = _confirm
+        cancel_btn.callback = _cancel
+
+        self.add_item(
+            ui.Container(
+                ui.TextDisplay(content=f"## {EMOJI_LEVELS} {get_string('leveling.import.screenshot_preview_title', self.lang)}"),
+                ui.Separator(visible=True),
+                ui.TextDisplay(content=body),
+                ui.ActionRow(confirm_btn, cancel_btn),
+                accent_colour=discord.Color.blurple(),
+            )
+        )
+
+
+MAX_IMPORT_ATTACHMENTS = 15
+
+
+class LevelingImportUploadModal(ui.Modal):
+    """Native Discord File Upload modal for /leveling import (up to 10 files per batch, 15 total)."""
+
+    def __init__(self, wizard: "LevelingImportWizardView", lang: str):
+        super().__init__(title=get_string("leveling.import.upload_modal_title", lang)[:45])
+        self.wizard = wizard
+        self.lang = lang
+        remaining = max(1, MAX_IMPORT_ATTACHMENTS - wizard.files_processed)
+        batch_max = min(10, remaining)
+        self.file_upload = ui.FileUpload(
+            min_values=1,
+            max_values=batch_max,
+            required=True,
+        )
+        self.add_item(
+            ui.Label(
+                text=get_string("leveling.import.upload_modal_label", lang)[:45],
+                description=get_string(
+                    "leveling.import.upload_modal_desc",
+                    lang,
+                    remaining=remaining,
+                    limit=MAX_IMPORT_ATTACHMENTS,
+                )[:100],
+                component=self.file_upload,
+            )
+        )
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        uploaded = list(getattr(self.file_upload, "values", []) or [])
+        total_batch = min(len(uploaded), max(0, MAX_IMPORT_ATTACHMENTS - self.wizard.files_processed))
+
+        # Immediately show a loading/progress card so the UI never looks frozen
+        loading_view = self.wizard._build_progress_view(done=0, total=max(1, total_batch))
+        await interaction.response.edit_message(
+            view=loading_view,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+
+        async def _on_progress(done: int, total: int) -> None:
+            try:
+                prog_view = self.wizard._build_progress_view(done=done, total=total)
+                await interaction.edit_original_response(
+                    view=prog_view,
+                    allowed_mentions=discord.AllowedMentions.none(),
+                )
+            except Exception:
+                pass
+
+        await self.wizard.ingest_attachments(uploaded, progress_callback=_on_progress)
+
+        # If every file in this batch failed with an unexpected error (e.g. AI/network failure
+        # or malformed AI output after retries), route through NiteBot's centralized error handler
+        # so the user gets a proper Error ID.
+        if self.wizard.files_processed == 0 and self.wizard.last_error is not None:
+            err = self.wizard.last_error
+            self.wizard.last_error = None
+            try:
+                from Nite import handle_error_centralized
+                await handle_error_centralized(interaction, err, self.wizard.cog.bot)
+                return
+            except Exception:
+                await interaction.edit_original_response(
+                    view=template.error(
+                        get_string("leveling.import.failed_title", self.lang),
+                        get_string("leveling.import.scan_failed_generic", self.lang),
+                    ),
+                    allowed_mentions=discord.AllowedMentions.none(),
+                )
+                return
+
+        await interaction.edit_original_response(
+            view=self.wizard,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+
+
+class LevelingImportWizardView(ui.LayoutView):
+    """Interactive Components V2 wizard for /leveling import (auto API + native modal FileUpload)."""
+
+    BOT_CHOICES: Tuple[Tuple[str, str], ...] = (
+        ("mee6", "MEE6"),
+        ("lurkr", "Lurkr"),
+        ("arcane", "Arcane"),
+        ("amari", "AmariBot"),
+        ("other", "Other Bot"),
+    )
+
+    def __init__(
+        self,
+        *,
+        cog: "LevelingCog",
+        guild: discord.Guild,
+        channel_id: int,
+        user: discord.abc.User,
+        lang: str,
+    ):
+        super().__init__(timeout=300)
+        self.cog = cog
+        self.guild = guild
+        self.channel_id = int(channel_id)
+        self.user = user
+        self.lang = lang
+        self.selected_bot: str = "mee6"
+        self.selected_mode: str = "merge_max"
+        self.files_processed: int = 0
+        self.files_failed: int = 0
+        self.unmatched_count: int = 0
+        self.ai_reasons: List[str] = []
+        self.last_error: Optional[Exception] = None
+        self.collected: Dict[int, ImportRecord] = {}
+        self.message: Optional[discord.Message] = None
+        self._build_view()
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.user.id:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.no_perm_title", self.lang),
+                    get_string("leveling.error.not_your_menu", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    def _bot_display_name(self) -> str:
+        for val, label in self.BOT_CHOICES:
+            if val == self.selected_bot:
+                return label
+        return self.selected_bot
+
+    def _build_progress_view(self, *, done: int, total: int) -> ui.LayoutView:
+        """Build a live Components V2 progress card while reading uploaded files."""
+        bar = build_progress_bar(done, max(1, total), length=14)
+        body = get_string(
+            "leveling.import.processing_desc",
+            self.lang,
+            done=done,
+            total=max(1, total),
+            progress=bar,
+            matched=len(self.collected),
+        )
+        v = ui.LayoutView(timeout=300)
+        v.add_item(
+            ui.Container(
+                ui.TextDisplay(content=f"## {EMOJI_LEVELS} {get_string('leveling.import.processing_title', self.lang)}"),
+                ui.Separator(visible=True),
+                ui.TextDisplay(content=body),
+                accent_colour=discord.Color.blurple(),
+            )
+        )
+        return v
+
+    async def ingest_attachments(
+        self,
+        attachments: List[discord.Attachment],
+        *,
+        progress_callback: Optional[Any] = None,
+    ) -> None:
+        """Process uploaded screenshots/export files concurrently up to MAX_IMPORT_ATTACHMENTS total."""
+        import asyncio
+
+        remaining = max(0, MAX_IMPORT_ATTACHMENTS - self.files_processed)
+        batch = list(attachments[:remaining])
+        total = len(batch)
+        if total == 0:
+            self._build_view()
+            return
+
+        sem = asyncio.Semaphore(3)
+        completed = 0
+
+        async def _process_one(att: discord.Attachment) -> None:
+            nonlocal completed
+            ct = (att.content_type or "").lower()
+            fname = (att.filename or "").lower()
+            is_image = ct.startswith("image/") or fname.endswith((".png", ".jpg", ".jpeg", ".webp"))
+            async with sem:
+                try:
+                    if is_image:
+                        res = await parse_leaderboard_screenshot(
+                            att.url,
+                            self.guild.members,
+                            image_mime=ct if ct.startswith("image/") else "image/png",
+                        )
+                        self.files_processed += 1
+                        self.unmatched_count += len(res.unmatched)
+                        if res.reason and res.reason not in self.ai_reasons:
+                            self.ai_reasons.append(res.reason)
+                        for rec in res.matched:
+                            self.collected[rec.user_id] = rec
+                    elif att.size <= 5 * 1024 * 1024:
+                        raw = await att.read()
+                        recs = parse_export_bytes(raw, filename=att.filename)
+                        self.files_processed += 1
+                        for rec in recs:
+                            self.collected[rec.user_id] = rec
+                    else:
+                        self.files_failed += 1
+                except Exception as exc:
+                    self.files_failed += 1
+                    self.last_error = exc
+                finally:
+                    completed += 1
+                    if progress_callback is not None and completed < total:
+                        await progress_callback(completed, total)
+
+        await asyncio.gather(*(_process_one(att) for att in batch))
+        self._build_view()
+
+    def _build_view(self) -> None:
+        self.clear_items()
+        title = get_string("leveling.import.wizard_title", self.lang)
+
+        if self.files_processed > 0 or self.files_failed > 0:
+            preview_lines: List[str] = []
+            for rec in list(self.collected.values())[:10]:
+                lvl_str = str(rec.level) if rec.level is not None else "-"
+                xp_str = f"{rec.xp:,}" if rec.xp is not None else "-"
+                preview_lines.append(f"<@{rec.user_id}> — Lvl **{lvl_str}** | XP **{xp_str}**")
+            if len(self.collected) > 10:
+                preview_lines.append(
+                    get_string("leveling.import.more_rows", self.lang, count=len(self.collected) - 10)
+                )
+
+            extra_notes: List[str] = []
+            if self.ai_reasons:
+                reasons_str = "\n".join(f"- {r}" for r in self.ai_reasons[:3])
+                extra_notes.append(
+                    get_string("leveling.import.ai_reasons_block", self.lang, reasons=reasons_str)
+                )
+            if self.files_failed > 0:
+                extra_notes.append(
+                    get_string("leveling.import.partial_failed_note", self.lang, count=self.files_failed)
+                )
+
+            rows_block = "\n".join(preview_lines) if preview_lines else get_string("leveling.import.empty_desc", self.lang)
+            if extra_notes:
+                rows_block = f"{rows_block}\n\n" + "\n".join(extra_notes)
+
+            body = get_string(
+                "leveling.import.wizard_uploaded_desc",
+                self.lang,
+                bot=self._bot_display_name(),
+                files=self.files_processed,
+                limit=MAX_IMPORT_ATTACHMENTS,
+                matched=len(self.collected),
+                unmatched=self.unmatched_count,
+                rows=rows_block,
+            )
+
+            row_btns: List[ui.Button] = []
+            if self.files_processed < MAX_IMPORT_ATTACHMENTS:
+                more_btn = ui.Button(
+                    label=get_string(
+                        "leveling.import.upload_more_btn",
+                        self.lang,
+                        count=self.files_processed,
+                        limit=MAX_IMPORT_ATTACHMENTS,
+                    )[:80],
+                    style=discord.ButtonStyle.secondary,
+                )
+
+                async def _open_more_modal(interaction: discord.Interaction):
+                    await interaction.response.send_modal(LevelingImportUploadModal(self, self.lang))
+
+                more_btn.callback = _open_more_modal
+                row_btns.append(more_btn)
+
+            confirm_btn = ui.Button(
+                label=get_string("leveling.import.confirm_btn", self.lang)[:80],
+                style=discord.ButtonStyle.success,
+                disabled=(len(self.collected) == 0),
+            )
+            cancel_btn = ui.Button(
+                label=get_string("leveling.import.cancel_btn", self.lang)[:80],
+                style=discord.ButtonStyle.danger,
+            )
+
+            async def _confirm_upload(interaction: discord.Interaction):
+                cfg = await get_leveling_config(self.cog.bot.server_settings, self.guild.id)
+                records = list(self.collected.values())
+                has_raw_xp = any(r.xp is not None for r in records)
+                vmode = "xp" if has_raw_xp else "level"
+                summary = await apply_import_records(
+                    self.cog.store,
+                    self.guild.id,
+                    records,
+                    strategy=self.selected_mode,
+                    value_mode=vmode,
+                    curve_config=cfg["curve"],
+                )
+                done_view = template.success(
+                    get_string("leveling.import.done_title", self.lang),
+                    get_string(
+                        "leveling.import.done_desc",
+                        self.lang,
+                        imported=summary["imported"],
+                        skipped=summary["skipped"],
+                        total=summary["total"],
+                    ),
+                )
+                await interaction.response.edit_message(view=done_view)
+
+            async def _cancel_upload(interaction: discord.Interaction):
+                cancel_view = template.warning(
+                    get_string("leveling.import.cancelled_title", self.lang),
+                    get_string("leveling.import.cancelled_desc", self.lang),
+                )
+                await interaction.response.edit_message(view=cancel_view)
+
+            confirm_btn.callback = _confirm_upload
+            cancel_btn.callback = _cancel_upload
+            row_btns.extend([confirm_btn, cancel_btn])
+
+            self.add_item(
+                ui.Container(
+                    ui.TextDisplay(content=f"## {EMOJI_LEVELS} {title}"),
+                    ui.Separator(visible=True),
+                    ui.TextDisplay(content=body),
+                    ui.ActionRow(*row_btns),
+                    accent_colour=discord.Color.blurple(),
+                )
+            )
+            return
+
+        # Step 1: Choose bot & merge mode
+        can_auto = self.selected_bot in API_SOURCES
+        desc_key = "leveling.import.wizard_desc_auto" if can_auto else "leveling.import.wizard_desc_upload"
+        body = get_string(desc_key, self.lang, bot=self._bot_display_name(), limit=MAX_IMPORT_ATTACHMENTS)
+
+        bot_select = ui.Select(
+            placeholder=get_string("leveling.import.select_bot_placeholder", self.lang)[:100],
+            options=[
+                discord.SelectOption(label=label, value=val, default=(val == self.selected_bot))
+                for val, label in self.BOT_CHOICES
+            ],
+        )
+
+        async def _on_bot_select(interaction: discord.Interaction):
+            self.selected_bot = bot_select.values[0]
+            self._build_view()
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
+
+        bot_select.callback = _on_bot_select
+
+        mode_options = [
+            discord.SelectOption(
+                label=get_string("leveling.import.mode_merge", self.lang)[:100],
+                value="merge_max",
+                default=(self.selected_mode == "merge_max"),
+            ),
+            discord.SelectOption(
+                label=get_string("leveling.import.mode_overwrite", self.lang)[:100],
+                value="overwrite",
+                default=(self.selected_mode == "overwrite"),
+            ),
+            discord.SelectOption(
+                label=get_string("leveling.import.mode_add", self.lang)[:100],
+                value="add",
+                default=(self.selected_mode == "add"),
+            ),
+        ]
+        mode_select = ui.Select(
+            placeholder=get_string("leveling.import.select_mode_placeholder", self.lang)[:100],
+            options=mode_options,
+        )
+
+        async def _on_mode_select(interaction: discord.Interaction):
+            self.selected_mode = mode_select.values[0]
+            self._build_view()
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
+
+        mode_select.callback = _on_mode_select
+
+        action_buttons: List[ui.Button] = []
+        if can_auto:
+            auto_btn = ui.Button(
+                label=get_string("leveling.import.auto_btn", self.lang, bot=self._bot_display_name())[:80],
+                style=discord.ButtonStyle.primary,
+            )
+
+            async def _run_auto(interaction: discord.Interaction):
+                await interaction.response.defer()
+                cfg = await get_leveling_config(self.cog.bot.server_settings, self.guild.id)
+                try:
+                    records = await fetch_api_leaderboard(self.selected_bot, self.guild.id)
+                except ImportSourceError as exc:
+                    err_key = f"leveling.import.err_{exc.code}"
+                    msg = get_string(err_key, self.lang, source=self._bot_display_name(), detail=exc.detail)
+                    await interaction.edit_original_response(
+                        view=template.error(get_string("leveling.import.failed_title", self.lang), msg)
+                    )
+                    return
+
+                if not records:
+                    await interaction.edit_original_response(
+                        view=template.warning(
+                            get_string("leveling.import.empty_title", self.lang),
+                            get_string("leveling.import.empty_desc", self.lang),
+                        )
+                    )
+                    return
+
+                summary = await apply_import_records(
+                    self.cog.store,
+                    self.guild.id,
+                    records,
+                    strategy=self.selected_mode,
+                    value_mode="xp",
+                    curve_config=cfg["curve"],
+                )
+                await interaction.edit_original_response(
+                    view=template.success(
+                        get_string("leveling.import.done_title", self.lang),
+                        get_string(
+                            "leveling.import.done_desc",
+                            self.lang,
+                            imported=summary["imported"],
+                            skipped=summary["skipped"],
+                            total=summary["total"],
+                        ),
+                    )
+                )
+
+            auto_btn.callback = _run_auto
+            action_buttons.append(auto_btn)
+
+        upload_btn = ui.Button(
+            label=get_string("leveling.import.upload_btn", self.lang)[:80],
+            style=discord.ButtonStyle.secondary if can_auto else discord.ButtonStyle.primary,
+        )
+
+        async def _open_upload_modal(interaction: discord.Interaction):
+            await interaction.response.send_modal(LevelingImportUploadModal(self, self.lang))
+
+        upload_btn.callback = _open_upload_modal
+        action_buttons.append(upload_btn)
+
+        self.add_item(
+            ui.Container(
+                ui.TextDisplay(content=f"## {EMOJI_LEVELS} {title}"),
+                ui.Separator(visible=True),
+                ui.TextDisplay(content=body),
+                ui.ActionRow(bot_select),
+                ui.ActionRow(mode_select),
+                ui.ActionRow(*action_buttons),
+                accent_colour=discord.Color.blurple(),
+            )
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -1275,6 +2547,541 @@ class LevelingIdListModal(ui.Modal):
         await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
 
 
+class LevelingCurveModal(ui.Modal):
+    """Modal for tuning the selected XP curve's numeric parameters and max level cap."""
+
+    def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("leveling.modal.curve_title", lang)[:45])
+        self.parent_view = parent_view
+        self.lang = lang
+        curve = normalize_curve_config(config.get("curve"))
+        ctype = curve["type"]
+
+        self.base_input = ui.TextInput(
+            label=get_string("leveling.modal.curve_base_label", lang)[:45],
+            default=str(curve["base"]),
+            required=True,
+            max_length=10,
+        )
+        # Secondary parameter depends on curve type
+        if ctype == "exponential":
+            sec_label = get_string("leveling.modal.curve_factor_label", lang)
+            sec_default = str(curve["factor"])
+            self._sec_key = "factor"
+        elif ctype in ("logarithmic", "power"):
+            sec_label = get_string("leveling.modal.curve_scale_label", lang)
+            sec_default = str(curve["scale"])
+            self._sec_key = "scale"
+        elif ctype == "s_curve":
+            sec_label = get_string("leveling.modal.curve_max_xp_label", lang)
+            sec_default = str(curve["max_xp"])
+            self._sec_key = "max_xp"
+        else:
+            sec_label = get_string("leveling.modal.curve_step_label", lang)
+            sec_default = str(curve["step"])
+            self._sec_key = "step"
+
+        self.sec_input = ui.TextInput(
+            label=sec_label[:45],
+            default=sec_default,
+            required=True,
+            max_length=12,
+        )
+
+        # Tertiary parameter depends on curve type
+        if ctype == "quadratic":
+            ter_label = get_string("leveling.modal.curve_quad_a_label", lang)
+            ter_default = str(curve["quad_a"])
+            self._ter_key = "quad_a"
+        elif ctype == "power":
+            ter_label = get_string("leveling.modal.curve_exponent_label", lang)
+            ter_default = str(curve["exponent"])
+            self._ter_key = "exponent"
+        elif ctype == "stepped":
+            ter_label = get_string("leveling.modal.curve_tier_size_label", lang)
+            ter_default = str(curve["tier_size"])
+            self._ter_key = "tier_size"
+        elif ctype == "s_curve":
+            ter_label = get_string("leveling.modal.curve_midpoint_label", lang)
+            ter_default = str(curve["midpoint"])
+            self._ter_key = "midpoint"
+        else:
+            ter_label = get_string("leveling.modal.curve_steepness_label", lang)
+            ter_default = str(curve["steepness"])
+            self._ter_key = "steepness"
+
+        self.ter_input = ui.TextInput(
+            label=ter_label[:45],
+            default=ter_default,
+            required=True,
+            max_length=12,
+        )
+
+        self.max_level_input = ui.TextInput(
+            label=get_string("leveling.modal.curve_max_level_label", lang)[:45],
+            default=str(curve["max_level"]),
+            required=True,
+            max_length=6,
+        )
+        self.add_item(self.base_input)
+        self.add_item(self.sec_input)
+        self.add_item(self.ter_input)
+        self.add_item(self.max_level_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        try:
+            base_val = int(self.base_input.value.strip())
+            sec_val = float(self.sec_input.value.strip())
+            ter_val = float(self.ter_input.value.strip())
+            max_lvl = int(self.max_level_input.value.strip())
+        except ValueError:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.modal.invalid_number", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
+        curve = normalize_curve_config(cfg.get("curve"))
+        curve["base"] = base_val
+        curve[self._sec_key] = sec_val
+        curve[self._ter_key] = ter_val
+        curve["max_level"] = max_lvl
+        cfg["curve"] = normalize_curve_config(curve)
+        await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
+
+        await self.parent_view.build()
+        await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
+
+
+class LevelingAntiSpamDupModal(ui.Modal):
+    """Modal for editing duplicate message penalty parameters."""
+
+    def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("leveling.modal.antispam_dup_title", lang)[:45])
+        self.parent_view = parent_view
+        self.lang = lang
+        sp = normalize_antispam_config(config.get("anti_spam"))
+
+        self.window_input = ui.TextInput(
+            label=get_string("leveling.modal.dup_window_label", lang)[:45],
+            default=str(sp["duplicate_window_seconds"]),
+            required=True,
+            max_length=6,
+        )
+        self.history_input = ui.TextInput(
+            label=get_string("leveling.modal.dup_history_label", lang)[:45],
+            default=str(sp["duplicate_history_size"]),
+            required=True,
+            max_length=4,
+        )
+        self.sim_input = ui.TextInput(
+            label=get_string("leveling.modal.dup_sim_label", lang)[:45],
+            default=str(sp["duplicate_similarity"]),
+            required=True,
+            max_length=6,
+        )
+        self.action_input = ui.TextInput(
+            label=get_string("leveling.modal.penalty_action_label", lang)[:45],
+            default=str(sp["duplicate_action"]),
+            placeholder="reduce_xp | zero_xp | subtract_xp | extend_cooldown",
+            required=True,
+            max_length=20,
+        )
+        self.value_input = ui.TextInput(
+            label=get_string("leveling.modal.penalty_value_label", lang)[:45],
+            default=str(sp["duplicate_penalty_value"]),
+            required=True,
+            max_length=6,
+        )
+        for item in (self.window_input, self.history_input, self.sim_input, self.action_input, self.value_input):
+            self.add_item(item)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        try:
+            win = int(self.window_input.value.strip())
+            hist = int(self.history_input.value.strip())
+            sim = float(self.sim_input.value.strip())
+            val = int(self.value_input.value.strip())
+        except ValueError:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.modal.invalid_number", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        action = self.action_input.value.strip().lower()
+        if action not in PENALTY_ACTIONS:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.modal.invalid_action", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
+        sp = normalize_antispam_config(cfg.get("anti_spam"))
+        sp["duplicate_window_seconds"] = win
+        sp["duplicate_history_size"] = hist
+        sp["duplicate_similarity"] = sim
+        sp["duplicate_action"] = action
+        sp["duplicate_penalty_value"] = val
+        cfg["anti_spam"] = normalize_antispam_config(sp)
+        await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
+
+        await self.parent_view.build()
+        await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
+
+
+class LevelingAntiSpamCharModal(ui.Modal):
+    """Modal for editing character / symbol / caps spam penalty parameters."""
+
+    def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("leveling.modal.antispam_char_title", lang)[:45])
+        self.parent_view = parent_view
+        self.lang = lang
+        sp = normalize_antispam_config(config.get("anti_spam"))
+
+        self.rep_input = ui.TextInput(
+            label=get_string("leveling.modal.char_rep_label", lang)[:45],
+            default=str(sp["max_repeated_chars"]),
+            required=True,
+            max_length=4,
+        )
+        self.uniq_input = ui.TextInput(
+            label=get_string("leveling.modal.char_uniq_label", lang)[:45],
+            default=str(sp["min_unique_ratio"]),
+            required=True,
+            max_length=6,
+        )
+        self.caps_input = ui.TextInput(
+            label=get_string("leveling.modal.char_caps_label", lang)[:45],
+            default=str(sp["max_caps_ratio"]),
+            required=True,
+            max_length=6,
+        )
+        self.action_input = ui.TextInput(
+            label=get_string("leveling.modal.penalty_action_label", lang)[:45],
+            default=str(sp["char_spam_action"]),
+            placeholder="reduce_xp | zero_xp | subtract_xp | extend_cooldown",
+            required=True,
+            max_length=20,
+        )
+        self.value_input = ui.TextInput(
+            label=get_string("leveling.modal.penalty_value_label", lang)[:45],
+            default=str(sp["char_spam_penalty_value"]),
+            required=True,
+            max_length=6,
+        )
+        for item in (self.rep_input, self.uniq_input, self.caps_input, self.action_input, self.value_input):
+            self.add_item(item)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        try:
+            rep = int(self.rep_input.value.strip())
+            uniq = float(self.uniq_input.value.strip())
+            caps = float(self.caps_input.value.strip())
+            val = int(self.value_input.value.strip())
+        except ValueError:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.modal.invalid_number", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        action = self.action_input.value.strip().lower()
+        if action not in PENALTY_ACTIONS:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.modal.invalid_action", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
+        sp = normalize_antispam_config(cfg.get("anti_spam"))
+        sp["max_repeated_chars"] = rep
+        sp["min_unique_ratio"] = uniq
+        sp["max_caps_ratio"] = caps
+        sp["char_spam_action"] = action
+        sp["char_spam_penalty_value"] = val
+        cfg["anti_spam"] = normalize_antispam_config(sp)
+        await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
+
+        await self.parent_view.build()
+        await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
+
+
+class LevelingAntiSpamBurstModal(ui.Modal):
+    """Modal for editing low-effort word count & cooldown-burst settings."""
+
+    def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("leveling.modal.antispam_burst_title", lang)[:45])
+        self.parent_view = parent_view
+        self.lang = lang
+        sp = normalize_antispam_config(config.get("anti_spam"))
+
+        self.words_input = ui.TextInput(
+            label=get_string("leveling.modal.min_words_label", lang)[:45],
+            default=str(sp["min_word_count"]),
+            required=True,
+            max_length=4,
+        )
+        self.le_action_input = ui.TextInput(
+            label=get_string("leveling.modal.penalty_action_label", lang)[:45],
+            default=str(sp["low_effort_action"]),
+            placeholder="reduce_xp | zero_xp | subtract_xp | extend_cooldown",
+            required=True,
+            max_length=20,
+        )
+        self.le_value_input = ui.TextInput(
+            label=get_string("leveling.modal.penalty_value_label", lang)[:45],
+            default=str(sp["low_effort_penalty_value"]),
+            required=True,
+            max_length=6,
+        )
+        self.burst_thresh_input = ui.TextInput(
+            label=get_string("leveling.modal.burst_thresh_label", lang)[:45],
+            default=str(sp["burst_threshold"]),
+            required=True,
+            max_length=4,
+        )
+        self.burst_cd_input = ui.TextInput(
+            label=get_string("leveling.modal.burst_cd_label", lang)[:45],
+            default=str(sp["burst_extra_cooldown"]),
+            required=True,
+            max_length=6,
+        )
+        for item in (
+            self.words_input,
+            self.le_action_input,
+            self.le_value_input,
+            self.burst_thresh_input,
+            self.burst_cd_input,
+        ):
+            self.add_item(item)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        try:
+            words = int(self.words_input.value.strip())
+            le_val = int(self.le_value_input.value.strip())
+            b_thresh = int(self.burst_thresh_input.value.strip())
+            b_cd = int(self.burst_cd_input.value.strip())
+        except ValueError:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.modal.invalid_number", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        action = self.le_action_input.value.strip().lower()
+        if action not in PENALTY_ACTIONS:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.modal.invalid_action", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
+        sp = normalize_antispam_config(cfg.get("anti_spam"))
+        sp["min_word_count"] = words
+        sp["low_effort_action"] = action
+        sp["low_effort_penalty_value"] = le_val
+        sp["burst_threshold"] = b_thresh
+        sp["burst_extra_cooldown"] = b_cd
+        cfg["anti_spam"] = normalize_antispam_config(sp)
+        await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
+
+        await self.parent_view.build()
+        await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
+
+
+class LevelingVoiceModal(ui.Modal):
+    """Modal for editing Voice Chat XP rate and minimum members."""
+
+    def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("leveling.modal.voice_title", lang)[:45])
+        self.parent_view = parent_view
+        self.lang = lang
+
+        self.xp_min_input = ui.TextInput(
+            label=get_string("leveling.modal.voice_xp_label", lang)[:45],
+            default=str(config["voice_xp_per_minute"]),
+            required=True,
+            max_length=5,
+        )
+        self.min_members_input = ui.TextInput(
+            label=get_string("leveling.modal.voice_min_members_label", lang)[:45],
+            default=str(config["voice_min_members"]),
+            required=True,
+            max_length=4,
+        )
+        self.add_item(self.xp_min_input)
+        self.add_item(self.min_members_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        try:
+            vc_xp = int(self.xp_min_input.value.strip())
+            min_m = int(self.min_members_input.value.strip())
+        except ValueError:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.modal.invalid_number", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
+        cfg["voice_xp_per_minute"] = vc_xp
+        cfg["voice_min_members"] = min_m
+        await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
+
+        await self.parent_view.build()
+        await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
+
+
+class LevelingBonusesModal(ui.Modal):
+    """Modal for editing attachment & long-message bonus multipliers."""
+
+    def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("leveling.modal.bonuses_title", lang)[:45])
+        self.parent_view = parent_view
+        self.lang = lang
+
+        self.att_mult_input = ui.TextInput(
+            label=get_string("leveling.modal.att_mult_label", lang)[:45],
+            default=str(config["attachment_bonus_multiplier"]),
+            required=True,
+            max_length=6,
+        )
+        self.long_thresh_input = ui.TextInput(
+            label=get_string("leveling.modal.long_thresh_label", lang)[:45],
+            default=str(config["long_message_threshold"]),
+            required=True,
+            max_length=6,
+        )
+        self.long_mult_input = ui.TextInput(
+            label=get_string("leveling.modal.long_mult_label", lang)[:45],
+            default=str(config["long_message_bonus_multiplier"]),
+            required=True,
+            max_length=6,
+        )
+        self.add_item(self.att_mult_input)
+        self.add_item(self.long_thresh_input)
+        self.add_item(self.long_mult_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        try:
+            att_m = float(self.att_mult_input.value.strip())
+            long_t = int(self.long_thresh_input.value.strip())
+            long_m = float(self.long_mult_input.value.strip())
+        except ValueError:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.modal.invalid_number", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
+        cfg["attachment_bonus_multiplier"] = att_m
+        cfg["long_message_threshold"] = long_t
+        cfg["long_message_bonus_multiplier"] = long_m
+        await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
+
+        await self.parent_view.build()
+        await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
+
+
+class LevelingDecayModal(ui.Modal):
+    """Modal for editing inactivity XP decay parameters."""
+
+    def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("leveling.modal.decay_title", lang)[:45])
+        self.parent_view = parent_view
+        self.lang = lang
+
+        self.days_input = ui.TextInput(
+            label=get_string("leveling.modal.decay_days_label", lang)[:45],
+            default=str(config["decay_inactive_days"]),
+            required=True,
+            max_length=5,
+        )
+        self.mode_input = ui.TextInput(
+            label=get_string("leveling.modal.decay_mode_label", lang)[:45],
+            default=str(config["decay_mode"]),
+            placeholder="percent | flat",
+            required=True,
+            max_length=10,
+        )
+        self.amount_input = ui.TextInput(
+            label=get_string("leveling.modal.decay_amount_label", lang)[:45],
+            default=str(config["decay_amount"]),
+            required=True,
+            max_length=10,
+        )
+        self.min_xp_input = ui.TextInput(
+            label=get_string("leveling.modal.decay_min_xp_label", lang)[:45],
+            default=str(config["decay_min_xp"]),
+            required=True,
+            max_length=10,
+        )
+        for item in (self.days_input, self.mode_input, self.amount_input, self.min_xp_input):
+            self.add_item(item)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        try:
+            days = int(self.days_input.value.strip())
+            amt = float(self.amount_input.value.strip())
+            min_xp = int(self.min_xp_input.value.strip())
+        except ValueError:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.modal.invalid_number", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        dmode = self.mode_input.value.strip().lower()
+        if dmode not in DECAY_MODES:
+            dmode = "percent"
+
+        cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
+        cfg["decay_inactive_days"] = days
+        cfg["decay_mode"] = dmode
+        cfg["decay_amount"] = amt
+        cfg["decay_min_xp"] = min_xp
+        await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
+
+        await self.parent_view.build()
+        await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
+
+
 # ---------------------------------------------------------------------------
 # Multi-Tab Components V2 Dashboard
 # ---------------------------------------------------------------------------
@@ -1282,7 +3089,16 @@ class LevelingIdListModal(ui.Modal):
 class LevelingDashboardView(ui.LayoutView):
     """Rich multi-tab Components V2 settings panel for /dashboard and /leveling settings."""
 
-    TABS: Tuple[str, ...] = ("general", "multipliers", "announcements", "rewards", "ignores")
+    TABS: Tuple[str, ...] = (
+        "general",
+        "curve",
+        "antispam",
+        "voice",
+        "multipliers",
+        "announcements",
+        "rewards",
+        "ignores",
+    )
     GLOBAL_MULT_OPTIONS: Tuple[float, ...] = (0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 5.0)
     TARGET_MULT_OPTIONS: Tuple[float, ...] = (0.5, 0.75, 1.25, 1.5, 2.0, 2.5, 3.0, 5.0)
 
@@ -1350,30 +3166,45 @@ class LevelingDashboardView(ui.LayoutView):
             return get_string("leveling.dashboard.any_length", lang)
         return get_string("leveling.dashboard.min_chars_fmt", lang, count=int(length))
 
-    def _build_tab_bar(self, lang: str) -> ui.ActionRow:
+    def _build_tab_rows(self, lang: str) -> List[ui.ActionRow]:
         tab_labels = {
             "general": get_string("leveling.dashboard.tab_general", lang),
+            "curve": get_string("leveling.dashboard.tab_curve", lang),
+            "antispam": get_string("leveling.dashboard.tab_antispam", lang),
+            "voice": get_string("leveling.dashboard.tab_voice", lang),
             "multipliers": get_string("leveling.dashboard.tab_multipliers", lang),
             "announcements": get_string("leveling.dashboard.tab_announcements", lang),
             "rewards": get_string("leveling.dashboard.tab_rewards", lang),
             "ignores": get_string("leveling.dashboard.tab_ignores", lang),
         }
-        buttons: List[ui.Button] = []
-        for tab_id in self.TABS:
-            btn = ui.Button(
-                label=tab_labels[tab_id][:80],
-                style=discord.ButtonStyle.primary if self.active_tab == tab_id else discord.ButtonStyle.secondary,
-                disabled=self.active_tab == tab_id,
+        tab_emojis = {
+            "curve": EMOJI_XP_CURVE,
+            "antispam": EMOJI_ANTI_SPAM,
+            "voice": EMOJI_VOICE_MIC,
+        }
+        options = [
+            discord.SelectOption(
+                label=tab_labels[tab_id][:100],
+                value=tab_id,
+                emoji=tab_emojis.get(tab_id),
+                default=(self.active_tab == tab_id),
             )
+            for tab_id in self.TABS
+        ]
+        tab_select = ui.Select(
+            placeholder=tab_labels.get(self.active_tab, "General")[:100],
+            options=options,
+            min_values=1,
+            max_values=1,
+        )
 
-            async def _switch(interaction: discord.Interaction, target_tab: str = tab_id):
-                self.active_tab = target_tab
-                await self.build()
-                await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
+        async def _switch(interaction: discord.Interaction):
+            self.active_tab = tab_select.values[0]
+            await self.build()
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
-            btn.callback = _switch
-            buttons.append(btn)
-        return ui.ActionRow(*buttons)
+        tab_select.callback = _switch
+        return [ui.ActionRow(tab_select)]
 
     def _make_toggle_section(self, title: str, desc: str, enabled: bool, lang: str, field: str) -> ui.Section:
         btn = ui.Button(
@@ -1394,6 +3225,39 @@ class LevelingDashboardView(ui.LayoutView):
             accessory=btn,
         )
 
+    def _make_nested_toggle_section(
+        self,
+        title: str,
+        desc: str,
+        enabled: bool,
+        lang: str,
+        section_key: str,
+        field: str,
+    ) -> ui.Section:
+        btn = ui.Button(
+            label=self._on_off_label(enabled, lang),
+            style=discord.ButtonStyle.success if enabled else discord.ButtonStyle.secondary,
+        )
+
+        async def _toggle_cb(
+            interaction: discord.Interaction,
+            s_key: str = section_key,
+            t_field: str = field,
+        ):
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            nested = dict(cur.get(s_key) or {})
+            nested[t_field] = not bool(nested.get(t_field, False))
+            cur[s_key] = nested
+            await save_leveling_config(self.server_settings, self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
+
+        btn.callback = _toggle_cb
+        return ui.Section(
+            ui.TextDisplay(content=f"**{title}**\n-# {desc}"),
+            accessory=btn,
+        )
+
     def _make_edit_section(self, title: str, desc: str, lang: str, callback) -> ui.Section:
         btn = ui.Button(
             label=get_string("leveling.dashboard.edit_btn", lang)[:80],
@@ -1404,6 +3268,305 @@ class LevelingDashboardView(ui.LayoutView):
             ui.TextDisplay(content=f"**{title}**\n-# {desc}"),
             accessory=btn,
         )
+
+    def _build_tab_curve(self, items: List[Any], cfg: Dict[str, Any], lang: str) -> None:
+        curve = normalize_curve_config(cfg.get("curve"))
+        ctype = curve["type"]
+        formula = format_curve_formula(curve)
+        max_lvl = int(curve.get("max_level", 0))
+        cap_str = (
+            get_string("leveling.curve.cap_label", lang, max_level=max_lvl)
+            if max_lvl > 0
+            else get_string("leveling.curve.no_cap", lang)
+        )
+        sample = ", ".join(
+            f"L{m}: {total_xp_for_level(m, curve):,} XP" for m in (1, 5, 10, 25)
+        )
+        items.append(
+            ui.TextDisplay(
+                content=get_string(
+                    "leveling.dashboard.curve_summary",
+                    lang,
+                    curve=get_string(f"leveling.curve.type_{ctype}", lang),
+                    formula=formula,
+                    cap=cap_str,
+                    sample=sample,
+                )
+            )
+        )
+
+        # Curve type selector
+        options = [
+            discord.SelectOption(
+                label=get_string(f"leveling.curve.type_{t}", lang)[:100],
+                value=t,
+                description=get_string(f"leveling.curve.desc_{t}", lang)[:100],
+                default=(t == ctype),
+            )
+            for t in CURVE_TYPES
+        ]
+        curve_sel = ui.Select(
+            placeholder=get_string("leveling.dashboard.curve_select_placeholder", lang)[:150],
+            options=options,
+        )
+
+        async def _on_curve_select(interaction: discord.Interaction):
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            cur["curve"]["type"] = curve_sel.values[0]
+            await save_leveling_config(self.server_settings, self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
+
+        curve_sel.callback = _on_curve_select
+        items.append(ui.ActionRow(curve_sel))
+
+        edit_btn = ui.Button(
+            label=get_string("leveling.dashboard.curve_edit_btn", lang)[:80],
+            style=discord.ButtonStyle.secondary,
+        )
+        preview_btn = ui.Button(
+            label=get_string("leveling.dashboard.curve_preview_btn", lang)[:80],
+            style=discord.ButtonStyle.primary,
+        )
+
+        async def _edit_curve(interaction: discord.Interaction):
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            await interaction.response.send_modal(LevelingCurveModal(self, cur, lang))
+
+        async def _preview_curve(interaction: discord.Interaction):
+            await interaction.response.defer(ephemeral=True)
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            c_cfg = normalize_curve_config(cur.get("curve"))
+            c_label = get_string(f"leveling.curve.type_{c_cfg['type']}", lang)
+            m_lvl = int(c_cfg.get("max_level", 0))
+            m_label = (
+                get_string("leveling.curve.cap_label", lang, max_level=m_lvl)
+                if m_lvl > 0
+                else get_string("leveling.curve.no_cap", lang)
+            )
+            png_bytes = await render_curve_preview_png(
+                c_cfg,
+                title=get_string("leveling.curve.preview_title", lang),
+                curve_label=c_label,
+                per_level_label=get_string("leveling.curve.chart_per_level", lang),
+                cumulative_label=get_string("leveling.curve.chart_cumulative", lang),
+                milestones_label=get_string("leveling.curve.milestones", lang),
+                max_level_label=m_label,
+                accent_color=cur.get("card_accent_color", DEFAULT_ACCENT_COLOR),
+            )
+            file = discord.File(io.BytesIO(png_bytes), filename="xp_curve_preview.png")
+            p_view = template.message(
+                title=get_string("leveling.curve.preview_title", lang),
+                message=get_string(
+                    "leveling.curve.preview_desc",
+                    lang,
+                    curve=c_label,
+                    formula=format_curve_formula(c_cfg),
+                ),
+            )
+            await interaction.followup.send(view=p_view, file=file, ephemeral=True)
+
+        edit_btn.callback = _edit_curve
+        preview_btn.callback = _preview_curve
+        items.append(ui.ActionRow(edit_btn, preview_btn))
+
+    def _build_tab_antispam(self, items: List[Any], cfg: Dict[str, Any], lang: str) -> None:
+        sp = normalize_antispam_config(cfg.get("anti_spam"))
+        items.append(
+            self._make_nested_toggle_section(
+                get_string("leveling.dashboard.antispam_master_label", lang),
+                get_string("leveling.dashboard.antispam_master_desc", lang),
+                sp["enabled"],
+                lang,
+                "anti_spam",
+                "enabled",
+            )
+        )
+        items.append(
+            self._make_nested_toggle_section(
+                get_string("leveling.dashboard.antispam_dup_label", lang),
+                get_string(
+                    "leveling.dashboard.antispam_dup_desc",
+                    lang,
+                    window=sp["duplicate_window_seconds"],
+                    sim=int(round(sp["duplicate_similarity"] * 100)),
+                    action=sp["duplicate_action"],
+                    val=sp["duplicate_penalty_value"],
+                ),
+                sp["duplicate_enabled"],
+                lang,
+                "anti_spam",
+                "duplicate_enabled",
+            )
+        )
+        items.append(
+            self._make_nested_toggle_section(
+                get_string("leveling.dashboard.antispam_char_label", lang),
+                get_string(
+                    "leveling.dashboard.antispam_char_desc",
+                    lang,
+                    rep=sp["max_repeated_chars"],
+                    uniq=int(round(sp["min_unique_ratio"] * 100)),
+                    caps=int(round(sp["max_caps_ratio"] * 100)),
+                    action=sp["char_spam_action"],
+                    val=sp["char_spam_penalty_value"],
+                ),
+                sp["char_spam_enabled"],
+                lang,
+                "anti_spam",
+                "char_spam_enabled",
+            )
+        )
+        items.append(
+            self._make_nested_toggle_section(
+                get_string("leveling.dashboard.antispam_low_effort_label", lang),
+                get_string(
+                    "leveling.dashboard.antispam_low_effort_desc",
+                    lang,
+                    words=sp["min_word_count"],
+                    action=sp["low_effort_action"],
+                    val=sp["low_effort_penalty_value"],
+                ),
+                sp["low_effort_enabled"],
+                lang,
+                "anti_spam",
+                "low_effort_enabled",
+            )
+        )
+        items.append(
+            self._make_nested_toggle_section(
+                get_string("leveling.dashboard.antispam_burst_label", lang),
+                get_string(
+                    "leveling.dashboard.antispam_burst_desc",
+                    lang,
+                    thresh=sp["burst_threshold"],
+                    extra=sp["burst_extra_cooldown"],
+                ),
+                sp["burst_enabled"],
+                lang,
+                "anti_spam",
+                "burst_enabled",
+            )
+        )
+
+        dup_btn = ui.Button(
+            label=get_string("leveling.dashboard.antispam_edit_dup_btn", lang)[:80],
+            style=discord.ButtonStyle.secondary,
+        )
+        char_btn = ui.Button(
+            label=get_string("leveling.dashboard.antispam_edit_char_btn", lang)[:80],
+            style=discord.ButtonStyle.secondary,
+        )
+        burst_btn = ui.Button(
+            label=get_string("leveling.dashboard.antispam_edit_burst_btn", lang)[:80],
+            style=discord.ButtonStyle.secondary,
+        )
+
+        async def _edit_dup(interaction: discord.Interaction):
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            await interaction.response.send_modal(LevelingAntiSpamDupModal(self, cur, lang))
+
+        async def _edit_char(interaction: discord.Interaction):
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            await interaction.response.send_modal(LevelingAntiSpamCharModal(self, cur, lang))
+
+        async def _edit_burst(interaction: discord.Interaction):
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            await interaction.response.send_modal(LevelingAntiSpamBurstModal(self, cur, lang))
+
+        dup_btn.callback = _edit_dup
+        char_btn.callback = _edit_char
+        burst_btn.callback = _edit_burst
+        items.append(ui.ActionRow(dup_btn, char_btn, burst_btn))
+
+    def _build_tab_voice(self, items: List[Any], cfg: Dict[str, Any], lang: str) -> None:
+        items.append(
+            self._make_toggle_section(
+                get_string("leveling.dashboard.voice_enabled_label", lang),
+                get_string(
+                    "leveling.dashboard.voice_enabled_desc",
+                    lang,
+                    xp=cfg["voice_xp_per_minute"],
+                    min_members=cfg["voice_min_members"],
+                ),
+                cfg["voice_enabled"],
+                lang,
+                "voice_enabled",
+            )
+        )
+        items.append(
+            self._make_toggle_section(
+                get_string("leveling.dashboard.voice_ignore_muted_label", lang),
+                get_string("leveling.dashboard.voice_ignore_muted_desc", lang),
+                cfg["voice_ignore_muted"],
+                lang,
+                "voice_ignore_muted",
+            )
+        )
+        items.append(
+            self._make_toggle_section(
+                get_string("leveling.dashboard.voice_ignore_deafened_label", lang),
+                get_string("leveling.dashboard.voice_ignore_deafened_desc", lang),
+                cfg["voice_ignore_deafened"],
+                lang,
+                "voice_ignore_deafened",
+            )
+        )
+        items.append(
+            self._make_toggle_section(
+                get_string("leveling.dashboard.allow_threads_label", lang),
+                get_string("leveling.dashboard.allow_threads_desc", lang),
+                cfg["allow_threads"],
+                lang,
+                "allow_threads",
+            )
+        )
+        items.append(
+            self._make_toggle_section(
+                get_string("leveling.dashboard.allow_forums_label", lang),
+                get_string("leveling.dashboard.allow_forums_desc", lang),
+                cfg["allow_forums"],
+                lang,
+                "allow_forums",
+            )
+        )
+
+        voice_btn = ui.Button(
+            label=get_string("leveling.dashboard.voice_edit_btn", lang)[:80],
+            style=discord.ButtonStyle.secondary,
+        )
+        bonus_btn = ui.Button(
+            label=get_string("leveling.dashboard.bonuses_edit_btn", lang)[:80],
+            style=discord.ButtonStyle.secondary,
+        )
+        afk_btn = ui.Button(
+            label=get_string(
+                "leveling.dashboard.voice_afk_btn",
+                lang,
+                state=self._on_off_label(cfg["voice_ignore_afk"], lang),
+            )[:80],
+            style=discord.ButtonStyle.success if cfg["voice_ignore_afk"] else discord.ButtonStyle.secondary,
+        )
+
+        async def _edit_voice(interaction: discord.Interaction):
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            await interaction.response.send_modal(LevelingVoiceModal(self, cur, lang))
+
+        async def _edit_bonuses(interaction: discord.Interaction):
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            await interaction.response.send_modal(LevelingBonusesModal(self, cur, lang))
+
+        async def _toggle_afk(interaction: discord.Interaction):
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            cur["voice_ignore_afk"] = not bool(cur["voice_ignore_afk"])
+            await save_leveling_config(self.server_settings, self.guild.id, cur)
+            await self.build()
+            await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
+
+        voice_btn.callback = _edit_voice
+        bonus_btn.callback = _edit_bonuses
+        afk_btn.callback = _toggle_afk
+        items.append(ui.ActionRow(voice_btn, bonus_btn, afk_btn))
 
     def _build_tab_general(self, items: List[Any], cfg: Dict[str, Any], lang: str) -> None:
         xp_desc = get_string(
@@ -1477,6 +3640,27 @@ class LevelingDashboardView(ui.LayoutView):
 
         mult_select.callback = _global_mult_cb
         items.append(ui.ActionRow(mult_select))
+
+        # Periodic Leaderboards & Top.gg Voter Boost
+        items.append(ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small))
+        items.append(
+            self._make_toggle_section(
+                get_string("leveling.dashboard.track_weekly_label", lang),
+                get_string("leveling.dashboard.track_weekly_desc", lang),
+                cfg["track_weekly"],
+                lang,
+                "track_weekly",
+            )
+        )
+        items.append(
+            self._make_toggle_section(
+                get_string("leveling.dashboard.track_monthly_label", lang),
+                get_string("leveling.dashboard.track_monthly_desc", lang),
+                cfg["track_monthly"],
+                lang,
+                "track_monthly",
+            )
+        )
 
     def _build_tab_multipliers(self, items: List[Any], cfg: Dict[str, Any], lang: str) -> None:
         none_txt = get_string("leveling.settings.roles_none", lang)
@@ -2029,6 +4213,38 @@ class LevelingDashboardView(ui.LayoutView):
         ign_role_select.callback = _ign_role_cb
         items.append(ui.ActionRow(ign_role_select))
 
+        # Inactivity XP Decay (OFF by default)
+        items.append(ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small))
+        decay_unit = "%" if cfg["decay_mode"] == "percent" else " XP"
+        items.append(
+            self._make_toggle_section(
+                get_string("leveling.dashboard.decay_label", lang),
+                get_string(
+                    "leveling.dashboard.decay_desc",
+                    lang,
+                    days=cfg["decay_inactive_days"],
+                    amount=f"{cfg['decay_amount']:g}{decay_unit}",
+                    min_xp=f"{cfg['decay_min_xp']:,}",
+                ),
+                cfg["decay_enabled"],
+                lang,
+                "decay_enabled",
+            )
+        )
+
+        async def _edit_decay(interaction: discord.Interaction):
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            await interaction.response.send_modal(LevelingDecayModal(self, cur, lang))
+
+        items.append(
+            self._make_edit_section(
+                get_string("leveling.dashboard.decay_params_label", lang),
+                get_string("leveling.dashboard.decay_params_desc", lang),
+                lang,
+                _edit_decay,
+            )
+        )
+
     async def build(self) -> None:
         self.clear_items()
         settings = await self.server_settings.get_settings(self.guild.id)
@@ -2066,12 +4282,18 @@ class LevelingDashboardView(ui.LayoutView):
         items: List[Any] = [
             header_section,
             ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small),
-            self._build_tab_bar(lang),
+            *self._build_tab_rows(lang),
             ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small),
         ]
 
         if self.active_tab == "general":
             self._build_tab_general(items, cfg, lang)
+        elif self.active_tab == "curve":
+            self._build_tab_curve(items, cfg, lang)
+        elif self.active_tab == "antispam":
+            self._build_tab_antispam(items, cfg, lang)
+        elif self.active_tab == "voice":
+            self._build_tab_voice(items, cfg, lang)
         elif self.active_tab == "multipliers":
             self._build_tab_multipliers(items, cfg, lang)
         elif self.active_tab == "announcements":
@@ -2417,6 +4639,364 @@ def register_leveling_settings() -> None:
         category="leveling",
         source="leveling",
     )
+    def _make_nested_getter(section_key: str, field: str):
+        def _getter(settings_dict: dict, ctx: dict):
+            cfg = normalize_leveling_config(settings_dict.get("leveling"))
+            return cfg[section_key][field]
+        return _getter
+
+    def _make_nested_setter(section_key: str, field: str):
+        def _setter(settings_dict: dict, new_val: Any, ctx: dict):
+            cfg = normalize_leveling_config(settings_dict.get("leveling"))
+            nested = dict(cfg[section_key])
+            nested[field] = new_val
+            cfg[section_key] = nested
+            settings_dict["leveling"] = normalize_leveling_config(cfg)
+        return _setter
+
+    # XP Curve settings (flat keys so /ask can configure every curve parameter directly)
+    register_setting(
+        key="leveling.curve_type",
+        description="XP curve preset: quadratic, flat, linear, exponential, logarithmic, power, stepped, or s_curve.",
+        value_type="str",
+        default="quadratic",
+        choices=list(CURVE_TYPES),
+        getter=_make_nested_getter("curve", "type"),
+        setter=_make_nested_setter("curve", "type"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.curve_base",
+        description="Base XP required for level 1 (10-1000000).",
+        value_type="int",
+        default=100,
+        min_value=10,
+        max_value=1_000_000,
+        getter=_make_nested_getter("curve", "base"),
+        setter=_make_nested_setter("curve", "base"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.curve_step",
+        description="XP added per level or tier for linear, quadratic, and stepped curves (0-1000000).",
+        value_type="int",
+        default=50,
+        min_value=0,
+        max_value=1_000_000,
+        getter=_make_nested_getter("curve", "step"),
+        setter=_make_nested_setter("curve", "step"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.curve_factor",
+        description="Growth multiplier per level for exponential curves (1.01-3.0).",
+        value_type="float",
+        default=1.15,
+        min_value=1.01,
+        max_value=3.0,
+        getter=_make_nested_getter("curve", "factor"),
+        setter=_make_nested_setter("curve", "factor"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.curve_exponent",
+        description="Exponent for power/sqrt curves (0.2-4.0, e.g. 0.5 for square root).",
+        value_type="float",
+        default=1.5,
+        min_value=0.2,
+        max_value=4.0,
+        getter=_make_nested_getter("curve", "exponent"),
+        setter=_make_nested_setter("curve", "exponent"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.curve_max_level",
+        description="Maximum level cap (0 for unlimited, 1-1000 to cap).",
+        value_type="int",
+        default=0,
+        min_value=0,
+        max_value=1000,
+        getter=_make_nested_getter("curve", "max_level"),
+        setter=_make_nested_setter("curve", "max_level"),
+        category="leveling",
+        source="leveling",
+    )
+
+    # Anti-spam penalty settings (flat keys for /ask)
+    register_setting(
+        key="leveling.antispam_enabled",
+        description="Enable anti-spam XP penalties for repetitive or spammy messages.",
+        value_type="bool",
+        default=False,
+        getter=_make_nested_getter("anti_spam", "enabled"),
+        setter=_make_nested_setter("anti_spam", "enabled"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.antispam_duplicate_enabled",
+        description="Penalize users who send the same or near-identical message repeatedly.",
+        value_type="bool",
+        default=True,
+        getter=_make_nested_getter("anti_spam", "duplicate_enabled"),
+        setter=_make_nested_setter("anti_spam", "duplicate_enabled"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.antispam_duplicate_action",
+        description="Penalty action for duplicate messages: reduce_xp, zero_xp, subtract_xp, or extend_cooldown.",
+        value_type="str",
+        default="zero_xp",
+        choices=list(PENALTY_ACTIONS),
+        getter=_make_nested_getter("anti_spam", "duplicate_action"),
+        setter=_make_nested_setter("anti_spam", "duplicate_action"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.antispam_char_spam_enabled",
+        description="Penalize messages with repeated characters or excessive all-caps.",
+        value_type="bool",
+        default=True,
+        getter=_make_nested_getter("anti_spam", "char_spam_enabled"),
+        setter=_make_nested_setter("anti_spam", "char_spam_enabled"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.antispam_char_spam_action",
+        description="Penalty action for character spam: reduce_xp, zero_xp, subtract_xp, or extend_cooldown.",
+        value_type="str",
+        default="reduce_xp",
+        choices=list(PENALTY_ACTIONS),
+        getter=_make_nested_getter("anti_spam", "char_spam_action"),
+        setter=_make_nested_setter("anti_spam", "char_spam_action"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.antispam_low_effort_enabled",
+        description="Penalize very short messages below the minimum word count.",
+        value_type="bool",
+        default=False,
+        getter=_make_nested_getter("anti_spam", "low_effort_enabled"),
+        setter=_make_nested_setter("anti_spam", "low_effort_enabled"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.antispam_burst_enabled",
+        description="Add extra cooldown when a user spams messages during cooldown.",
+        value_type="bool",
+        default=False,
+        getter=_make_nested_getter("anti_spam", "burst_enabled"),
+        setter=_make_nested_setter("anti_spam", "burst_enabled"),
+        category="leveling",
+        source="leveling",
+    )
+
+    # Voice Chat XP settings
+    register_setting(
+        key="leveling.voice_enabled",
+        description="Enable passive Voice Chat XP.",
+        value_type="bool",
+        default=False,
+        getter=_make_getter("voice_enabled"),
+        setter=_make_setter("voice_enabled"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.voice_xp_per_minute",
+        description="Base XP awarded per minute in eligible voice channels (1-500).",
+        value_type="int",
+        default=10,
+        min_value=1,
+        max_value=500,
+        getter=_make_getter("voice_xp_per_minute"),
+        setter=_make_setter("voice_xp_per_minute"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.voice_min_members",
+        description="Minimum human members required in a voice channel to earn Voice XP (1-50).",
+        value_type="int",
+        default=2,
+        min_value=1,
+        max_value=50,
+        getter=_make_getter("voice_min_members"),
+        setter=_make_setter("voice_min_members"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.voice_ignore_muted",
+        description="Do not award Voice XP while muted.",
+        value_type="bool",
+        default=True,
+        getter=_make_getter("voice_ignore_muted"),
+        setter=_make_setter("voice_ignore_muted"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.voice_ignore_deafened",
+        description="Do not award Voice XP while deafened.",
+        value_type="bool",
+        default=True,
+        getter=_make_getter("voice_ignore_deafened"),
+        setter=_make_setter("voice_ignore_deafened"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.voice_ignore_afk",
+        description="Do not award Voice XP in the server AFK channel.",
+        value_type="bool",
+        default=True,
+        getter=_make_getter("voice_ignore_afk"),
+        setter=_make_setter("voice_ignore_afk"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.allow_threads",
+        description="Whether messages in threads earn XP.",
+        value_type="bool",
+        default=True,
+        getter=_make_getter("allow_threads"),
+        setter=_make_setter("allow_threads"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.allow_forums",
+        description="Whether messages in forum channels earn XP.",
+        value_type="bool",
+        default=True,
+        getter=_make_getter("allow_forums"),
+        setter=_make_setter("allow_forums"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.attachment_bonus_multiplier",
+        description="XP multiplier bonus for messages with attachments (1.0-3.0).",
+        value_type="float",
+        default=1.0,
+        min_value=1.0,
+        max_value=3.0,
+        getter=_make_getter("attachment_bonus_multiplier"),
+        setter=_make_setter("attachment_bonus_multiplier"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.long_message_threshold",
+        description="Character count threshold for long-message XP bonus (0 disables).",
+        value_type="int",
+        default=0,
+        min_value=0,
+        max_value=2000,
+        getter=_make_getter("long_message_threshold"),
+        setter=_make_setter("long_message_threshold"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.long_message_bonus_multiplier",
+        description="XP multiplier bonus for messages meeting long_message_threshold (1.0-3.0).",
+        value_type="float",
+        default=1.0,
+        min_value=1.0,
+        max_value=3.0,
+        getter=_make_getter("long_message_bonus_multiplier"),
+        setter=_make_setter("long_message_bonus_multiplier"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.decay_enabled",
+        description="Enable automatic XP decay for inactive members (OFF by default).",
+        value_type="bool",
+        default=False,
+        getter=_make_getter("decay_enabled"),
+        setter=_make_setter("decay_enabled"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.decay_inactive_days",
+        description="Days of inactivity before XP decay begins (1-365).",
+        value_type="int",
+        default=14,
+        min_value=1,
+        max_value=365,
+        getter=_make_getter("decay_inactive_days"),
+        setter=_make_setter("decay_inactive_days"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.decay_mode",
+        description="XP decay mode: 'percent' or 'flat'.",
+        value_type="str",
+        default="percent",
+        choices=list(DECAY_MODES),
+        getter=_make_getter("decay_mode"),
+        setter=_make_setter("decay_mode"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.decay_amount",
+        description="Daily XP decay amount (% when mode='percent', flat XP when mode='flat').",
+        value_type="float",
+        default=5.0,
+        getter=_make_getter("decay_amount"),
+        setter=_make_setter("decay_amount"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.decay_min_xp",
+        description="Minimum XP floor that inactivity decay will never drop below.",
+        value_type="int",
+        default=0,
+        min_value=0,
+        max_value=10_000_000,
+        getter=_make_getter("decay_min_xp"),
+        setter=_make_setter("decay_min_xp"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.track_weekly",
+        description="Track weekly XP leaderboard (expired weeks are automatically deleted).",
+        value_type="bool",
+        default=True,
+        getter=_make_getter("track_weekly"),
+        setter=_make_setter("track_weekly"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.track_monthly",
+        description="Track monthly XP leaderboard (expired months are automatically deleted).",
+        value_type="bool",
+        default=True,
+        getter=_make_getter("track_monthly"),
+        setter=_make_setter("track_monthly"),
+        category="leveling",
+        source="leveling",
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -2424,11 +5004,11 @@ def register_leveling_settings() -> None:
 # ---------------------------------------------------------------------------
 
 class LevelingCog(commands.Cog):
-    """Passive XP engine, /rank, /leaderboard, and /leveling admin commands."""
+    """Passive XP engine, voice XP, decay, /rank, /leaderboard, and /leveling admin commands."""
 
     leveling_group = app_commands.Group(
         name="leveling",
-        description="Configure server leveling, XP, and role rewards",
+        description="Configure server leveling, XP curves, anti-spam, imports, and rewards",
         guild_only=True,
         default_permissions=discord.Permissions(manage_guild=True),
     )
@@ -2437,23 +5017,90 @@ class LevelingCog(commands.Cog):
         self.bot = bot
         self.store = store
         self._cooldowns: Dict[Tuple[int, int], float] = {}
+        self._extra_cooldowns: Dict[Tuple[int, int], float] = {}
+        self._antispam = AntiSpamTracker()
+        self._import_sessions: Dict[Tuple[int, int, int], LevelingImportWizardView] = {}
         register_dashboard_button(LevelingDashButton)
         register_leveling_settings()
+        if _topgg_client is not None:
+            try:
+                _topgg_client.add_vote_handler(self._on_topgg_vote)
+            except Exception:
+                pass
+
+    def _start_import_session(
+        self,
+        guild_id: int,
+        channel_id: int,
+        user_id: int,
+        view: LevelingImportWizardView,
+    ) -> None:
+        self._import_sessions[(int(guild_id), int(channel_id), int(user_id))] = view
+
+    def _end_import_session(self, guild_id: int, channel_id: int, user_id: int) -> None:
+        self._import_sessions.pop((int(guild_id), int(channel_id), int(user_id)), None)
+
+    async def cog_load(self) -> None:
+        if not self.voice_xp_loop.is_running():
+            self.voice_xp_loop.start()
+        if not self.maintenance_loop.is_running():
+            self.maintenance_loop.start()
 
     def cog_unload(self) -> None:
         unregister_dashboard_button(LevelingDashButton)
+        if self.voice_xp_loop.is_running():
+            self.voice_xp_loop.cancel()
+        if self.maintenance_loop.is_running():
+            self.maintenance_loop.cancel()
+        if _topgg_client is not None:
+            try:
+                _topgg_client.remove_vote_handler(self._on_topgg_vote)
+            except Exception:
+                pass
+
+    async def _on_topgg_vote(self, vote: Any) -> None:
+        uid = getattr(vote, "discord_id", None)
+        if uid is None:
+            pid = getattr(vote, "platform_id", None)
+            if pid is not None and str(pid).isdigit():
+                uid = int(str(pid))
+        if uid is not None:
+            mark_topgg_voter_active(int(uid))
 
     def _is_on_cooldown(self, guild_id: int, user_id: int, cooldown_seconds: int, now: Optional[float] = None) -> bool:
+        current = time.monotonic() if now is None else now
+        key = (guild_id, user_id)
+        extra_until = self._extra_cooldowns.get(key)
+        if extra_until is not None and current < extra_until:
+            return True
         if cooldown_seconds <= 0:
             return False
-        current = time.monotonic() if now is None else now
-        last = self._cooldowns.get((guild_id, user_id))
+        last = self._cooldowns.get(key)
         if last is not None and (current - last) < cooldown_seconds:
             return True
         return False
 
-    def _record_cooldown(self, guild_id: int, user_id: int, now: Optional[float] = None) -> None:
-        self._cooldowns[(guild_id, user_id)] = time.monotonic() if now is None else now
+    def _record_cooldown(
+        self,
+        guild_id: int,
+        user_id: int,
+        now: Optional[float] = None,
+        extra_seconds: int = 0,
+    ) -> None:
+        current = time.monotonic() if now is None else now
+        key = (guild_id, user_id)
+        self._cooldowns[key] = current
+        if extra_seconds > 0:
+            prev_until = self._extra_cooldowns.get(key, current)
+            self._extra_cooldowns[key] = max(prev_until, current) + extra_seconds
+
+    def _extend_cooldown(self, guild_id: int, user_id: int, extra_seconds: int, now: Optional[float] = None) -> None:
+        if extra_seconds <= 0:
+            return
+        current = time.monotonic() if now is None else now
+        key = (guild_id, user_id)
+        prev_until = self._extra_cooldowns.get(key, current)
+        self._extra_cooldowns[key] = max(prev_until, current) + extra_seconds
 
     def _is_message_eligible(self, message: discord.Message, config: Dict[str, Any]) -> bool:
         if not config.get("enabled", False):
@@ -2463,12 +5110,36 @@ class LevelingCog(commands.Cog):
         if not isinstance(message.author, discord.Member):
             return False
 
+        # Thread / Forum channel toggles
+        ch = message.channel
+        ch_type = getattr(ch, "type", None)
+        is_thread = isinstance(ch, getattr(discord, "Thread", ())) or str(ch_type) in (
+            "public_thread",
+            "private_thread",
+            "news_thread",
+            "ChannelType.public_thread",
+            "ChannelType.private_thread",
+            "ChannelType.news_thread",
+        )
+        parent = getattr(ch, "parent", None)
+        parent_type = getattr(parent, "type", None) if parent is not None else None
+        is_forum = (
+            parent_type == getattr(discord.ChannelType, "forum", "forum")
+            or ch_type == getattr(discord.ChannelType, "forum", "forum")
+        )
+        if is_forum and not config.get("allow_forums", True):
+            return False
+        if is_thread and not is_forum and not config.get("allow_threads", True):
+            return False
+
         raw_content = getattr(message, "content", None)
         content = raw_content.strip() if isinstance(raw_content, str) else ""
         if config.get("ignore_commands", True) and is_command_message(content):
             return False
         min_len = int(config.get("min_message_length", 3))
-        if min_len > 0 and len(content) < min_len:
+        raw_attachments = getattr(message, "attachments", None)
+        has_attachments = isinstance(raw_attachments, (list, tuple)) and len(raw_attachments) > 0
+        if min_len > 0 and len(content) < min_len and not has_attachments:
             return False
 
         ignored_channels = set(config.get("ignored_channel_ids", []))
@@ -2484,52 +5155,133 @@ class LevelingCog(commands.Cog):
 
         return True
 
-    async def _send_level_up_announcement(
+    async def _compute_voter_boost_multiplier(self, user_id: int, config: Dict[str, Any]) -> Tuple[float, bool]:
+        """Return `(1.1, True)` for active Top.gg voters (fixed +10% boost), else `(1.0, False)`."""
+        voted = await is_topgg_voter(user_id)
+        if voted:
+            return 1.1, True
+        return 1.0, False
+
+    def _build_vote_hint(self, config: Dict[str, Any], lang: str, *, voted: bool) -> Optional[str]:
+        if voted:
+            return None
+        url = get_topgg_vote_url(self.bot)
+        return get_string("leveling.vote.hint", lang, percent=10, url=url)
+
+    async def _handle_level_up(
         self,
-        message: discord.Message,
+        *,
+        guild: discord.Guild,
+        member: discord.Member,
         new_level: int,
         config: Dict[str, Any],
         lang: str,
+        xp_gained: int,
+        total_xp: int,
+        channel: Optional[discord.abc.Messageable] = None,
+        voted: bool = False,
+    ) -> None:
+        added_roles = await apply_role_rewards_for_member(member, new_level, config)
+
+        reward_parts: List[str] = []
+        if added_roles:
+            reward_parts.append(
+                get_string(
+                    "leveling.level_up.reward_roles",
+                    lang,
+                    roles=", ".join(r.mention for r in added_roles),
+                )
+            )
+        rewards_text = " | ".join(reward_parts)
+
+        if config.get("dm_on_reward", False) and reward_parts:
+            dm_view = LevelUpView(
+                title=get_string("leveling.level_up.reward_dm_title", lang),
+                message=get_string(
+                    "leveling.level_up.reward_dm_body",
+                    lang,
+                    guild=guild.name,
+                    level=new_level,
+                    rewards=rewards_text,
+                ),
+                accent_color=parse_hex_color(config.get("card_accent_color")),
+            )
+            try:
+                await member.send(view=dm_view)
+            except (discord.Forbidden, discord.HTTPException):
+                pass
+
+        await self._send_level_up_announcement(
+            guild=guild,
+            member=member,
+            channel=channel,
+            new_level=new_level,
+            config=config,
+            lang=lang,
+            xp_gained=xp_gained,
+            total_xp=total_xp,
+            rewards_text=rewards_text,
+            voted=voted,
+        )
+
+    async def _send_level_up_announcement(
+        self,
+        message: Optional[discord.Message] = None,
+        new_level: int = 1,
+        config: Optional[Dict[str, Any]] = None,
+        lang: str = "en",
         *,
+        guild: Optional[discord.Guild] = None,
+        member: Optional[discord.Member] = None,
+        channel: Optional[discord.abc.Messageable] = None,
         xp_gained: int = 0,
         total_xp: int = 0,
         rewards_text: str = "",
+        voted: bool = False,
     ) -> None:
-        mode = config.get("announce_mode", "current")
+        cfg = config or {}
+        target_guild = guild or (message.guild if message is not None else None)
+        target_member = member or (message.author if message is not None else None)
+        target_channel = channel or (message.channel if message is not None else None)
+        if target_guild is None or target_member is None:
+            return
+
+        mode = cfg.get("announce_mode", "current")
         if mode == "off":
             return
 
         title = f"{EMOJI_LEVELS} {get_string('leveling.level_up.title', lang)}"
-        custom_tpl = (config.get("level_up_message") or "").strip()
+        custom_tpl = (cfg.get("level_up_message") or "").strip()
         if custom_tpl:
             body = render_level_up_message(
                 custom_tpl,
-                user=message.author.mention,
+                user=target_member.mention,
                 level=new_level,
                 xp=xp_gained,
                 total_xp=total_xp,
                 rewards=rewards_text,
             )
         else:
-            body = get_string("leveling.level_up.message", lang, user=message.author.mention, level=new_level)
+            body = get_string("leveling.level_up.message", lang, user=target_member.mention, level=new_level)
             if rewards_text:
                 body = f"{body}\n{rewards_text}"
 
-        accent = parse_hex_color(config.get("card_accent_color"))
-        view = LevelUpView(title=title, message=body, accent_color=accent)
-        delete_after = int(config.get("announce_delete_after_seconds", 0) or 0)
+        accent = parse_hex_color(cfg.get("card_accent_color"))
+        vote_footer = self._build_vote_hint(cfg, lang, voted=voted)
+        view = LevelUpView(title=title, message=body, accent_color=accent, footer=vote_footer)
+        delete_after = int(cfg.get("announce_delete_after_seconds", 0) or 0)
         send_kwargs: Dict[str, Any] = {"view": view}
         if delete_after > 0:
             send_kwargs["delete_after"] = delete_after
 
-        if mode == "current":
+        if mode == "current" and target_channel is not None:
             try:
-                await message.channel.send(**send_kwargs)
+                await target_channel.send(**send_kwargs)
             except (discord.Forbidden, discord.HTTPException):
                 pass
         elif mode == "channel":
-            ch_id = config.get("announce_channel_id")
-            target = message.guild.get_channel(int(ch_id)) if ch_id else None
+            ch_id = cfg.get("announce_channel_id")
+            target = target_guild.get_channel(int(ch_id)) if ch_id else None
             if target is not None:
                 try:
                     await target.send(**send_kwargs)
@@ -2537,7 +5289,7 @@ class LevelingCog(commands.Cog):
                     pass
         elif mode == "dm":
             try:
-                await message.author.send(view=view)
+                await target_member.send(view=view)
             except (discord.Forbidden, discord.HTTPException):
                 pass
 
@@ -2545,6 +5297,16 @@ class LevelingCog(commands.Cog):
     async def on_message(self, message: discord.Message) -> None:
         if message.guild is None or message.author.bot:
             return
+
+        # If this user has an active /leveling import upload session in this channel, ingest attachments
+        session_key = (int(message.guild.id), int(message.channel.id), int(message.author.id))
+        active_wizard = self._import_sessions.get(session_key)
+        if active_wizard is not None and active_wizard.listening:
+            raw_atts = getattr(message, "attachments", None)
+            if isinstance(raw_atts, (list, tuple)) and len(raw_atts) > 0:
+                await active_wizard.ingest_attachments(list(raw_atts))
+                return
+
         if not hasattr(self.bot, "server_settings"):
             return
 
@@ -2555,11 +5317,19 @@ class LevelingCog(commands.Cog):
 
         now = time.monotonic()
         if self._is_on_cooldown(message.guild.id, message.author.id, config["cooldown_seconds"], now=now):
+            extra_burst = self._antispam.record_cooldown_burst(
+                message.guild.id, message.author.id, config["anti_spam"]
+            )
+            if extra_burst > 0:
+                self._extend_cooldown(message.guild.id, message.author.id, extra_burst, now=now)
             return
+
+        self._antispam.reset_burst(message.guild.id, message.author.id)
         self._record_cooldown(message.guild.id, message.author.id, now=now)
 
+        curve_cfg = config["curve"]
         before = await self.store.get_user_stats(message.guild.id, message.author.id)
-        old_level, _, _ = level_from_xp(before["xp"])
+        old_level, _, _ = level_from_xp(before["xp"], curve_cfg)
 
         base_gain = random.randint(config["xp_min"], config["xp_max"])
         mult = compute_effective_multiplier(
@@ -2568,50 +5338,57 @@ class LevelingCog(commands.Cog):
             [r.id for r in message.author.roles],
             parent_channel_id=getattr(message.channel, "parent_id", None),
         )
+
+        # Attachment & long-message bonuses
+        if getattr(message, "attachments", None) and float(config.get("attachment_bonus_multiplier", 1.0)) > 1.0:
+            mult *= float(config["attachment_bonus_multiplier"])
+        content_text = (getattr(message, "content", "") or "").strip()
+        long_thresh = int(config.get("long_message_threshold", 0))
+        if long_thresh > 0 and len(content_text) >= long_thresh:
+            mult *= float(config.get("long_message_bonus_multiplier", 1.0))
+
+        # Top.gg voter boost
+        voter_mult, is_voter = await self._compute_voter_boost_multiplier(message.author.id, config)
+        mult *= voter_mult
+
         gain = apply_xp_multiplier(base_gain, mult)
-        after = await self.store.add_xp(message.guild.id, message.author.id, gain, increment_messages=True)
-        new_level, _, _ = level_from_xp(after["xp"])
+
+        # Customizable anti-spam & behavior penalties
+        spam_result = self._antispam.evaluate(
+            message.guild.id,
+            message.author.id,
+            content_text,
+            gain,
+            config["anti_spam"],
+            now=now,
+        )
+        if spam_result.extra_cooldown > 0:
+            self._extend_cooldown(message.guild.id, message.author.id, spam_result.extra_cooldown, now=now)
+        if spam_result.xp_delta == 0:
+            return
+
+        after = await self.store.add_xp(
+            message.guild.id,
+            message.author.id,
+            spam_result.xp_delta,
+            increment_messages=spam_result.xp_delta > 0,
+            track_weekly=bool(config.get("track_weekly", True)),
+            track_monthly=bool(config.get("track_monthly", True)),
+        )
+        new_level, _, _ = level_from_xp(after["xp"], curve_cfg)
 
         if new_level > old_level:
             lang = settings.get("language", "en")
-            added_roles = await apply_role_rewards_for_member(message.author, new_level, config)
-
-            reward_parts: List[str] = []
-            if added_roles:
-                reward_parts.append(
-                    get_string(
-                        "leveling.level_up.reward_roles",
-                        lang,
-                        roles=", ".join(r.mention for r in added_roles),
-                    )
-                )
-            rewards_text = " | ".join(reward_parts)
-
-            if config.get("dm_on_reward", False) and reward_parts:
-                dm_view = LevelUpView(
-                    title=get_string("leveling.level_up.reward_dm_title", lang),
-                    message=get_string(
-                        "leveling.level_up.reward_dm_body",
-                        lang,
-                        guild=message.guild.name,
-                        level=new_level,
-                        rewards=rewards_text,
-                    ),
-                    accent_color=parse_hex_color(config.get("card_accent_color")),
-                )
-                try:
-                    await message.author.send(view=dm_view)
-                except (discord.Forbidden, discord.HTTPException):
-                    pass
-
-            await self._send_level_up_announcement(
-                message,
-                new_level,
-                config,
-                lang,
-                xp_gained=gain,
+            await self._handle_level_up(
+                guild=message.guild,
+                member=message.author,
+                new_level=new_level,
+                config=config,
+                lang=lang,
+                xp_gained=spam_result.xp_delta,
                 total_xp=after["xp"],
-                rewards_text=rewards_text,
+                channel=message.channel,
+                voted=is_voter,
             )
 
     @commands.Cog.listener()
@@ -2621,6 +5398,128 @@ class LevelingCog(commands.Cog):
         config = await get_leveling_config(self.bot.server_settings, member.guild.id)
         if config.get("reset_on_leave", False):
             await self.store.reset_user(member.guild.id, member.id)
+
+    # ------------------------------------------------------------------
+    # Background Tasks: Voice Chat XP & Maintenance (Decay + Period Pruning)
+    # ------------------------------------------------------------------
+
+    async def process_voice_tick_for_guild(self, guild: discord.Guild) -> int:
+        """Award one minute of Voice Chat XP to eligible members in `guild`."""
+        if not hasattr(self.bot, "server_settings"):
+            return 0
+        settings = await self.bot.server_settings.get_settings(guild.id)
+        config = normalize_leveling_config(settings.get("leveling"))
+        if not config["enabled"] or not config["voice_enabled"]:
+            return 0
+
+        ignored_vc = set(config.get("voice_ignored_channel_ids", [])) | set(config.get("ignored_channel_ids", []))
+        ignored_roles = set(config.get("ignored_role_ids", []))
+        afk_ch_id = getattr(getattr(guild, "afk_channel", None), "id", None)
+        min_members = int(config.get("voice_min_members", 2))
+        base_vc_xp = int(config.get("voice_xp_per_minute", 10))
+        curve_cfg = config["curve"]
+        lang = settings.get("language", "en")
+        awarded = 0
+
+        for vc in getattr(guild, "voice_channels", []) or []:
+            if vc.id in ignored_vc:
+                continue
+            if config.get("voice_ignore_afk", True) and afk_ch_id is not None and vc.id == afk_ch_id:
+                continue
+            humans = [m for m in getattr(vc, "members", []) or [] if not getattr(m, "bot", False)]
+            if len(humans) < min_members:
+                continue
+
+            for member in humans:
+                vs = getattr(member, "voice", None)
+                if vs is None:
+                    continue
+                if config.get("voice_ignore_muted", True) and (getattr(vs, "self_mute", False) or getattr(vs, "mute", False)):
+                    continue
+                if config.get("voice_ignore_deafened", True) and (getattr(vs, "self_deaf", False) or getattr(vs, "deaf", False)):
+                    continue
+                if ignored_roles and any(r.id in ignored_roles for r in getattr(member, "roles", [])):
+                    continue
+
+                mult = compute_effective_multiplier(
+                    config,
+                    vc.id,
+                    [r.id for r in getattr(member, "roles", [])],
+                    parent_channel_id=getattr(vc, "category_id", None),
+                )
+                voter_mult, is_voter = await self._compute_voter_boost_multiplier(member.id, config)
+                gain = apply_xp_multiplier(base_vc_xp, mult * voter_mult)
+
+                before = await self.store.get_user_stats(guild.id, member.id)
+                old_level, _, _ = level_from_xp(before["xp"], curve_cfg)
+                after = await self.store.add_xp(
+                    guild.id,
+                    member.id,
+                    gain,
+                    increment_messages=False,
+                    track_weekly=bool(config.get("track_weekly", True)),
+                    track_monthly=bool(config.get("track_monthly", True)),
+                )
+                new_level, _, _ = level_from_xp(after["xp"], curve_cfg)
+                awarded += 1
+
+                if new_level > old_level:
+                    announce_ch = vc if config.get("announce_mode") == "current" else None
+                    await self._handle_level_up(
+                        guild=guild,
+                        member=member,
+                        new_level=new_level,
+                        config=config,
+                        lang=lang,
+                        xp_gained=gain,
+                        total_xp=after["xp"],
+                        channel=announce_ch,
+                        voted=is_voter,
+                    )
+
+        return awarded
+
+    @tasks.loop(minutes=1)
+    async def voice_xp_loop(self) -> None:
+        for guild in list(getattr(self.bot, "guilds", []) or []):
+            try:
+                await self.process_voice_tick_for_guild(guild)
+            except Exception:
+                continue
+
+    @voice_xp_loop.before_loop
+    async def _before_voice_xp_loop(self) -> None:
+        await self.bot.wait_until_ready()
+
+    @tasks.loop(hours=6)
+    async def maintenance_loop(self) -> None:
+        # 1. Always delete expired weekly/monthly period rows so old data never wastes storage
+        try:
+            await self.store.prune_expired_periods()
+        except Exception:
+            pass
+
+        # 2. Apply inactivity XP decay for guilds that explicitly enabled it
+        if not hasattr(self.bot, "server_settings"):
+            return
+        for guild in list(getattr(self.bot, "guilds", []) or []):
+            try:
+                config = await get_leveling_config(self.bot.server_settings, guild.id)
+                if not config["enabled"] or not config["decay_enabled"]:
+                    continue
+                await self.store.apply_inactivity_decay(
+                    guild.id,
+                    inactive_days=config["decay_inactive_days"],
+                    mode=config["decay_mode"],
+                    amount=config["decay_amount"],
+                    min_xp=config["decay_min_xp"],
+                )
+            except Exception:
+                continue
+
+    @maintenance_loop.before_loop
+    async def _before_maintenance_loop(self) -> None:
+        await self.bot.wait_until_ready()
 
     # ------------------------------------------------------------------
     # Public Slash Commands: /rank, /leaderboard
@@ -2659,7 +5558,19 @@ class LevelingCog(commands.Cog):
             )
             return
 
-        level, current_xp, needed_xp = level_from_xp(stats["xp"])
+        level, current_xp, needed_xp = level_from_xp(stats["xp"], config["curve"])
+        weekly_xp = None
+        monthly_xp = None
+        if config.get("track_weekly", True):
+            wk_stats = await self.store.get_user_stats(interaction.guild.id, target.id, period="weekly")
+            weekly_xp = wk_stats["xp"]
+        if config.get("track_monthly", True):
+            mo_stats = await self.store.get_user_stats(interaction.guild.id, target.id, period="monthly")
+            monthly_xp = mo_stats["xp"]
+
+        _, is_voter = await self._compute_voter_boost_multiplier(target.id, config)
+        vote_hint = self._build_vote_hint(config, lang, voted=is_voter)
+
         view = RankCardView(
             member=target,
             level=level,
@@ -2670,12 +5581,29 @@ class LevelingCog(commands.Cog):
             messages=stats["messages"],
             lang=lang,
             accent_color=parse_hex_color(config.get("card_accent_color")),
+            voter_boost_active=is_voter,
+            voter_boost_percent=10,
+            vote_hint_text=vote_hint,
+            weekly_xp=weekly_xp,
+            monthly_xp=monthly_xp,
         )
         await interaction.response.send_message(view=view)
 
     @app_commands.command(name="leaderboard", description="View the server XP leaderboard")
     @app_commands.guild_only()
-    async def leaderboard_cmd(self, interaction: discord.Interaction) -> None:
+    @app_commands.describe(period="Leaderboard timeframe (all-time, weekly, or monthly)")
+    @app_commands.choices(
+        period=[
+            app_commands.Choice(name="All-Time", value="all"),
+            app_commands.Choice(name="Weekly", value="weekly"),
+            app_commands.Choice(name="Monthly", value="monthly"),
+        ]
+    )
+    async def leaderboard_cmd(
+        self,
+        interaction: discord.Interaction,
+        period: Optional[str] = "all",
+    ) -> None:
         lang = await resolve_locale(interaction)
         config = await get_leveling_config(self.bot.server_settings, interaction.guild.id)
         if not config["enabled"]:
@@ -2688,12 +5616,22 @@ class LevelingCog(commands.Cog):
             )
             return
 
+        chosen_period = period if period in LEADERBOARD_PERIODS else "all"
+        if chosen_period == "weekly" and not config.get("track_weekly", True):
+            chosen_period = "all"
+        if chosen_period == "monthly" and not config.get("track_monthly", True):
+            chosen_period = "all"
+
         view = LeaderboardView(
             interaction.guild,
             interaction.user,
             self.store,
             lang,
             accent_color=parse_hex_color(config.get("card_accent_color")),
+            period=chosen_period,
+            curve_config=config["curve"],
+            track_weekly=bool(config.get("track_weekly", True)),
+            track_monthly=bool(config.get("track_monthly", True)),
         )
         await view.build()
         await interaction.response.send_message(view=view)
@@ -2800,10 +5738,10 @@ class LevelingCog(commands.Cog):
         xp: app_commands.Range[int, 0, 100_000_000],
     ) -> None:
         lang = await resolve_locale(interaction)
-        updated = await self.store.set_xp(interaction.guild.id, member.id, xp)
-        new_level, _, _ = level_from_xp(updated["xp"])
-
         cfg = await get_leveling_config(self.bot.server_settings, interaction.guild.id)
+        updated = await self.store.set_xp(interaction.guild.id, member.id, xp)
+        new_level, _, _ = level_from_xp(updated["xp"], cfg["curve"])
+
         await apply_role_rewards_for_member(member, new_level, cfg)
 
         await _emit_modlog(
@@ -2865,6 +5803,43 @@ class LevelingCog(commands.Cog):
             ),
             ephemeral=True,
         )
+
+    @leveling_group.command(name="import", description="Import levels and XP from another bot")
+    async def leveling_import(self, interaction: discord.Interaction) -> None:
+        lang = await resolve_locale(interaction)
+        if not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.no_perm_title", lang),
+                    get_string("leveling.error.manage_guild_required", lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cfg = await get_leveling_config(self.bot.server_settings, interaction.guild.id)
+        if not cfg["enabled"]:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.disabled_title", lang),
+                    get_string("leveling.error.disabled", lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        view = LevelingImportWizardView(
+            cog=self,
+            guild=interaction.guild,
+            channel_id=interaction.channel_id,
+            user=interaction.user,
+            lang=lang,
+        )
+        await interaction.response.send_message(view=view, ephemeral=True)
+        try:
+            view.message = await interaction.original_response()
+        except Exception:
+            pass
 
     @leveling_group.command(name="settings", description="Open the interactive leveling settings dashboard")
     async def leveling_settings(self, interaction: discord.Interaction) -> None:

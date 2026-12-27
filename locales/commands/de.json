@@ -1035,5 +1035,9 @@
     "name": "einstellungen",
     "description": "Öffne das interaktive Anti-Raid-Einstellungsmenü",
     "parameters": {}
+  },
+  "leveling import": {
+    "name": "import",
+    "description": "Importiere Level und XP von einem anderen Bot"
   }
 }

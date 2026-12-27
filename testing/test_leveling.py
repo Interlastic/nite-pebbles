@@ -181,14 +181,44 @@ if "discord" not in sys.modules:
         class _Range(metaclass=_RangeMeta):
             pass
 
+        class _Choice:
+            def __init__(self, name="", value=""):
+                self.name = name
+                self.value = value
+
         app_commands_mod.Group = _Group
         app_commands_mod.Range = _Range
+        app_commands_mod.Choice = _Choice
         app_commands_mod.command = lambda *a, **kw: (lambda fn: fn)
         app_commands_mod.guild_only = lambda *a, **kw: (lambda fn: fn)
         app_commands_mod.describe = lambda *a, **kw: (lambda fn: fn)
+        app_commands_mod.choices = lambda *a, **kw: (lambda fn: fn)
 
         ext_mod = types.ModuleType("discord.ext")
         commands_mod = types.ModuleType("discord.ext.commands")
+        tasks_mod = types.ModuleType("discord.ext.tasks")
+
+        class _LoopStub:
+            def __init__(self, fn):
+                self._fn = fn
+                self._running = False
+
+            def is_running(self):
+                return self._running
+
+            def start(self, *a, **kw):
+                self._running = True
+
+            def cancel(self):
+                self._running = False
+
+            def before_loop(self, fn):
+                return fn
+
+            def __call__(self, *a, **kw):
+                return self._fn(*a, **kw)
+
+        tasks_mod.loop = lambda *a, **kw: (lambda fn: _LoopStub(fn))
 
         class _Cog:
             @staticmethod
@@ -198,15 +228,20 @@ if "discord" not in sys.modules:
         commands_mod.Cog = _Cog
         commands_mod.Bot = MagicMock
 
+        discord_mod.File = MagicMock
+        discord_mod.Attachment = MagicMock
+        discord_mod.abc = types.SimpleNamespace(User=object, Messageable=object)
         discord_mod.ui = ui_mod
         discord_mod.app_commands = app_commands_mod
         ext_mod.commands = commands_mod
+        ext_mod.tasks = tasks_mod
 
         sys.modules["discord"] = discord_mod
         sys.modules["discord.ui"] = ui_mod
         sys.modules["discord.app_commands"] = app_commands_mod
         sys.modules["discord.ext"] = ext_mod
         sys.modules["discord.ext.commands"] = commands_mod
+        sys.modules["discord.ext.tasks"] = tasks_mod
 
 if "core.db_manager" not in sys.modules:
     core_pkg = sys.modules.get("core") or types.ModuleType("core")
@@ -661,7 +696,7 @@ class TestLevelingStore(unittest.IsolatedAsyncioTestCase):
     async def test_dashboard_builds_all_five_tabs(self):
         self.assertEqual(
             leveling.LevelingDashboardView.TABS,
-            ("general", "multipliers", "announcements", "rewards", "ignores"),
+            ("general", "curve", "antispam", "voice", "multipliers", "announcements", "rewards", "ignores"),
         )
         server_settings = InMemoryServerSettings(
             {
@@ -766,6 +801,244 @@ class TestLocalesAndStaticCompliance(unittest.TestCase):
         self.assertIsNotNone(tree)
         self.assertNotIn("discord.Embed", src)
         self.assertNotIn("Embed(", src)
+
+        # Also check all new helper modules for valid syntax and zero embeds
+        for mod_name in ("leveling_curves.py", "leveling_antispam.py", "leveling_import.py"):
+            mod_src = (PEBBLES_ROOT / mod_name).read_text(encoding="utf-8")
+            self.assertIsNotNone(ast.parse(mod_src, filename=mod_name))
+            self.assertNotIn("discord.Embed", mod_src)
+
+
+class TestLevelingCustomizations(unittest.IsolatedAsyncioTestCase):
+    def test_all_eight_xp_curves_and_max_level_cap(self):
+        from leveling_curves import (
+            CURVE_TYPES,
+            build_curve_preview_html,
+            format_curve_formula,
+            level_from_xp,
+            total_xp_for_level,
+            xp_for_level,
+        )
+
+        for ctype in CURVE_TYPES:
+            cfg = {"type": ctype, "base": 100, "step": 50, "max_level": 0}
+            xp0 = xp_for_level(0, cfg)
+            xp5 = xp_for_level(5, cfg)
+            self.assertGreater(xp0, 0, f"Curve {ctype} returned non-positive XP at level 0")
+            self.assertGreater(xp5, 0, f"Curve {ctype} returned non-positive XP at level 5")
+            tot10 = total_xp_for_level(10, cfg)
+            lvl, cur, needed = level_from_xp(tot10, cfg)
+            self.assertEqual(lvl, 10)
+            self.assertEqual(cur, 0)
+            self.assertGreater(needed, 0)
+            self.assertTrue(len(format_curve_formula(cfg)) > 0)
+
+        # Flat curve stays constant
+        flat_cfg = {"type": "flat", "base": 250}
+        self.assertEqual(xp_for_level(0, flat_cfg), 250)
+        self.assertEqual(xp_for_level(20, flat_cfg), 250)
+
+        # Max level cap clamps level_from_xp
+        capped_cfg = {"type": "linear", "base": 100, "step": 10, "max_level": 5}
+        lvl, cur, needed = level_from_xp(999_999, capped_cfg)
+        self.assertEqual(lvl, 5)
+        self.assertEqual(cur, needed)
+
+        # HTML preview includes inline SVG charts
+        html_out = build_curve_preview_html({"type": "exponential", "base": 100, "factor": 1.2})
+        self.assertIn("<svg", html_out)
+        self.assertIn("curve-card", html_out)
+
+    def test_antispam_duplicate_char_low_effort_and_burst(self):
+        from leveling_antispam import AntiSpamTracker
+
+        tracker = AntiSpamTracker()
+        cfg = {
+            "enabled": True,
+            "duplicate_enabled": True,
+            "duplicate_window_seconds": 120,
+            "duplicate_similarity": 0.9,
+            "duplicate_action": "zero_xp",
+            "char_spam_enabled": True,
+            "max_repeated_chars": 5,
+            "char_spam_action": "reduce_xp",
+            "char_spam_penalty_value": 50,
+            "low_effort_enabled": True,
+            "min_word_count": 2,
+            "low_effort_action": "subtract_xp",
+            "low_effort_penalty_value": 10,
+            "burst_enabled": True,
+            "burst_threshold": 2,
+            "burst_extra_cooldown": 45,
+        }
+
+        # First normal message passes
+        r1 = tracker.evaluate(1, 10, "hello everyone how are you", 20, cfg, now=100.0)
+        self.assertEqual(r1.xp_delta, 20)
+        self.assertEqual(r1.triggered_rules, [])
+
+        # Duplicate message gets zeroed
+        r2 = tracker.evaluate(1, 10, "hello everyone how are you", 20, cfg, now=110.0)
+        self.assertEqual(r2.xp_delta, 0)
+        self.assertIn("duplicate", r2.triggered_rules)
+
+        # Repeated character spam gets reduced by 50%
+        r3 = tracker.evaluate(1, 10, "woaaaaaaah cool stuff", 20, cfg, now=120.0)
+        self.assertEqual(r3.xp_delta, 10)
+        self.assertIn("char_spam", r3.triggered_rules)
+
+        # Low-effort single word subtracts XP
+        r4 = tracker.evaluate(1, 10, "nice", 20, cfg, now=130.0)
+        self.assertEqual(r4.xp_delta, -10)
+        self.assertIn("low_effort", r4.triggered_rules)
+
+        # Burst during cooldown triggers extra cooldown on threshold
+        self.assertEqual(tracker.record_cooldown_burst(1, 10, cfg), 0)
+        self.assertEqual(tracker.record_cooldown_burst(1, 10, cfg), 45)
+
+    async def test_importers_json_csv_screenshot_and_apply(self):
+        from leveling_import import (
+            apply_import_records,
+            extract_json_rows_from_ai_text,
+            match_screenshot_rows_to_members,
+            parse_export_bytes,
+        )
+
+        # Arcane-style JSON
+        arcane_json = json.dumps({"levels": [{"id": "111", "xp": 500, "level": 3}]}).encode()
+        recs = parse_export_bytes(arcane_json, "arcane_export.json")
+        self.assertEqual(len(recs), 1)
+        self.assertEqual(recs[0].user_id, 111)
+        self.assertEqual(recs[0].xp, 500)
+
+        # CSV export
+        csv_bytes = b"user_id,level,xp\n222,5,1200\n333,2,300\n"
+        csv_recs = parse_export_bytes(csv_bytes, "levels.csv")
+        self.assertEqual(len(csv_recs), 2)
+        self.assertEqual(csv_recs[0].user_id, 222)
+        self.assertEqual(csv_recs[0].level, 5)
+
+        # Screenshot AI output parsing + guild member matching
+        ai_text = '[{"username": "Alice", "level": 10, "xp": "12.5k"}, {"username": "GhostUser", "level": 4, "xp": 900}]'
+        rows = extract_json_rows_from_ai_text(ai_text)
+        self.assertEqual(rows[0]["xp"], 12500)
+        alice = types.SimpleNamespace(id=555, name="alice", global_name="Alice", display_name="Alice", bot=False)
+        matched = match_screenshot_rows_to_members(rows, [alice])
+        self.assertEqual(len(matched.matched), 1)
+        self.assertEqual(matched.matched[0].user_id, 555)
+        self.assertEqual(len(matched.unmatched), 1)
+
+        # Apply records to offline store with level conversion on flat curve
+        mem_db = InMemoryDB()
+        store = LevelingStore(db_manager=mem_db)
+        summary = await apply_import_records(
+            store,
+            99,
+            csv_recs,
+            strategy="overwrite",
+            value_mode="level",
+            curve_config={"type": "flat", "base": 100},
+        )
+        self.assertEqual(summary["imported"], 2)
+        u222 = await store.get_user_stats(99, 222)
+        self.assertEqual(u222["xp"], 500)  # 5 levels * 100 flat XP
+
+    async def test_periodic_leaderboards_auto_delete_old_periods_and_decay(self):
+        import datetime
+
+        mem_db = InMemoryDB()
+        store = LevelingStore(db_manager=mem_db)
+
+        week1 = datetime.datetime(2026, 1, 5, 12, 0, tzinfo=datetime.timezone.utc)
+        week2 = datetime.datetime(2026, 1, 19, 12, 0, tzinfo=datetime.timezone.utc)
+
+        await store.add_xp(10, 1, 500, track_weekly=True, track_monthly=True, now=week1)
+        # Verify week 1 leaderboard has user 1
+        wk1_entries, wk1_total = await store.get_leaderboard(10, period="weekly", now=week1)
+        self.assertEqual(wk1_total, 1)
+        self.assertEqual(wk1_entries[0]["xp"], 500)
+
+        # In week 2, adding XP replaces old week bucket (auto-deleting week 1 data!)
+        await store.add_xp(10, 2, 200, track_weekly=True, track_monthly=True, now=week2)
+        wk1_after, _ = await store.get_leaderboard(10, period="weekly", now=week1)
+        self.assertEqual(wk1_after, [])
+        wk2_entries, wk2_total = await store.get_leaderboard(10, period="weekly", now=week2)
+        self.assertEqual(wk2_total, 1)
+        self.assertEqual(wk2_entries[0]["user_id"], 2)
+
+        # Decay: user 1 has been inactive since Jan 5; on Jan 25 (20 days later), 10% decay applies
+        jan25 = datetime.datetime(2026, 1, 25, 12, 0, tzinfo=datetime.timezone.utc)
+        decayed = await store.apply_inactivity_decay(
+            10, inactive_days=14, mode="percent", amount=10.0, min_xp=100, now=jan25
+        )
+        self.assertEqual(decayed, 1)
+        u1 = await store.get_user_stats(10, 1)
+        self.assertEqual(u1["xp"], 450)
+
+    async def test_voice_xp_tick_and_topgg_voter_boost(self):
+        mem_db = InMemoryDB()
+        store = LevelingStore(db_manager=mem_db)
+        bot = MagicMock()
+        bot.user = types.SimpleNamespace(id=9999)
+        bot.server_settings = MagicMock()
+        bot.server_settings.get_settings = AsyncMock(
+            return_value={
+                "language": "en",
+                "leveling": {
+                    "enabled": True,
+                    "voice_enabled": True,
+                    "voice_xp_per_minute": 20,
+                    "voice_min_members": 2,
+                    "voice_ignore_muted": True,
+                    "voice_ignore_deafened": True,
+                    "voter_boost_enabled": True,
+                    "voter_boost_percent": 10,
+                },
+            }
+        )
+        cog = LevelingCog(bot, store=store)
+
+        # Mark user 1001 as an active Top.gg voter
+        leveling.mark_topgg_voter_active(1001)
+        leveling._VOTER_CACHE[1002] = (False, 10**12)
+
+        m1 = types.SimpleNamespace(
+            id=1001,
+            bot=False,
+            roles=[],
+            mention="<@1001>",
+            voice=types.SimpleNamespace(self_mute=False, mute=False, self_deaf=False, deaf=False),
+        )
+        m2 = types.SimpleNamespace(
+            id=1002,
+            bot=False,
+            roles=[],
+            mention="<@1002>",
+            voice=types.SimpleNamespace(self_mute=True, mute=False, self_deaf=False, deaf=False),
+        )
+        vc = types.SimpleNamespace(id=500, category_id=None, members=[m1, m2])
+        guild = types.SimpleNamespace(id=77, name="TestGuild", afk_channel=None, voice_channels=[vc])
+
+        awarded = await cog.process_voice_tick_for_guild(guild)
+        self.assertEqual(awarded, 1)  # m2 is muted so ignored; m1 gets 20 * 1.10 = 22 XP
+        u1 = await store.get_user_stats(77, 1001)
+        self.assertEqual(u1["xp"], 22)
+        u2 = await store.get_user_stats(77, 1002)
+        self.assertEqual(u2["xp"], 0)
+
+    def test_all_referenced_locale_keys_exist_in_all_languages(self):
+        import re
+
+        src = (PEBBLES_ROOT / "leveling.py").read_text(encoding="utf-8")
+        # Extract get_string("leveling....") literal keys
+        keys = set(re.findall(r'get_string\(\s*["\'](leveling\.[a-zA-Z0-9_.]+)["\']', src))
+        for lang in ("en", "de", "pl"):
+            data = json.loads((PEBBLES_ROOT / "locales" / f"{lang}.json").read_text(encoding="utf-8"))
+            for key in keys:
+                cur = data
+                for part in key.split("."):
+                    self.assertIn(part, cur, f"Missing locale key '{key}' in {lang}.json")
+                    cur = cur[part]
 
 
 if __name__ == "__main__":
