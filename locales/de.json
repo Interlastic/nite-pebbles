@@ -1081,7 +1081,8 @@
       "ai_reasons_block": "**Hinweise vom Scan:**\n{reasons}",
       "partial_failed_note": "<:wn:1520360511039082537> **{count}** Datei(en) konnten nicht gelesen werden.",
       "stage_preparing": "Server-Mitgliederliste wird vorbereitet...",
-      "stage_scanning": "Hochgeladene Dateien werden gelesen..."
+      "stage_scanning": "Hochgeladene Dateien werden gelesen...",
+      "stage_verifying": "Level werden bildübergreifend überprüft..."
     }
   },
   "serverinfo": {

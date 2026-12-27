@@ -1081,7 +1081,8 @@
       "ai_reasons_block": "**Uwagi ze skanowania:**\n{reasons}",
       "partial_failed_note": "<:wn:1520360511039082537> Nie udało się odczytać **{count}** pliku(ów).",
       "stage_preparing": "Przygotowywanie listy członków serwera...",
-      "stage_scanning": "Odczytywanie przesłanych plików..."
+      "stage_scanning": "Odczytywanie przesłanych plików...",
+      "stage_verifying": "Sprawdzanie spójności poziomów między zrzutami..."
     }
   },
   "serverinfo": {

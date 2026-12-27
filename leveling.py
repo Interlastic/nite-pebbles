@@ -48,6 +48,7 @@ from leveling_import import (
     fetch_api_leaderboard,
     parse_export_bytes,
     parse_leaderboard_screenshot,
+    parse_leaderboard_screenshots_batch,
 )
 from locales import get_string, resolve_locale
 from pebble_utils import register_dashboard_button, unregister_dashboard_button
@@ -1869,6 +1870,7 @@ class LevelingImportWizardView(ui.LayoutView):
         self.unmatched_count: int = 0
         self.ai_reasons: List[str] = []
         self.last_error: Optional[Exception] = None
+        self.anchor_state: Dict[str, Any] = {}
         self.collected: Dict[int, ImportRecord] = {}
         self.message: Optional[discord.Message] = None
         self._build_view()
@@ -1901,11 +1903,11 @@ class LevelingImportWizardView(ui.LayoutView):
     ) -> ui.LayoutView:
         """Build a live Components V2 progress card while reading uploaded files."""
         bar = build_progress_bar(done, max(1, total), length=14)
-        stage_key = (
-            "leveling.import.stage_preparing"
-            if stage == "preparing"
-            else "leveling.import.stage_scanning"
-        )
+        stage_map = {
+            "preparing": "leveling.import.stage_preparing",
+            "verifying": "leveling.import.stage_verifying",
+        }
+        stage_key = stage_map.get(stage, "leveling.import.stage_scanning")
         stage_text = get_string(stage_key, self.lang)
         body = get_string(
             "leveling.import.processing_desc",
@@ -1944,9 +1946,6 @@ class LevelingImportWizardView(ui.LayoutView):
             self._build_view()
             return
 
-        sem = asyncio.Semaphore(3)
-        completed = 0
-
         # Ensure full guild member list is loaded before matching screenshot usernames
         guild_members = list(getattr(self.guild, "members", []) or [])
         if not getattr(self.guild, "chunked", True) and hasattr(self.guild, "chunk"):
@@ -1964,29 +1963,23 @@ class LevelingImportWizardView(ui.LayoutView):
         if progress_callback is not None:
             await progress_callback(0, total, "scanning")
 
-        async def _process_one(att: discord.Attachment) -> None:
-            nonlocal completed
+        image_items: List[Tuple[str, str]] = []
+        data_atts: List[discord.Attachment] = []
+        for att in batch:
             ct = (att.content_type or "").lower()
             fname = (att.filename or "").lower()
             is_image = ct.startswith("image/") or fname.endswith((".png", ".jpg", ".jpeg", ".webp"))
-            async with sem:
+            if is_image:
+                image_items.append((att.url, ct if ct.startswith("image/") else "image/png"))
+            else:
+                data_atts.append(att)
+
+        completed_data = 0
+
+        if data_atts:
+            for att in data_atts:
                 try:
-                    if is_image:
-                        res = await asyncio.wait_for(
-                            parse_leaderboard_screenshot(
-                                att.url,
-                                guild_members,
-                                image_mime=ct if ct.startswith("image/") else "image/png",
-                            ),
-                            timeout=45.0,
-                        )
-                        self.files_processed += 1
-                        self.unmatched_count += len(res.unmatched)
-                        if res.reason and res.reason not in self.ai_reasons:
-                            self.ai_reasons.append(res.reason)
-                        for rec in res.matched:
-                            self.collected[rec.user_id] = rec
-                    elif att.size <= 5 * 1024 * 1024:
+                    if att.size <= 5 * 1024 * 1024:
                         raw = await asyncio.wait_for(att.read(), timeout=15.0)
                         recs = parse_export_bytes(raw, filename=att.filename)
                         self.files_processed += 1
@@ -1998,11 +1991,33 @@ class LevelingImportWizardView(ui.LayoutView):
                     self.files_failed += 1
                     self.last_error = exc
                 finally:
-                    completed += 1
-                    if progress_callback is not None and completed < total:
-                        await progress_callback(completed, total, "scanning")
+                    completed_data += 1
+                    if progress_callback is not None and (completed_data < total):
+                        await progress_callback(completed_data, total, "scanning")
 
-        await asyncio.gather(*(_process_one(att) for att in batch))
+        if image_items:
+            async def _img_progress(img_done: int, img_total: int, stage: str = "scanning") -> None:
+                if progress_callback is not None:
+                    await progress_callback(min(total, completed_data + img_done), total, stage)
+
+            res, proc_cnt, fail_cnt, reasons, last_err = await parse_leaderboard_screenshots_batch(
+                image_items,
+                guild_members,
+                bot_hint=self.selected_bot,
+                progress_callback=_img_progress,
+                anchor_state=self.anchor_state,
+            )
+            self.files_processed += proc_cnt
+            self.files_failed += fail_cnt
+            self.unmatched_count += len(res.unmatched)
+            for reason in reasons:
+                if reason not in self.ai_reasons:
+                    self.ai_reasons.append(reason)
+            if last_err is not None:
+                self.last_error = last_err
+            for rec in res.matched:
+                self.collected[rec.user_id] = rec
+
         self._build_view()
 
     def _build_view(self) -> None:

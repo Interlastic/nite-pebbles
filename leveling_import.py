@@ -374,49 +374,74 @@ def parse_export_csv(text: str) -> List[ImportRecord]:
 # 3. Screenshot Import (Vision AI + Guild Member Matching)
 # ---------------------------------------------------------------------------
 
+_BOT_LAYOUT_HINTS: Dict[str, str] = {
+    "arcane": (
+        "Bot hint: Arcane leaderboard. Typical columns left-to-right: "
+        "Rank (#1, #2...), Username, Level (the SMALLER integer, e.g. 1-100), "
+        "Messages (the LARGER integer under a speech-bubble icon, often with K like 6K or 289). "
+        "NEVER put the Messages column into 'level' or 'xp'!"
+    ),
+    "mee6": (
+        "Bot hint: MEE6 leaderboard. Typical columns: Rank, Username, Messages, "
+        "Experience (XP), and Level (usually in a circle badge on the right). "
+        "Do not confuse Messages with Level or XP."
+    ),
+    "amari": (
+        "Bot hint: AmariBot leaderboard. Typical columns: Rank, Username, Exp (XP), Level."
+    ),
+    "lurkr": (
+        "Bot hint: Lurkr leaderboard. Typical columns: Rank, Username, Level, XP."
+    ),
+}
+
 _SCREENSHOT_PROMPT = (
     "You are extracting Discord leveling leaderboard rows from a screenshot "
     "(e.g., Arcane, MEE6, AmariBot, ProBot, Lurkr, Tatsu).\n"
     "Return ONLY a single valid JSON object (no markdown fences, no prose) with this exact shape:\n"
-    '{"rows": [{"username": "string", "level": 10, "xp": null}], "reason": null}\n'
+    '{"has_headers": true, "layout": "Rank | Username | Level | Messages", '
+    '"rows": [{"rank": 1, "username": "string", "level": 10, "xp": null}], "reason": null}\n'
     "Rules:\n"
-    "- ONLY fill \"xp\" if there is a column explicitly labeled XP / Experience. "
-    "NEVER put message counts (e.g., under a chat/speech bubble icon or 'Messages'/'Msgs' column) into \"xp\" — set \"xp\": null instead.\n"
+    "- Set \"has_headers\": true ONLY if column headers (like 'Level', 'XP', 'Messages', or a speech-bubble icon) are visible in THIS image; otherwise false.\n"
+    "- Describe the columns left-to-right in \"layout\" (or null if no headers).\n"
+    "- Always include \"rank\" (the #1, 2., 3. position integer on the left) if visible, else null.\n"
+    "- When a row has TWO numbers (e.g. '7' and '289'), the SMALLER number is almost always Level and the LARGER number is Messages sent. "
+    "NEVER put message counts into \"level\" or \"xp\"!\n"
+    "- ONLY fill \"xp\" if there is a column explicitly labeled XP / Experience; otherwise set \"xp\": null.\n"
     "- Convert compact suffixes (e.g. 12.5k -> 12500, 1.2M -> 1200000). Use null if a field is missing.\n"
     "- Remove leading @ and rank numbers from usernames. Skip header rows and bots.\n"
     "- If no readable leaderboard entries are visible (e.g. wrong image, too blurry, cropped, no levels/XP shown), "
-    'return {"rows": [], "reason": "<short, clear explanation for the user>"}.'
+    'return {"has_headers": false, "layout": null, "rows": [], "reason": "<short, clear explanation for the user>"}.'
 )
 
 _RETRY_PROMPT = (
     "Your previous response was not valid JSON. "
     "Return ONLY a single raw JSON object with no markdown or extra text: "
-    '{"rows": [{"username": "...", "level": 1, "xp": 100}], "reason": null}'
+    '{"has_headers": false, "layout": null, "rows": [{"rank": 1, "username": "...", "level": 1, "xp": null}], "reason": null}'
 )
 
 _JSON_OBJ_RE = re.compile(r"\{.*\}", re.DOTALL)
 _JSON_ARRAY_RE = re.compile(r"\[.*\]", re.DOTALL)
 
 
-def extract_ai_payload_from_text(raw_text: str) -> Tuple[List[Dict[str, Any]], Optional[str], bool]:
-    """Parse Vision AI output into `(rows, reason, is_valid_json)`.
+def extract_ai_scan_meta(
+    raw_text: str,
+) -> Tuple[List[Dict[str, Any]], Optional[str], bool, Optional[str], bool]:
+    """Parse Vision AI output into `(rows, reason, has_headers, layout, is_valid_json)`.
 
-    Accepts either `{"rows": [...], "reason": ...}` or a bare JSON array `[...]`.
+    Accepts either `{"has_headers": ..., "layout": ..., "rows": [...], "reason": ...}`
+    or a bare JSON array `[...]`.
     """
     text = (raw_text or "").strip()
     if not text:
-        return [], None, False
+        return [], None, False, None, False
 
     parsed: Any = None
-    for candidate in (text,):
-        try:
-            parsed = json.loads(candidate)
-            break
-        except json.JSONDecodeError:
-            pass
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError:
+        pass
 
     if parsed is None:
-        # Try extracting JSON object or array from surrounding text/fences
         m_obj = _JSON_OBJ_RE.search(text)
         if m_obj:
             try:
@@ -432,9 +457,11 @@ def extract_ai_payload_from_text(raw_text: str) -> Tuple[List[Dict[str, Any]], O
                 parsed = None
 
     if parsed is None:
-        return [], None, False
+        return [], None, False, None, False
 
     reason: Optional[str] = None
+    has_headers = False
+    layout: Optional[str] = None
     raw_rows: Any = None
     if isinstance(parsed, dict):
         if "rows" in parsed and isinstance(parsed["rows"], list):
@@ -442,14 +469,18 @@ def extract_ai_payload_from_text(raw_text: str) -> Tuple[List[Dict[str, Any]], O
         elif "entries" in parsed and isinstance(parsed["entries"], list):
             raw_rows = parsed["entries"]
         else:
-            return [], None, False
+            return [], None, False, None, False
         raw_reason = parsed.get("reason")
         if isinstance(raw_reason, str) and raw_reason.strip():
             reason = raw_reason.strip()[:300]
+        has_headers = bool(parsed.get("has_headers", False))
+        raw_layout = parsed.get("layout")
+        if isinstance(raw_layout, str) and raw_layout.strip():
+            layout = raw_layout.strip()[:200]
     elif isinstance(parsed, list):
         raw_rows = parsed
     else:
-        return [], None, False
+        return [], None, False, None, False
 
     cleaned: List[Dict[str, Any]] = []
     for item in raw_rows:
@@ -460,10 +491,17 @@ def extract_ai_payload_from_text(raw_text: str) -> Tuple[List[Dict[str, Any]], O
             continue
         xp = _parse_int(item.get("xp"))
         lvl = _parse_int(item.get("level"))
+        rank = _parse_int(item.get("rank"))
         if xp is None and lvl is None:
             continue
-        cleaned.append({"username": uname, "level": lvl, "xp": xp})
-    return cleaned, reason, True
+        cleaned.append({"rank": rank, "username": uname, "level": lvl, "xp": xp})
+    return cleaned, reason, has_headers, layout, True
+
+
+def extract_ai_payload_from_text(raw_text: str) -> Tuple[List[Dict[str, Any]], Optional[str], bool]:
+    """Parse Vision AI output into `(rows, reason, is_valid_json)`."""
+    rows, reason, _, _, is_valid = extract_ai_scan_meta(raw_text)
+    return rows, reason, is_valid
 
 
 def extract_json_rows_from_ai_text(raw_text: str) -> List[Dict[str, Any]]:
@@ -634,20 +672,44 @@ def match_screenshot_rows_to_members(
     return result
 
 
-async def parse_leaderboard_screenshot(
+@dataclass
+class ScreenshotScanRaw:
+    """Raw Vision AI extraction from a single screenshot before member matching."""
+
+    url: str
+    mime: str = "image/png"
+    rows: List[Dict[str, Any]] = field(default_factory=list)
+    reason: Optional[str] = None
+    has_headers: bool = False
+    layout: Optional[str] = None
+    error: Optional[Exception] = None
+
+
+def _build_screenshot_prompt(
+    *,
+    bot_hint: Optional[str] = None,
+    context_note: Optional[str] = None,
+) -> str:
+    parts = [_SCREENSHOT_PROMPT]
+    hint_text = _BOT_LAYOUT_HINTS.get((bot_hint or "").strip().lower())
+    if hint_text:
+        parts.append(hint_text)
+    if context_note:
+        parts.append(context_note)
+    return "\n\n".join(parts)
+
+
+async def scan_screenshot_raw(
     image_url: str,
-    members: Iterable[Any],
     *,
     image_mime: str = "image/png",
+    bot_hint: Optional[str] = None,
+    context_note: Optional[str] = None,
     model: str = "nite",
     max_retries: int = 1,
     ai_chat_factory: Optional[Any] = None,
-) -> ScreenshotMatchResult:
-    """Extract leaderboard rows from a screenshot using NiteBot's local 'nite' model.
-
-    Retries if the AI produces malformed JSON. Raises `RuntimeError` if output
-    remains malformed after retries so NiteBot's error handler can log it with an Error ID.
-    """
+) -> ScreenshotScanRaw:
+    """Extract raw leaderboard rows + column layout metadata from one screenshot."""
     if ai_chat_factory is None:
         try:
             from core.ai_system import chat as ai_chat_factory
@@ -662,12 +724,13 @@ async def parse_leaderboard_screenshot(
         system_prompt="You are a precise leaderboard data extractor. Output valid JSON only.",
         include_base_prompt=False,
     )
+    prompt = _build_screenshot_prompt(bot_hint=bot_hint, context_note=context_note)
 
     last_raw = ""
     for attempt in range(max(0, int(max_retries)) + 1):
         if attempt == 0:
             resp = await session.send(
-                prompt=_SCREENSHOT_PROMPT,
+                prompt=prompt,
                 stream=False,
                 model=model,
                 image=image_url,
@@ -682,11 +745,267 @@ async def parse_leaderboard_screenshot(
                 include_base_prompt=False,
             )
         last_raw = getattr(resp, "text", None) or str(resp or "")
-        rows, reason, is_valid = extract_ai_payload_from_text(last_raw)
+        rows, reason, has_headers, layout, is_valid = extract_ai_scan_meta(last_raw)
         if is_valid:
-            return match_screenshot_rows_to_members(rows, members, reason=reason)
+            return ScreenshotScanRaw(
+                url=image_url,
+                mime=image_mime,
+                rows=rows,
+                reason=reason,
+                has_headers=has_headers,
+                layout=layout,
+            )
 
     raise RuntimeError(f"Malformed AI response while scanning screenshot: {last_raw[:160]!r}")
+
+
+def find_anchor_context(scans: List[ScreenshotScanRaw]) -> Tuple[Optional[str], Optional[int], Optional[int]]:
+    """Find the ground-truth `(layout, max_level_ceiling, anchor_min_rank)` across a batch of screenshots.
+
+    Prefers screenshots where column headers are visible (`has_headers=True`) or that contain
+    Rank #1 (lowest rank numbers). Works regardless of image upload order.
+    """
+    valid = [s for s in scans if s.error is None and s.rows]
+    if not valid:
+        return None, None, None
+
+    def _min_rank(s: ScreenshotScanRaw) -> int:
+        ranks = [r["rank"] for r in s.rows if isinstance(r.get("rank"), int) and r["rank"] >= 1]
+        return min(ranks) if ranks else 999_999
+
+    def _max_level(s: ScreenshotScanRaw) -> Optional[int]:
+        lvls = [r["level"] for r in s.rows if isinstance(r.get("level"), int)]
+        return max(lvls) if lvls else None
+
+    # Layout comes from any screenshot with visible headers (prefer lowest rank)
+    header_scans = sorted([s for s in valid if s.has_headers], key=_min_rank)
+    anchor_layout = next((s.layout for s in header_scans if s.layout), None)
+    if anchor_layout is None:
+        anchor_layout = next((s.layout for s in valid if s.layout), None)
+
+    # Ground-truth ceiling comes from the screenshot with Rank #1 (or lowest rank + headers)
+    ranked_top = sorted(valid, key=lambda s: (0 if s.has_headers else 1, _min_rank(s)))
+    anchor_scan = ranked_top[0]
+    anchor_min_rank = _min_rank(anchor_scan)
+    anchor_max_lvl = _max_level(anchor_scan)
+
+    # Only trust anchor_max_lvl as a strict ceiling if the anchor either has headers OR starts at rank <= 5
+    if not anchor_scan.has_headers and anchor_min_rank > 5:
+        anchor_max_lvl = None
+
+    return anchor_layout, anchor_max_lvl, (anchor_min_rank if anchor_min_rank < 999_999 else None)
+
+
+def find_suspect_scan_indices(
+    scans: List[ScreenshotScanRaw],
+    anchor_max_lvl: Optional[int],
+    anchor_min_rank: Optional[int],
+) -> List[int]:
+    """Identify screenshot indices whose extracted levels contradict the anchor/header screenshot."""
+    if anchor_max_lvl is None:
+        return []
+    suspect: List[int] = []
+    for idx, s in enumerate(scans):
+        if s.error is not None or not s.rows or s.has_headers:
+            continue
+        lvls = [r["level"] for r in s.rows if isinstance(r.get("level"), int)]
+        if not lvls:
+            continue
+        ranks = [r["rank"] for r in s.rows if isinstance(r.get("rank"), int) and r["rank"] >= 1]
+        s_min_rank = min(ranks) if ranks else None
+
+        # If this scrolled screenshot has any level strictly higher than the Rank #1 / header ceiling,
+        # the AI almost certainly read Messages instead of Level!
+        if max(lvls) > anchor_max_lvl:
+            if s_min_rank is None or anchor_min_rank is None or s_min_rank > anchor_min_rank:
+                suspect.append(idx)
+    return suspect
+
+
+async def parse_leaderboard_screenshot(
+    image_url: str,
+    members: Iterable[Any],
+    *,
+    image_mime: str = "image/png",
+    bot_hint: Optional[str] = None,
+    model: str = "nite",
+    max_retries: int = 1,
+    ai_chat_factory: Optional[Any] = None,
+) -> ScreenshotMatchResult:
+    """Extract leaderboard rows from a single screenshot using NiteBot's local 'nite' model."""
+    scan = await scan_screenshot_raw(
+        image_url,
+        image_mime=image_mime,
+        bot_hint=bot_hint,
+        model=model,
+        max_retries=max_retries,
+        ai_chat_factory=ai_chat_factory,
+    )
+    return match_screenshot_rows_to_members(scan.rows, members, reason=scan.reason)
+
+
+async def parse_leaderboard_screenshots_batch(
+    image_items: List[Tuple[str, str]],
+    members: Iterable[Any],
+    *,
+    bot_hint: Optional[str] = None,
+    model: str = "nite",
+    per_image_timeout: float = 45.0,
+    progress_callback: Optional[Any] = None,
+    ai_chat_factory: Optional[Any] = None,
+    anchor_state: Optional[Dict[str, Any]] = None,
+) -> Tuple[ScreenshotMatchResult, int, int, List[str], Optional[Exception]]:
+    """Scan a batch of leaderboard screenshots with cross-image context linking.
+
+    1. Pass 1 scans all screenshots concurrently (3 at a time) with bot layout hints
+       (and any prior batch anchor context if provided via `anchor_state`).
+    2. Extracts ground-truth column layout and Rank #1 level ceiling from whichever image
+       contains the headers / top ranks (works regardless of upload order).
+    3. Pass 2 automatically re-scans any scrolled screenshot whose levels exceed the
+       Rank #1 ceiling (e.g. when Messages were mistaken for Level) using the linked
+       column layout and ceiling from the header screenshot.
+
+    Returns `(match_result, processed_count, failed_count, ai_reasons, last_error)`.
+    """
+    total = len(image_items)
+    if total == 0:
+        return ScreenshotMatchResult(), 0, 0, [], None
+
+    prior_layout = anchor_state.get("layout") if isinstance(anchor_state, dict) else None
+    prior_max_lvl = anchor_state.get("max_level") if isinstance(anchor_state, dict) else None
+    prior_min_rank = anchor_state.get("min_rank") if isinstance(anchor_state, dict) else None
+
+    initial_ctx: Optional[str] = None
+    if prior_max_lvl is not None:
+        layout_part = f"Detected columns from an earlier header screenshot: {prior_layout}. " if prior_layout else ""
+        initial_ctx = (
+            f"CONTEXT FROM EARLIER SCREENSHOTS IN THIS SAME IMPORT: {layout_part}"
+            f"Rank #{prior_min_rank or 1} is Level {prior_max_lvl}. "
+            f"Do NOT confuse Messages count with Level."
+        )
+
+    sem = asyncio.Semaphore(3)
+    scans: List[Optional[ScreenshotScanRaw]] = [None] * total
+    completed = 0
+
+    async def _scan_one(idx: int, url: str, mime: str) -> None:
+        nonlocal completed
+        async with sem:
+            try:
+                scans[idx] = await asyncio.wait_for(
+                    scan_screenshot_raw(
+                        url,
+                        image_mime=mime,
+                        bot_hint=bot_hint,
+                        context_note=initial_ctx,
+                        model=model,
+                        ai_chat_factory=ai_chat_factory,
+                    ),
+                    timeout=per_image_timeout,
+                )
+            except Exception as exc:
+                scans[idx] = ScreenshotScanRaw(url=url, mime=mime, error=exc)
+            finally:
+                completed += 1
+                if progress_callback is not None and completed < total:
+                    await progress_callback(completed, total, "scanning")
+
+    await asyncio.gather(*(_scan_one(i, u, m) for i, (u, m) in enumerate(image_items)))
+    resolved_scans: List[ScreenshotScanRaw] = [
+        s if s is not None else ScreenshotScanRaw(url=image_items[i][0], mime=image_items[i][1])
+        for i, s in enumerate(scans)
+    ]
+
+    # Cross-image context linking: detect header/top-rank anchor & merge with any prior batch anchor
+    batch_layout, batch_max_lvl, batch_min_rank = find_anchor_context(resolved_scans)
+    anchor_layout = batch_layout or prior_layout
+    if batch_max_lvl is not None and (
+        prior_max_lvl is None
+        or (batch_min_rank is not None and (prior_min_rank is None or batch_min_rank < prior_min_rank))
+    ):
+        anchor_max_lvl = batch_max_lvl
+        anchor_min_rank = batch_min_rank
+    else:
+        anchor_max_lvl = prior_max_lvl if prior_max_lvl is not None else batch_max_lvl
+        anchor_min_rank = prior_min_rank if prior_min_rank is not None else batch_min_rank
+
+    if isinstance(anchor_state, dict):
+        if anchor_layout:
+            anchor_state["layout"] = anchor_layout
+        if anchor_max_lvl is not None:
+            anchor_state["max_level"] = anchor_max_lvl
+        if anchor_min_rank is not None:
+            anchor_state["min_rank"] = anchor_min_rank
+
+    suspect_indices = find_suspect_scan_indices(resolved_scans, anchor_max_lvl, anchor_min_rank)
+
+    if suspect_indices and anchor_max_lvl is not None:
+        if progress_callback is not None:
+            await progress_callback(total, total, "verifying")
+
+        async def _rescan_one(idx: int) -> None:
+            old = resolved_scans[idx]
+            bad_lvls = [r["level"] for r in old.rows if isinstance(r.get("level"), int)]
+            sample_bad = max(bad_lvls) if bad_lvls else "?"
+            layout_part = f"Detected columns from the header screenshot: {anchor_layout}. " if anchor_layout else ""
+            ctx_note = (
+                f"IMPORTANT CROSS-IMAGE CORRECTION: {layout_part}"
+                f"In the top leaderboard screenshot, Rank #{anchor_min_rank or 1} is Level {anchor_max_lvl}. "
+                f"This scrolled screenshot shows lower ranks, so EVERY level in this image MUST be <= {anchor_max_lvl}. "
+                f"A previous read mistakenly extracted level {sample_bad}, which is actually the Messages count! "
+                f"Re-read this image carefully: pick the SMALLER number (Level, <= {anchor_max_lvl}), NOT the Messages count, "
+                f"and set \"xp\": null unless an explicit XP column is shown."
+            )
+            async with sem:
+                try:
+                    rescanned = await asyncio.wait_for(
+                        scan_screenshot_raw(
+                            old.url,
+                            image_mime=old.mime,
+                            bot_hint=bot_hint,
+                            context_note=ctx_note,
+                            model=model,
+                            ai_chat_factory=ai_chat_factory,
+                        ),
+                        timeout=per_image_timeout,
+                    )
+                    resolved_scans[idx] = rescanned
+                except Exception:
+                    pass
+
+        await asyncio.gather(*(_rescan_one(i) for i in suspect_indices))
+
+    # Merge rows across all screenshots (guarding against any remaining impossible levels > anchor_max_lvl)
+    merged_rows: List[Dict[str, Any]] = []
+    ai_reasons: List[str] = []
+    processed = 0
+    failed = 0
+    last_error: Optional[Exception] = None
+
+    for s in resolved_scans:
+        if s.error is not None:
+            failed += 1
+            last_error = s.error
+            continue
+        processed += 1
+        if s.reason and s.reason not in ai_reasons:
+            ai_reasons.append(s.reason)
+        for row in s.rows:
+            lvl = row.get("level")
+            rank = row.get("rank")
+            # Final safety guard: never allow a lower-ranked row to exceed the Rank #1 ceiling
+            if (
+                anchor_max_lvl is not None
+                and isinstance(lvl, int)
+                and lvl > anchor_max_lvl
+                and not s.has_headers
+                and (rank is None or anchor_min_rank is None or rank > anchor_min_rank)
+            ):
+                continue
+            merged_rows.append(row)
+
+    match_res = match_screenshot_rows_to_members(merged_rows, members)
+    return match_res, processed, failed, ai_reasons, last_error
 
 
 # ---------------------------------------------------------------------------

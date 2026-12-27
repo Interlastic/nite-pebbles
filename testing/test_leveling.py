@@ -1026,6 +1026,115 @@ class TestLevelingCustomizations(unittest.IsolatedAsyncioTestCase):
         u2 = await store.get_user_stats(77, 1002)
         self.assertEqual(u2["xp"], 0)
 
+    async def test_cross_image_linked_batch_rescan_and_multi_batch_anchor(self):
+        from leveling_import import (
+            parse_leaderboard_screenshots_batch,
+        )
+
+        # Simulate:
+        # - img_scrolled (uploaded FIRST, no headers, Rank #20) initially mistakes Messages=289 for Level
+        # - img_header (uploaded SECOND, has headers, Rank #1 = Level 41)
+        # Pass 2 should detect the contradiction, re-scan img_scrolled with the Rank #1 ceiling, and fix Level 289 -> 11.
+        # Then Batch 2 (another scrolled image) should inherit anchor_state on Pass 1!
+        prompts_seen = []
+
+        class _FakeSession:
+            async def send(self, *, prompt="", image=None, **kwargs):
+                prompts_seen.append((image, prompt))
+                if image == "https://cdn.example/header.png":
+                    payload = {
+                        "has_headers": True,
+                        "layout": "Rank | User | Level | Messages",
+                        "rows": [
+                            {"rank": 1, "username": "TopPlayer", "level": 41, "xp": None},
+                            {"rank": 2, "username": "RunnerUp", "level": 35, "xp": None},
+                        ],
+                        "reason": None,
+                    }
+                elif image == "https://cdn.example/scrolled.png":
+                    if "CROSS-IMAGE CORRECTION" in prompt:
+                        payload = {
+                            "has_headers": False,
+                            "layout": "Rank | User | Level | Messages",
+                            "rows": [
+                                {"rank": 20, "username": "MidPlayer", "level": 11, "xp": None},
+                            ],
+                            "reason": None,
+                        }
+                    else:
+                        # Mistakenly read Messages (289) as level on Pass 1
+                        payload = {
+                            "has_headers": False,
+                            "layout": None,
+                            "rows": [
+                                {"rank": 20, "username": "MidPlayer", "level": 289, "xp": None},
+                            ],
+                            "reason": None,
+                        }
+                elif image == "https://cdn.example/batch2.png":
+                    # Should receive prior anchor context on Pass 1
+                    assert "Level 41" in prompt
+                    payload = {
+                        "has_headers": False,
+                        "layout": None,
+                        "rows": [
+                            {"rank": 30, "username": "LowPlayer", "level": 7, "xp": None},
+                        ],
+                        "reason": None,
+                    }
+                else:
+                    payload = {"has_headers": False, "layout": None, "rows": [], "reason": None}
+                return types.SimpleNamespace(text=json.dumps(payload))
+
+        members = [
+            types.SimpleNamespace(id=1, name="topplayer", global_name="TopPlayer", display_name="TopPlayer", bot=False),
+            types.SimpleNamespace(id=2, name="runnerup", global_name="RunnerUp", display_name="RunnerUp", bot=False),
+            types.SimpleNamespace(id=3, name="midplayer", global_name="MidPlayer", display_name="MidPlayer", bot=False),
+            types.SimpleNamespace(id=4, name="lowplayer", global_name="LowPlayer", display_name="LowPlayer", bot=False),
+        ]
+
+        stages = []
+
+        async def _progress(done, total, stage="scanning"):
+            stages.append(stage)
+
+        anchor_state = {}
+        res1, proc1, fail1, reasons1, err1 = await parse_leaderboard_screenshots_batch(
+            [
+                ("https://cdn.example/scrolled.png", "image/png"),
+                ("https://cdn.example/header.png", "image/png"),
+            ],
+            members,
+            bot_hint="arcane",
+            progress_callback=_progress,
+            ai_chat_factory=lambda **kw: _FakeSession(),
+            anchor_state=anchor_state,
+        )
+
+        self.assertEqual(proc1, 2)
+        self.assertEqual(fail1, 0)
+        self.assertIsNone(err1)
+        self.assertIn("verifying", stages)
+        self.assertEqual(anchor_state.get("max_level"), 41)
+        self.assertEqual(anchor_state.get("min_rank"), 1)
+        by_uid = {r.user_id: r for r in res1.matched}
+        self.assertEqual(by_uid[1].level, 41)
+        self.assertEqual(by_uid[2].level, 35)
+        self.assertEqual(by_uid[3].level, 11)  # Re-scanned and corrected from 289 -> 11!
+
+        # Batch 2 inherits anchor_state automatically
+        res2, proc2, fail2, _, _ = await parse_leaderboard_screenshots_batch(
+            [("https://cdn.example/batch2.png", "image/png")],
+            members,
+            bot_hint="arcane",
+            ai_chat_factory=lambda **kw: _FakeSession(),
+            anchor_state=anchor_state,
+        )
+        self.assertEqual(proc2, 1)
+        self.assertEqual(fail2, 0)
+        self.assertEqual(res2.matched[0].user_id, 4)
+        self.assertEqual(res2.matched[0].level, 7)
+
     def test_all_referenced_locale_keys_exist_in_all_languages(self):
         import re
 

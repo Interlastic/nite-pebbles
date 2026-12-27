@@ -1081,7 +1081,8 @@
       "ai_reasons_block": "**Notes from scan:**\n{reasons}",
       "partial_failed_note": "<:wn:1520360511039082537> **{count}** file(s) could not be read.",
       "stage_preparing": "Preparing server member list...",
-      "stage_scanning": "Reading your uploaded files..."
+      "stage_scanning": "Reading your uploaded files...",
+      "stage_verifying": "Double-checking levels across screenshots..."
     }
   },
   "serverinfo": {
