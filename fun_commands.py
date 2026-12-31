@@ -1054,10 +1054,30 @@ class FunCommands(commands.Cog):
 
         responses = get_list("games.eightball.responses", lang)
         answer = random.choice(responses)
+        content = get_string(
+            "games.eightball.format", lang, question=question, answer=answer
+        )
+        try:
+            from core.announcements import (
+                maybe_get_announcement_command_hint,
+                user_can_manage_announcements,
+            )
+            hint = await maybe_get_announcement_command_hint(
+                guild_id=interaction.guild_id,
+                user_id=interaction.user.id,
+                can_manage_announcements=user_can_manage_announcements(
+                    interaction.user, interaction.channel
+                ),
+                lang=lang,
+                command_name="8ball",
+                channel_id=getattr(interaction.channel, "id", None),
+            )
+            if hint:
+                content = f"{content}\n-# {hint}"
+        except ImportError:
+            pass
         await interaction.response.send_message(
-            get_string(
-                "games.eightball.format", lang, question=question, answer=answer
-            ),
+            content,
             ephemeral=False,
         )
 
@@ -1213,8 +1233,28 @@ class FunCommands(commands.Cog):
             return
 
         choice = random.choice(choices_list)
+        content = get_string("fun.choose.response", lang, choice=choice)
+        try:
+            from core.announcements import (
+                maybe_get_announcement_command_hint,
+                user_can_manage_announcements,
+            )
+            hint = await maybe_get_announcement_command_hint(
+                guild_id=interaction.guild_id,
+                user_id=interaction.user.id,
+                can_manage_announcements=user_can_manage_announcements(
+                    interaction.user, interaction.channel
+                ),
+                lang=lang,
+                command_name="choose",
+                channel_id=getattr(interaction.channel, "id", None),
+            )
+            if hint:
+                content = f"{content}\n-# {hint}"
+        except ImportError:
+            pass
         await interaction.response.send_message(
-            get_string("fun.choose.response", lang, choice=choice),
+            content,
             ephemeral=False,
             allowed_mentions=discord.AllowedMentions.none(),
         )

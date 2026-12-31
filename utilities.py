@@ -1793,9 +1793,29 @@ class Utilities(commands.Cog):
         else:
             msg = get_string("afk.set.no_reason", lang)
 
+        ann_hint = None
+        try:
+            from core.announcements import (
+                maybe_get_announcement_command_hint,
+                user_can_manage_announcements,
+            )
+            ann_hint = await maybe_get_announcement_command_hint(
+                guild_id=interaction.guild_id,
+                user_id=interaction.user.id,
+                can_manage_announcements=user_can_manage_announcements(
+                    interaction.user, interaction.channel
+                ),
+                lang=lang,
+                command_name="afk",
+                channel_id=getattr(interaction.channel, "id", None),
+            )
+        except ImportError:
+            pass
+
         view = template.success(
             title=f"<a:afk:1586144459215872071> {get_string('afk.set.title', lang)}",
             message=msg,
+            footer=ann_hint,
         )
         await interaction.response.send_message(view=view)
 
@@ -1915,9 +1935,29 @@ class Utilities(commands.Cog):
             meta_parts.append(get_string(f"reminders.repeat.{chosen_repeat}", lang))
         desc = f"{desc}\n-# {' · '.join(meta_parts)}"
 
+        ann_hint = None
+        try:
+            from core.announcements import (
+                maybe_get_announcement_command_hint,
+                user_can_manage_announcements,
+            )
+            ann_hint = await maybe_get_announcement_command_hint(
+                guild_id=interaction.guild_id,
+                user_id=interaction.user.id,
+                can_manage_announcements=user_can_manage_announcements(
+                    interaction.user, interaction.channel
+                ),
+                lang=lang,
+                command_name="remind",
+                channel_id=getattr(interaction.channel, "id", None),
+            )
+        except ImportError:
+            pass
+
         view = template.success(
             title=f"<a:reminder:1586144452576153711> {get_string('reminders.created.title', lang)}",
             message=desc,
+            footer=ann_hint,
         )
         await interaction.response.send_message(view=view, ephemeral=True)
 
