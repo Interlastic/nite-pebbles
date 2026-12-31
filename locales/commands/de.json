@@ -151,6 +151,20 @@
       }
     }
   },
+  "guess": {
+    "name": "raten",
+    "description": "Spiele ein Zahlenratespiel!",
+    "parameters": {
+      "max": {
+        "name": "max",
+        "description": "Höchstzahl zum Raten (2-100000)"
+      },
+      "attempts": {
+        "name": "versuche",
+        "description": "Anzahl der Versuche (1-100)"
+      }
+    }
+  },
   "moderation": {
     "name": "moderation",
     "description": "Moderationsbezogene Befehle",
@@ -746,7 +760,12 @@
   "leaderboard": {
     "name": "rangliste",
     "description": "Zeige die Server-XP-Rangliste",
-    "parameters": {}
+    "parameters": {
+      "period": {
+        "name": "zeitraum",
+        "description": "Zeitraum der Rangliste (all-time, weekly oder monthly)"
+      }
+    }
   },
   "leveling": {
     "name": "leveling",
@@ -837,6 +856,14 @@
       "message": {
         "name": "nachricht",
         "description": "Woran du erinnert werden möchtest"
+      },
+      "delivery": {
+        "name": "zustellung",
+        "description": "Wo die Erinnerung zugestellt wird (Standard: Servereinstellung)"
+      },
+      "repeat": {
+        "name": "wiederholung",
+        "description": "Optionaler Wiederholungsplan"
       }
     }
   },
@@ -865,6 +892,48 @@
       "channel": {
         "name": "kanal",
         "description": "Optionaler Standardkanal für dieses Panel"
+      },
+      "mode": {
+        "name": "modus",
+        "description": "Auswahlmodus: multi, single oder unique"
+      }
+    }
+  },
+  "rolepanel edit": {
+    "name": "bearbeiten",
+    "description": "Titel, Modus, Stil oder Rollenbeschränkungen eines Panels bearbeiten",
+    "parameters": {
+      "panel_id": {
+        "name": "panel_id",
+        "description": "Die ID des zu bearbeitenden Rollen-Panels"
+      },
+      "title": {
+        "name": "titel",
+        "description": "Neuer Titel für das Panel"
+      },
+      "description": {
+        "name": "beschreibung",
+        "description": "Neuer Beschreibungstext"
+      },
+      "mode": {
+        "name": "modus",
+        "description": "Auswahlmodus (multi, single, unique)"
+      },
+      "accent_color": {
+        "name": "akzentfarbe",
+        "description": "Hex-Akzentfarbe (#RRGGBB)"
+      },
+      "required_role": {
+        "name": "erforderliche_rolle",
+        "description": "Rolle, die für dieses Panel erforderlich ist"
+      },
+      "blocked_role": {
+        "name": "blockierte_rolle",
+        "description": "Rolle, die für dieses Panel gesperrt ist"
+      },
+      "footer": {
+        "name": "fusszeile",
+        "description": "Benutzerdefinierter Fußzeilentext"
       }
     }
   },
@@ -887,6 +956,10 @@
       "style": {
         "name": "stil",
         "description": "Farbstil des Buttons"
+      },
+      "description": {
+        "name": "beschreibung",
+        "description": "Optionale kurze Beschreibung neben dieser Rolle"
       }
     }
   },
@@ -932,6 +1005,11 @@
         "description": "Die ID des zu löschenden Rollen-Panels"
       }
     }
+  },
+  "rolepanel settings": {
+    "name": "einstellungen",
+    "description": "Interaktives Dashboard für Auto-Rollen und Rollen-Panels öffnen",
+    "parameters": {}
   },
   "starboard": {
     "name": "starboard",
@@ -1031,6 +1109,90 @@
     "description": "Aktive Gewinnspiele auf diesem Server auflisten",
     "parameters": {}
   },
+  "antiraid": {
+    "name": "antiraid",
+    "description": "Anti-Phishing und kanalübergreifenden Anti-Raid-Schutz konfigurieren",
+    "parameters": {}
+  },
+  "antiraid setup": {
+    "name": "einrichten",
+    "description": "Anti-Phishing, Raid-Erkennung, Log-Kanal und Eskalation einrichten",
+    "parameters": {
+      "log_channel": {
+        "name": "log_kanal",
+        "description": "Kanal für Anti-Raid-Warnkarten"
+      },
+      "enabled": {
+        "name": "aktiviert",
+        "description": "Anti-Raid sofort aktivieren oder deaktivieren (Standard: True)"
+      },
+      "phishing": {
+        "name": "phishing",
+        "description": "Live-Prüfung auf Phishing-URLs aktivieren"
+      },
+      "redirect_check": {
+        "name": "weiterleitungspruefung",
+        "description": "Sichere Prüfung von Weiterleitungsketten (max. 3 Hops)"
+      },
+      "duplicate_raid": {
+        "name": "duplikat_raid",
+        "description": "Kanalübergreifende Duplikat-Raid-Erkennung aktivieren"
+      },
+      "duplicate_channels": {
+        "name": "duplikat_kanaele",
+        "description": "Mindestanzahl verschiedener Kanäle (2-10)"
+      },
+      "window_seconds": {
+        "name": "zeitfenster_sekunden",
+        "description": "Zeitfenster in Sekunden (3-30s max.)"
+      },
+      "burst_protection": {
+        "name": "burst_schutz",
+        "description": "Schutz vor schnellen URL-, Anhang- und Erwähnungs-Bursts"
+      },
+      "max_action": {
+        "name": "max_aktion",
+        "description": "Maximale automatische Eskalationsaktion"
+      },
+      "timeout_minutes": {
+        "name": "timeout_minuten",
+        "description": "Timeout-Dauer in Minuten (1-10080)"
+      }
+    }
+  },
+  "antiraid toggle": {
+    "name": "umschalten",
+    "description": "Anti-Raid-Schutz für diesen Server aktivieren oder deaktivieren",
+    "parameters": {
+      "enabled": {
+        "name": "aktiviert",
+        "description": "Explizit True/False setzen oder leer lassen zum Umschalten"
+      }
+    }
+  },
+  "antiraid status": {
+    "name": "status",
+    "description": "Aktuelle Anti-Raid-Konfiguration, Schwellenwerte und Sperrliste ansehen",
+    "parameters": {}
+  },
+  "antiraid exempt": {
+    "name": "ausnahmen",
+    "description": "Rollen und Kanäle von Anti-Raid-Prüfungen ausnehmen oder anzeigen",
+    "parameters": {
+      "action": {
+        "name": "aktion",
+        "description": "Ausnahmen hinzufügen, entfernen oder auflisten"
+      },
+      "role": {
+        "name": "rolle",
+        "description": "Rolle für die Ausnahme"
+      },
+      "channel": {
+        "name": "kanal",
+        "description": "Kanal für die Ausnahme"
+      }
+    }
+  },
   "antiraid settings": {
     "name": "einstellungen",
     "description": "Öffne das interaktive Anti-Raid-Einstellungsmenü",
@@ -1038,6 +1200,7 @@
   },
   "leveling import": {
     "name": "import",
-    "description": "Importiere Level und XP von einem anderen Bot"
+    "description": "Importiere Level und XP von einem anderen Bot",
+    "parameters": {}
   }
 }

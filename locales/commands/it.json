@@ -1,0 +1,1206 @@
+{
+  "joke": {
+    "name": "battuta",
+    "description": "Comandi per freddure (Dad jokes)",
+    "parameters": {}
+  },
+  "joke random": {
+    "name": "casuale",
+    "description": "Ricevi una freddura casuale",
+    "parameters": {}
+  },
+  "joke leaderboard": {
+    "name": "classifica",
+    "description": "Vedi le battute più votate al mondo",
+    "parameters": {}
+  },
+  "coinflip": {
+    "name": "testa-o-croce",
+    "description": "Lancia una o più monete!",
+    "parameters": {
+      "count": {
+        "name": "numero",
+        "description": "Numero di monete da lanciare (1-20)"
+      }
+    }
+  },
+  "rps": {
+    "name": "rps",
+    "description": "Comandi per Sasso, Carta, Forbici",
+    "parameters": {}
+  },
+  "rps play": {
+    "name": "gioca",
+    "description": "Gioca a Sasso, Carta, Forbici contro il bot",
+    "parameters": {
+      "choice": {
+        "name": "scelta",
+        "description": "La tua mossa"
+      }
+    }
+  },
+  "rps challenge": {
+    "name": "sfida",
+    "description": "Sfida un altro utente a Sasso, Carta, Forbici",
+    "parameters": {
+      "opponent": {
+        "name": "avversario",
+        "description": "L'utente da sfidare"
+      }
+    }
+  },
+  "rps leaderboard": {
+    "name": "classifica",
+    "description": "Vedi la classifica delle serie di vittorie RPS nel server",
+    "parameters": {}
+  },
+  "message": {
+    "name": "messaggio",
+    "description": "Comandi per modificare i messaggi",
+    "parameters": {}
+  },
+  "message mock": {
+    "name": "scimmiotta",
+    "description": "CoNvErTi Il TeStO iN mAiUsCoLe E mInUsCoLe",
+    "parameters": {
+      "text": {
+        "name": "testo",
+        "description": "Il testo da scimmiottare"
+      }
+    }
+  },
+  "message reverse": {
+    "name": "inverti",
+    "description": "oiggassem out li itrevnI",
+    "parameters": {
+      "text": {
+        "name": "testo",
+        "description": "Il testo da invertire"
+      }
+    }
+  },
+  "message redact": {
+    "name": "censura",
+    "description": "Censura casualmente le parole nel testo",
+    "parameters": {
+      "text": {
+        "name": "testo",
+        "description": "Il testo da censurare"
+      },
+      "chance": {
+        "name": "probabilita",
+        "description": "Probabilità che una parola venga censurata"
+      }
+    }
+  },
+  "message ascii": {
+    "name": "ascii",
+    "description": "Converti il testo in arte ASCII",
+    "parameters": {
+      "text": {
+        "name": "testo",
+        "description": "Il testo da convertire"
+      },
+      "search": {
+        "name": "cerca",
+        "description": "Cerca un font (predefinito: Standard)"
+      }
+    }
+  },
+  "8ball": {
+    "name": "8ball",
+    "description": "Fai una domanda alla magica palla 8",
+    "parameters": {
+      "question": {
+        "name": "domanda",
+        "description": "La domanda che vuoi fare"
+      }
+    }
+  },
+  "dice": {
+    "name": "dado",
+    "description": "Lancia un dado",
+    "parameters": {
+      "sides": {
+        "name": "facce",
+        "description": "Numero di facce (predefinito 6)"
+      }
+    }
+  },
+  "ship": {
+    "name": "ship",
+    "description": "Calcola la compatibilità tra due utenti",
+    "parameters": {
+      "user1": {
+        "name": "utente1",
+        "description": "Primo utente"
+      },
+      "user2": {
+        "name": "utente2",
+        "description": "Secondo utente"
+      }
+    }
+  },
+  "choose": {
+    "name": "scegli",
+    "description": "Scegli un'opzione casuale da un elenco",
+    "parameters": {
+      "options": {
+        "name": "opzioni",
+        "description": "Opzioni separate da virgole (es. Pizza, Burger, Sushi)"
+      }
+    }
+  },
+  "guess": {
+    "name": "indovina",
+    "description": "Gioca a indovinare il numero!",
+    "parameters": {
+      "max": {
+        "name": "max",
+        "description": "Numero massimo da indovinare (2-100000)"
+      },
+      "attempts": {
+        "name": "tentativi",
+        "description": "Numero di tentativi (1-100)"
+      }
+    }
+  },
+  "moderation": {
+    "name": "moderazione",
+    "description": "Comandi relativi alla moderazione",
+    "parameters": {}
+  },
+  "moderation settings": {
+    "name": "impostazioni",
+    "description": "Apri il menu delle impostazioni di moderazione",
+    "parameters": {}
+  },
+  "moderation ban": {
+    "name": "ban",
+    "description": "Banna un utente dal server",
+    "parameters": {
+      "user": {
+        "name": "utente",
+        "description": "L'utente da bannare"
+      },
+      "reason": {
+        "name": "motivo",
+        "description": "Motivo del ban"
+      },
+      "delete_messages": {
+        "name": "elimina_messaggi",
+        "description": "Quanta cronologia messaggi eliminare"
+      }
+    }
+  },
+  "moderation softban": {
+    "name": "softban",
+    "description": "Banna e sbanna subito un utente per ripulire i suoi messaggi",
+    "parameters": {
+      "user": {
+        "name": "utente",
+        "description": "L'utente da softbannare"
+      },
+      "reason": {
+        "name": "motivo",
+        "description": "Motivo del softban"
+      },
+      "delete_messages": {
+        "name": "elimina_messaggi",
+        "description": "Quanta cronologia messaggi eliminare"
+      }
+    }
+  },
+  "moderation unban": {
+    "name": "unban",
+    "description": "Sbanna un utente dal server",
+    "parameters": {
+      "username": {
+        "name": "nome_utente",
+        "description": "L'utente da sbannare (autocompletamento)"
+      },
+      "reason": {
+        "name": "motivo",
+        "description": "Motivo dell'unban"
+      }
+    }
+  },
+  "moderation kick": {
+    "name": "espelli",
+    "description": "Espelli un utente dal server",
+    "parameters": {
+      "user": {
+        "name": "utente",
+        "description": "L'utente da espellere"
+      },
+      "reason": {
+        "name": "motivo",
+        "description": "Motivo dell'espulsione"
+      }
+    }
+  },
+  "moderation timeout": {
+    "name": "timeout",
+    "description": "Silenzia temporaneamente un utente nel server (timeout)",
+    "parameters": {
+      "user": {
+        "name": "utente",
+        "description": "L'utente da silenziare"
+      },
+      "duration": {
+        "name": "durata",
+        "description": "Durata del timeout"
+      },
+      "reason": {
+        "name": "motivo",
+        "description": "Motivo del timeout"
+      }
+    }
+  },
+  "moderation untimeout": {
+    "name": "untimeout",
+    "description": "Rimuovi il timeout di un utente",
+    "parameters": {
+      "user": {
+        "name": "utente",
+        "description": "L'utente a cui rimuovere il timeout"
+      },
+      "reason": {
+        "name": "motivo",
+        "description": "Motivo della rimozione del timeout"
+      }
+    }
+  },
+  "serverinfo": {
+    "name": "serverinfo",
+    "description": "Mostra informazioni e statistiche complete di questo server",
+    "parameters": {}
+  },
+  "info": {
+    "name": "info",
+    "description": "Informazioni su server, utenti, avatar e banner",
+    "parameters": {}
+  },
+  "info server": {
+    "name": "server",
+    "description": "Mostra statistiche e impostazioni complete di questo server",
+    "parameters": {}
+  },
+  "info user": {
+    "name": "utente",
+    "description": "Mostra informazioni su un utente o membro",
+    "parameters": {
+      "user": {
+        "name": "utente",
+        "description": "L'utente di cui visualizzare le informazioni"
+      }
+    }
+  },
+  "info avatar": {
+    "name": "avatar",
+    "description": "Visualizza e scarica l'avatar di un utente",
+    "parameters": {
+      "user": {
+        "name": "utente",
+        "description": "L'utente di cui visualizzare l'avatar"
+      }
+    }
+  },
+  "info banner": {
+    "name": "banner",
+    "description": "Visualizza e scarica il banner profilo di un utente",
+    "parameters": {
+      "user": {
+        "name": "utente",
+        "description": "L'utente di cui visualizzare il banner"
+      }
+    }
+  },
+  "pebbles": {
+    "name": "ciottoli",
+    "description": "Economia dei ciottoli, minigiochi, unioni e oggetti",
+    "parameters": {}
+  },
+  "pebbles balance": {
+    "name": "saldo",
+    "description": "Controlla il tuo saldo di ciottoli o quello di un altro pinguino",
+    "parameters": {
+      "user": {
+        "name": "utente",
+        "description": "Il pinguino di cui controllare il saldo"
+      }
+    }
+  },
+  "pebbles deposit": {
+    "name": "deposita",
+    "description": "Deposita ciottoli nel caveau sicuro della banca",
+    "parameters": {
+      "amount": {
+        "name": "importo",
+        "description": "Quantità di ciottoli da depositare o 'all' / 'max'"
+      }
+    }
+  },
+  "pebbles withdraw": {
+    "name": "preleva",
+    "description": "Preleva ciottoli dal caveau sicuro della banca",
+    "parameters": {
+      "amount": {
+        "name": "importo",
+        "description": "Quantità di ciottoli da prelevare o 'all'"
+      }
+    }
+  },
+  "pebbles pay": {
+    "name": "paga",
+    "description": "Invia ciottoli a un altro pinguino",
+    "parameters": {
+      "target": {
+        "name": "destinatario",
+        "description": "Il pinguino a cui inviare i ciottoli"
+      },
+      "amount": {
+        "name": "importo",
+        "description": "Quantità di ciottoli da inviare"
+      }
+    }
+  },
+  "pebbles rob": {
+    "name": "ruba",
+    "description": "Prova a rubare ciottoli dal portafoglio di un altro pinguino",
+    "parameters": {
+      "target": {
+        "name": "bersaglio",
+        "description": "Il pinguino a cui vuoi rubare"
+      }
+    }
+  },
+  "pebbles leaderboard": {
+    "name": "classifica",
+    "description": "Vedi i pinguini più ricchi",
+    "parameters": {
+      "category": {
+        "name": "categoria",
+        "description": "Categoria classifica: net_worth, wallet o bank"
+      },
+      "scope": {
+        "name": "ambito",
+        "description": "Ambito classifica: server o global"
+      }
+    }
+  },
+  "pebbles earn": {
+    "name": "guadagna",
+    "description": "Attività e lavori per guadagnare ciottoli",
+    "parameters": {}
+  },
+  "pebbles earn daily": {
+    "name": "giornaliero",
+    "description": "Riscatta la tua razione giornaliera di ciottoli con bonus serie",
+    "parameters": {}
+  },
+  "pebbles earn work": {
+    "name": "lavora",
+    "description": "Fai un turno antartico per guadagnare paga e promozioni",
+    "parameters": {}
+  },
+  "pebbles earn beg": {
+    "name": "elemosina",
+    "description": "Chiedi qualche ciottolo a esploratori e anziani della colonia",
+    "parameters": {}
+  },
+  "pebbles earn scavenge": {
+    "name": "setaccia",
+    "description": "Setaccia la costa antartica in cerca di ciottoli e oggetti",
+    "parameters": {}
+  },
+  "pebbles earn search": {
+    "name": "cerca",
+    "description": "Esplora 1 di 3 luoghi antartici in cerca di ciottoli e reliquie",
+    "parameters": {}
+  },
+  "pebbles earn forage": {
+    "name": "raccogli",
+    "description": "Raccogli ciottoli, alghe e fossili nella tundra ghiacciata",
+    "parameters": {}
+  },
+  "pebbles earn crime": {
+    "name": "crimine",
+    "description": "Tenta furti furtivi per un grosso bottino (rischio: ghiacciaia)",
+    "parameters": {}
+  },
+  "pebbles earn fish": {
+    "name": "pesca",
+    "description": "Lancia la lenza tra i ghiacci per krill, merluzzi e reliquie",
+    "parameters": {}
+  },
+  "pebbles earn dig": {
+    "name": "scava",
+    "description": "Scava nel permafrost con il piccone per geodi e fossili",
+    "parameters": {}
+  },
+  "pebbles gamble": {
+    "name": "azzardo",
+    "description": "Casinò dei ciottoli e minigiochi d'azzardo",
+    "parameters": {}
+  },
+  "pebbles gamble coinflip": {
+    "name": "testa-o-croce",
+    "description": "Scommetti ciottoli su Liscio o Ruvido al lancio (97% RTP)",
+    "parameters": {
+      "choice": {
+        "name": "scelta",
+        "description": "Scegli Liscio (Testa) o Ruvido (Croce)"
+      },
+      "bet": {
+        "name": "puntata",
+        "description": "Puntata in ciottoli"
+      }
+    }
+  },
+  "pebbles gamble dice": {
+    "name": "dadi",
+    "description": "Lancia 2d6 contro Nite nel duello di dadi (96,6% RTP)",
+    "parameters": {
+      "bet": {
+        "name": "puntata",
+        "description": "Puntata in ciottoli per il duello 2d6"
+      }
+    }
+  },
+  "pebbles gamble slots": {
+    "name": "slot",
+    "description": "Gira la slot antartica a 3 rulli (jackpot 100x, 93,8% RTP)",
+    "parameters": {
+      "bet": {
+        "name": "puntata",
+        "description": "Puntata in ciottoli per la slot a 3 rulli"
+      }
+    }
+  },
+  "pebbles gamble blackjack": {
+    "name": "blackjack",
+    "description": "Gioca a blackjack contro Nite (5 mazzi, 3:2 naturale)",
+    "parameters": {
+      "bet": {
+        "name": "puntata",
+        "description": "Puntata in ciottoli al tavolo di blackjack"
+      }
+    }
+  },
+  "pebbles gamble rps": {
+    "name": "scf",
+    "description": "Gioca a Ciottolo-Carta-Forbici con Nite o sfida altri membri",
+    "parameters": {
+      "choice": {
+        "name": "scelta",
+        "description": "La tua mossa: Ciottolo, Carta o Forbici"
+      },
+      "bet": {
+        "name": "puntata",
+        "description": "Puntata in ciottoli"
+      },
+      "opponent": {
+        "name": "avversario",
+        "description": "Membro opzionale per un duello PvP"
+      }
+    }
+  },
+  "pebbles marriage": {
+    "name": "unione",
+    "description": "Corteggiamento tra pinguini, unione e nido condiviso",
+    "parameters": {}
+  },
+  "pebbles marriage propose": {
+    "name": "proposta",
+    "description": "Fai la proposta a un pinguino con un ciottolo prezioso",
+    "parameters": {
+      "target": {
+        "name": "destinatario",
+        "description": "Il pinguino con cui vuoi costruire un nido"
+      },
+      "ring": {
+        "name": "anello",
+        "description": "Il ciottolo o anello per la tua proposta"
+      }
+    }
+  },
+  "pebbles marriage divorce": {
+    "name": "divorzio",
+    "description": "Sciogli la tua unione e smantella il nido condiviso",
+    "parameters": {}
+  },
+  "pebbles marriage love": {
+    "name": "amore",
+    "description": "Controlla il dossier del nido, il livello d'amore e i bonus attivi",
+    "parameters": {
+      "partner": {
+        "name": "partner",
+        "description": "Partner opzionale per consultare il dossier del nido"
+      }
+    }
+  },
+  "pebbles shop": {
+    "name": "negozio",
+    "description": "Mercato dei ciottoli, inventario e profilo",
+    "parameters": {}
+  },
+  "pebbles shop browse": {
+    "name": "sfoglia",
+    "description": "Sfoglia strumenti, difese, consumabili e anelli nel negozio",
+    "parameters": {
+      "category": {
+        "name": "categoria",
+        "description": "Filtra per categoria (all, tools, defense, consumables, upgrades, courtship)"
+      }
+    }
+  },
+  "pebbles shop buy": {
+    "name": "compra",
+    "description": "Acquista oggetti nel negozio con i ciottoli del portafoglio",
+    "parameters": {
+      "item_id": {
+        "name": "oggetto",
+        "description": "ID o nome dell'oggetto da acquistare"
+      },
+      "quantity": {
+        "name": "quantita",
+        "description": "Quantità da acquistare (predefinito: 1)"
+      }
+    }
+  },
+  "pebbles shop sell": {
+    "name": "vendi",
+    "description": "Vendi pesci, geodi, fossili, reliquie e oggetti per ciottoli",
+    "parameters": {
+      "item_id": {
+        "name": "oggetto",
+        "description": "ID o nome dell'oggetto da vendere"
+      },
+      "quantity": {
+        "name": "quantita",
+        "description": "Quantità da vendere o 'all' (predefinito: 1)"
+      }
+    }
+  },
+  "pebbles shop inventory": {
+    "name": "inventario",
+    "description": "Controlla oggetti nello zaino, durabilità e valore stimato",
+    "parameters": {
+      "user": {
+        "name": "utente",
+        "description": "Il pinguino di cui vedere lo zaino (opzionale)"
+      }
+    }
+  },
+  "pebbles shop use": {
+    "name": "usa",
+    "description": "Attiva potenziamenti, equipaggia difese o amplia il nido",
+    "parameters": {
+      "item_id": {
+        "name": "oggetto",
+        "description": "ID o nome dell'oggetto da usare"
+      }
+    }
+  },
+  "pebbles shop profile": {
+    "name": "profilo",
+    "description": "Vedi un dossier dettagliato del pinguino con saldo e distintivi",
+    "parameters": {
+      "user": {
+        "name": "utente",
+        "description": "Il pinguino di cui vedere il profilo (opzionale)"
+      }
+    }
+  },
+  "pebbles expedition": {
+    "name": "spedizione",
+    "description": "Esplora tre rotte antartiche; rientra col bottino o prosegui",
+    "parameters": {
+      "supplies": {
+        "name": "scorte",
+        "description": "Pacchetto scorte da 100 ciottoli (+10 punti % nei rischi)"
+      }
+    }
+  },
+  "pebbles contracts": {
+    "name": "contratti",
+    "description": "Consegna gli oggetti raccolti per ricompense giornaliere",
+    "parameters": {}
+  },
+  "pebbles collection": {
+    "name": "collezione",
+    "description": "Segui le scoperte e riscatta i traguardi della collezione",
+    "parameters": {}
+  },
+  "ticket": {
+    "name": "ticket",
+    "description": "Gestisci e apri ticket di supporto",
+    "parameters": {}
+  },
+  "ticket setup": {
+    "name": "configura",
+    "description": "Apri il menu interattivo di configurazione dei ticket",
+    "parameters": {}
+  },
+  "ticket settings": {
+    "name": "impostazioni",
+    "description": "Apri il menu interattivo delle impostazioni dei ticket",
+    "parameters": {}
+  },
+  "ticket open": {
+    "name": "apri",
+    "description": "Apri un nuovo thread privato per un ticket di supporto",
+    "parameters": {
+      "topic": {
+        "name": "argomento",
+        "description": "Breve argomento o descrizione della richiesta"
+      }
+    }
+  },
+  "ticket claim": {
+    "name": "prendi",
+    "description": "Prendi in carico il ticket corrente come membro dello staff",
+    "parameters": {}
+  },
+  "ticket close": {
+    "name": "chiudi",
+    "description": "Chiudi e archivia il thread del ticket corrente",
+    "parameters": {
+      "reason": {
+        "name": "motivo",
+        "description": "Motivo opzionale della chiusura"
+      }
+    }
+  },
+  "ticket add": {
+    "name": "aggiungi",
+    "description": "Aggiungi un membro al thread del ticket corrente",
+    "parameters": {
+      "member": {
+        "name": "membro",
+        "description": "Membro da aggiungere al ticket"
+      }
+    }
+  },
+  "ticket remove": {
+    "name": "rimuovi",
+    "description": "Rimuovi un membro dal thread del ticket corrente",
+    "parameters": {
+      "member": {
+        "name": "membro",
+        "description": "Membro da rimuovere dal ticket"
+      }
+    }
+  },
+  "ticket reopen": {
+    "name": "riapri",
+    "description": "Riapri un thread di ticket di supporto chiuso",
+    "parameters": {}
+  },
+  "ticket transfer": {
+    "name": "trasferisci",
+    "description": "Assegna il ticket a un membro dello staff o escalalo a un ruolo",
+    "parameters": {
+      "member": {
+        "name": "membro",
+        "description": "Membro dello staff a cui assegnare il ticket"
+      },
+      "role": {
+        "name": "ruolo",
+        "description": "Ruolo di supporto a cui escalare il ticket"
+      }
+    }
+  },
+  "ticket stats": {
+    "name": "statistiche",
+    "description": "Mostra valutazioni e statistiche dei ticket dello staff",
+    "parameters": {
+      "staff": {
+        "name": "staff",
+        "description": "Membro dello staff opzionale per filtrare le statistiche"
+      }
+    }
+  },
+  "ticket list": {
+    "name": "lista",
+    "description": "Mostra la coda dei ticket aperti, attivi o chiusi",
+    "parameters": {
+      "status": {
+        "name": "stato",
+        "description": "Quali ticket visualizzare"
+      }
+    }
+  },
+  "ticket snippet": {
+    "name": "modello",
+    "description": "Invia una risposta rapida salvata dello staff in questo ticket",
+    "parameters": {
+      "name": {
+        "name": "nome",
+        "description": "Scorciatoia del modello salvato"
+      }
+    }
+  },
+  "ticket snippets": {
+    "name": "modelli",
+    "description": "Crea, modifica o elimina risposte rapide dello staff nel server",
+    "parameters": {}
+  },
+  "rank": {
+    "name": "grado",
+    "description": "Mostra il tuo livello e progresso XP o quelli di un altro membro",
+    "parameters": {
+      "member": {
+        "name": "membro",
+        "description": "Membro di cui controllare il grado (predefinito: tu)"
+      }
+    }
+  },
+  "leaderboard": {
+    "name": "classifica",
+    "description": "Mostra la classifica XP del server",
+    "parameters": {
+      "period": {
+        "name": "periodo",
+        "description": "Periodo classifica (all-time, weekly o monthly)"
+      }
+    }
+  },
+  "leveling": {
+    "name": "livelli",
+    "description": "Configura livelli, XP e ricompense di ruolo del server",
+    "parameters": {}
+  },
+  "leveling toggle": {
+    "name": "attiva-disattiva",
+    "description": "Attiva o disattiva il sistema di livelli su questo server",
+    "parameters": {}
+  },
+  "leveling reward-add": {
+    "name": "aggiungi-ricompensa",
+    "description": "Aggiungi una ricompensa di ruolo per un livello specifico",
+    "parameters": {
+      "level": {
+        "name": "livello",
+        "description": "Livello richiesto per il ruolo (1-1000)"
+      },
+      "role": {
+        "name": "ruolo",
+        "description": "Ruolo da assegnare"
+      }
+    }
+  },
+  "leveling reward-remove": {
+    "name": "rimuovi-ricompensa",
+    "description": "Rimuovi una ricompensa di ruolo per livello",
+    "parameters": {
+      "level": {
+        "name": "livello",
+        "description": "Livello di cui rimuovere la ricompensa"
+      }
+    }
+  },
+  "leveling rewards": {
+    "name": "ricompense",
+    "description": "Elenca tutte le ricompense di ruolo configurate",
+    "parameters": {}
+  },
+  "leveling set-xp": {
+    "name": "imposta-xp",
+    "description": "Imposta l'XP totale di un membro",
+    "parameters": {
+      "member": {
+        "name": "membro",
+        "description": "Membro di destinazione"
+      },
+      "xp": {
+        "name": "xp",
+        "description": "Nuovo valore XP totale (0 o superiore)"
+      }
+    }
+  },
+  "leveling reset": {
+    "name": "azzera",
+    "description": "Azzera XP e livello di un membro",
+    "parameters": {
+      "member": {
+        "name": "membro",
+        "description": "Membro da azzerare"
+      }
+    }
+  },
+  "leveling settings": {
+    "name": "impostazioni",
+    "description": "Apri il pannello interattivo dei livelli",
+    "parameters": {}
+  },
+  "afk": {
+    "name": "afk",
+    "description": "Imposta il tuo stato AFK in questo server",
+    "parameters": {
+      "reason": {
+        "name": "motivo",
+        "description": "Motivo opzionale della tua assenza"
+      }
+    }
+  },
+  "remind": {
+    "name": "ricorda",
+    "description": "Crea un promemoria persistente",
+    "parameters": {
+      "when": {
+        "name": "quando",
+        "description": "Quando ricordartelo (es. 10m, 2h30m, 1d)"
+      },
+      "message": {
+        "name": "messaggio",
+        "description": "Cosa vuoi che ti ricordi"
+      },
+      "delivery": {
+        "name": "consegna",
+        "description": "Dove inviare il promemoria (predefinito: server)"
+      },
+      "repeat": {
+        "name": "ripetizione",
+        "description": "Pianificazione ricorrente opzionale"
+      }
+    }
+  },
+  "reminders": {
+    "name": "promemoria",
+    "description": "Visualizza e gestisci i tuoi promemoria attivi",
+    "parameters": {}
+  },
+  "rolepanel": {
+    "name": "pannello-ruoli",
+    "description": "Crea e gestisci pannelli ruoli persistenti",
+    "parameters": {}
+  },
+  "rolepanel create": {
+    "name": "crea",
+    "description": "Crea un nuovo pannello ruoli V2 persistente",
+    "parameters": {
+      "title": {
+        "name": "titolo",
+        "description": "Titolo del pannello ruoli"
+      },
+      "description": {
+        "name": "descrizione",
+        "description": "Descrizione opzionale"
+      },
+      "channel": {
+        "name": "canale",
+        "description": "Canale predefinito opzionale per questo pannello"
+      },
+      "mode": {
+        "name": "modalita",
+        "description": "Modalità di selezione: multi, single o unique"
+      }
+    }
+  },
+  "rolepanel edit": {
+    "name": "modifica",
+    "description": "Modifica titolo, modalità, stile o restrizioni di un pannello",
+    "parameters": {
+      "panel_id": {
+        "name": "id_pannello",
+        "description": "L'ID del pannello ruoli da modificare"
+      },
+      "title": {
+        "name": "titolo",
+        "description": "Nuovo titolo del pannello"
+      },
+      "description": {
+        "name": "descrizione",
+        "description": "Nuovo testo di descrizione"
+      },
+      "mode": {
+        "name": "modalita",
+        "description": "Modalità di selezione (multi, single, unique)"
+      },
+      "accent_color": {
+        "name": "colore_accento",
+        "description": "Colore esadecimale (#RRGGBB)"
+      },
+      "required_role": {
+        "name": "ruolo_richiesto",
+        "description": "Ruolo richiesto per usare questo pannello"
+      },
+      "blocked_role": {
+        "name": "ruolo_bloccato",
+        "description": "Ruolo bloccato da questo pannello"
+      },
+      "footer": {
+        "name": "pie_pagina",
+        "description": "Testo personalizzato del piè di pagina"
+      }
+    }
+  },
+  "rolepanel add-role": {
+    "name": "aggiungi-ruolo",
+    "description": "Aggiungi un pulsante ruolo attivabile a un pannello",
+    "parameters": {
+      "panel_id": {
+        "name": "id_pannello",
+        "description": "L'ID del pannello ruoli"
+      },
+      "role": {
+        "name": "ruolo",
+        "description": "Il ruolo da assegnare o rimuovere"
+      },
+      "label": {
+        "name": "etichetta",
+        "description": "Etichetta personalizzata opzionale del pulsante"
+      },
+      "style": {
+        "name": "stile",
+        "description": "Stile colore del pulsante"
+      },
+      "description": {
+        "name": "descrizione",
+        "description": "Breve descrizione opzionale accanto al ruolo"
+      }
+    }
+  },
+  "rolepanel remove-role": {
+    "name": "rimuovi-ruolo",
+    "description": "Rimuovi un pulsante ruolo da un pannello",
+    "parameters": {
+      "panel_id": {
+        "name": "id_pannello",
+        "description": "L'ID del pannello ruoli"
+      },
+      "role": {
+        "name": "ruolo",
+        "description": "Il ruolo da rimuovere"
+      }
+    }
+  },
+  "rolepanel post": {
+    "name": "pubblica",
+    "description": "Pubblica o aggiorna il messaggio di un pannello ruoli",
+    "parameters": {
+      "panel_id": {
+        "name": "id_pannello",
+        "description": "L'ID del pannello ruoli"
+      },
+      "channel": {
+        "name": "canale",
+        "description": "Canale di destinazione (predefinito: del pannello o attuale)"
+      }
+    }
+  },
+  "rolepanel list": {
+    "name": "lista",
+    "description": "Elenca tutti i pannelli ruoli configurati in questo server",
+    "parameters": {}
+  },
+  "rolepanel delete": {
+    "name": "elimina",
+    "description": "Elimina una configurazione di pannello ruoli",
+    "parameters": {
+      "panel_id": {
+        "name": "id_pannello",
+        "description": "L'ID del pannello ruoli da eliminare"
+      }
+    }
+  },
+  "rolepanel settings": {
+    "name": "impostazioni",
+    "description": "Apri il pannello interattivo auto-ruoli e pannelli ruoli",
+    "parameters": {}
+  },
+  "starboard": {
+    "name": "starboard",
+    "description": "Configura e consulta la starboard del server",
+    "parameters": {}
+  },
+  "starboard setup": {
+    "name": "configura",
+    "description": "Imposta canale starboard e soglia opzionale",
+    "parameters": {
+      "channel": {
+        "name": "canale",
+        "description": "Canale testuale per i messaggi della starboard"
+      },
+      "threshold": {
+        "name": "soglia",
+        "description": "Stelle richieste (1-50)"
+      }
+    }
+  },
+  "starboard toggle": {
+    "name": "attiva-disattiva",
+    "description": "Attiva o disattiva la starboard",
+    "parameters": {}
+  },
+  "starboard settings": {
+    "name": "impostazioni",
+    "description": "Apri il pannello interattivo della starboard",
+    "parameters": {}
+  },
+  "starboard top": {
+    "name": "top",
+    "description": "Vedi i messaggi con più stelle",
+    "parameters": {}
+  },
+  "giveaway": {
+    "name": "giveaway",
+    "description": "Crea e gestisci i giveaway del server",
+    "parameters": {}
+  },
+  "giveaway create": {
+    "name": "crea",
+    "description": "Avvia un nuovo giveaway",
+    "parameters": {
+      "duration": {
+        "name": "durata",
+        "description": "Durata (es. 10m, 2h, 1d)"
+      },
+      "winners": {
+        "name": "vincitori",
+        "description": "Numero di vincitori (1-25)"
+      },
+      "prize": {
+        "name": "premio",
+        "description": "Descrizione del premio"
+      },
+      "channel": {
+        "name": "canale",
+        "description": "Canale di destinazione (predefinito: canale attuale)"
+      },
+      "required_role": {
+        "name": "ruolo",
+        "description": "Ruolo richiesto opzionale"
+      },
+      "min_level": {
+        "name": "livello_min",
+        "description": "Livello minimo opzionale nel server"
+      }
+    }
+  },
+  "giveaway end": {
+    "name": "termina",
+    "description": "Termina subito un giveaway attivo",
+    "parameters": {
+      "giveaway_id": {
+        "name": "id_giveaway",
+        "description": "ID del giveaway"
+      }
+    }
+  },
+  "giveaway reroll": {
+    "name": "riestrai",
+    "description": "Estrai nuovi vincitori per un giveaway terminato",
+    "parameters": {
+      "giveaway_id": {
+        "name": "id_giveaway",
+        "description": "ID del giveaway terminato"
+      },
+      "count": {
+        "name": "numero",
+        "description": "Numero di nuovi vincitori"
+      }
+    }
+  },
+  "giveaway list": {
+    "name": "lista",
+    "description": "Elenca i giveaway attivi su questo server",
+    "parameters": {}
+  },
+  "antiraid": {
+    "name": "antiraid",
+    "description": "Configura la protezione anti-phishing e anti-raid tra canali",
+    "parameters": {}
+  },
+  "antiraid setup": {
+    "name": "configura",
+    "description": "Configura anti-phishing, rilevamento raid, canale log ed escalation",
+    "parameters": {
+      "log_channel": {
+        "name": "canale_log",
+        "description": "Canale per gli avvisi anti-raid"
+      },
+      "enabled": {
+        "name": "attivo",
+        "description": "Attiva o disattiva subito anti-raid (predefinito: True)"
+      },
+      "phishing": {
+        "name": "phishing",
+        "description": "Attiva l'ispezione live degli URL di phishing"
+      },
+      "redirect_check": {
+        "name": "controllo_redirect",
+        "description": "Ispezione sicura dei reindirizzamenti (max 3 hop)"
+      },
+      "duplicate_raid": {
+        "name": "raid_duplicati",
+        "description": "Attiva rilevamento messaggi duplicati tra canali"
+      },
+      "duplicate_channels": {
+        "name": "canali_duplicati",
+        "description": "Canali distinti richiesti per il raid duplicato (2-10)"
+      },
+      "window_seconds": {
+        "name": "finestra_secondi",
+        "description": "Durata finestra scorrevole in secondi (3-30s)"
+      },
+      "burst_protection": {
+        "name": "protezione_burst",
+        "description": "Limita raffiche rapide di URL, allegati e menzioni"
+      },
+      "max_action": {
+        "name": "azione_max",
+        "description": "Azione automatica massima di escalation"
+      },
+      "timeout_minutes": {
+        "name": "timeout_minuti",
+        "description": "Durata del timeout in minuti (1-10080)"
+      }
+    }
+  },
+  "antiraid toggle": {
+    "name": "attiva-disattiva",
+    "description": "Attiva o disattiva la protezione anti-raid nel server",
+    "parameters": {
+      "enabled": {
+        "name": "attivo",
+        "description": "Imposta True/False o lascia vuoto per alternare"
+      }
+    }
+  },
+  "antiraid status": {
+    "name": "stato",
+    "description": "Vedi configurazione anti-raid, soglie e stato blocklist",
+    "parameters": {}
+  },
+  "antiraid exempt": {
+    "name": "esenzioni",
+    "description": "Aggiungi, rimuovi o elenca ruoli e canali esenti da anti-raid",
+    "parameters": {
+      "action": {
+        "name": "azione",
+        "description": "Aggiungere, rimuovere o elencare le esenzioni"
+      },
+      "role": {
+        "name": "ruolo",
+        "description": "Ruolo da esentare o ripristinare"
+      },
+      "channel": {
+        "name": "canale",
+        "description": "Canale da esentare o ripristinare"
+      }
+    }
+  },
+  "antiraid settings": {
+    "name": "impostazioni",
+    "description": "Apri il menu interattivo delle impostazioni anti-raid",
+    "parameters": {}
+  },
+  "leveling import": {
+    "name": "importa",
+    "description": "Importa livelli e XP da un altro bot",
+    "parameters": {}
+  }
+}

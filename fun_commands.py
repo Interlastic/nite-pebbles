@@ -737,7 +737,7 @@ class FunCommands(commands.Cog):
                             lang = await resolve_locale(interaction)
                         else:
                             lang = str(interaction.locale).split("-")[0]
-                            if lang not in ["en", "de"]:
+                            if lang not in ["en", "de", "pl", "it"]:
                                 lang = "en"
 
                         view = JokeView(self, joke_id, joke_text, lang=lang, body_text=joke_text)

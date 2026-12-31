@@ -13,7 +13,7 @@ from pebbles_earning import (
 
 class TestSituations(IsolatedAsyncioTestCase):
     async def test_every_situation_is_playable_in_every_language(self):
-        for lang in ("en", "de", "pl"):
+        for lang in ("en", "de", "pl", "it"):
             for situation in WORK_SITUATIONS:
                 with self.subTest(lang=lang, situation=situation):
                     interaction = MockInteraction()
@@ -52,7 +52,7 @@ class TestSituations(IsolatedAsyncioTestCase):
 
     async def test_search_locations_are_localized_and_show_losses(self):
         self.assertEqual(len({loc["id"] for loc in ANTARCTIC_LOCATIONS}), len(ANTARCTIC_LOCATIONS))
-        for lang in ("en", "de", "pl"):
+        for lang in ("en", "de", "pl", "it"):
             for loc in ANTARCTIC_LOCATIONS:
                 with self.subTest(lang=lang, location=loc["id"]):
                     self.assertLessEqual(loc["min"], loc["max"])

@@ -151,6 +151,20 @@
       }
     }
   },
+  "guess": {
+    "name": "zgadnij",
+    "description": "Zagraj w zgadywanie liczby!",
+    "parameters": {
+      "max": {
+        "name": "max",
+        "description": "Maksymalna liczba do zgadnięcia (2-100000)"
+      },
+      "attempts": {
+        "name": "proby",
+        "description": "Liczba prób (1-100)"
+      }
+    }
+  },
   "moderation": {
     "name": "moderacja",
     "description": "Polecenia związane z moderacją",
@@ -746,7 +760,12 @@
   "leaderboard": {
     "name": "ranking",
     "description": "Zobacz serwerową tablicę wyników XP",
-    "parameters": {}
+    "parameters": {
+      "period": {
+        "name": "okres",
+        "description": "Okres rankingu (all-time, weekly lub monthly)"
+      }
+    }
   },
   "leveling": {
     "name": "poziomy",
@@ -837,6 +856,14 @@
       "message": {
         "name": "wiadomość",
         "description": "O czym chcesz sobie przypomnieć"
+      },
+      "delivery": {
+        "name": "dostarczenie",
+        "description": "Gdzie dostarczyć przypomnienie (domyślnie ustawienie serwera)"
+      },
+      "repeat": {
+        "name": "powtarzanie",
+        "description": "Opcjonalny harmonogram powtarzania"
       }
     }
   },
@@ -865,6 +892,48 @@
       "channel": {
         "name": "kanał",
         "description": "Opcjonalny domyślny kanał do wysłania panelu"
+      },
+      "mode": {
+        "name": "tryb",
+        "description": "Tryb wyboru: multi, single lub unique"
+      }
+    }
+  },
+  "rolepanel edit": {
+    "name": "edytuj",
+    "description": "Edytuj tytuł, tryb, styl lub ograniczenia ról panelu",
+    "parameters": {
+      "panel_id": {
+        "name": "panel_id",
+        "description": "ID panelu ról do edycji"
+      },
+      "title": {
+        "name": "tytul",
+        "description": "Nowy tytuł panelu"
+      },
+      "description": {
+        "name": "opis",
+        "description": "Nowy tekst opisu"
+      },
+      "mode": {
+        "name": "tryb",
+        "description": "Tryb wyboru (multi, single, unique)"
+      },
+      "accent_color": {
+        "name": "kolor_akcentu",
+        "description": "Kolor akcentu w formacie hex (#RRGGBB)"
+      },
+      "required_role": {
+        "name": "wymagana_rola",
+        "description": "Rola wymagana do użycia tego panelu"
+      },
+      "blocked_role": {
+        "name": "zablokowana_rola",
+        "description": "Rola zablokowana przed użyciem tego panelu"
+      },
+      "footer": {
+        "name": "stopka",
+        "description": "Własny tekst stopki"
       }
     }
   },
@@ -887,6 +956,10 @@
       "style": {
         "name": "styl",
         "description": "Kolor przycisku"
+      },
+      "description": {
+        "name": "opis",
+        "description": "Opcjonalny krótki opis wyświetlany obok tej roli"
       }
     }
   },
@@ -932,6 +1005,11 @@
         "description": "ID panelu ról do usunięcia"
       }
     }
+  },
+  "rolepanel settings": {
+    "name": "ustawienia",
+    "description": "Otwórz interaktywny panel auto-ról i paneli ról",
+    "parameters": {}
   },
   "starboard": {
     "name": "starboard",
@@ -1031,6 +1109,90 @@
     "description": "Wyświetl aktywne konkursy na tym serwerze",
     "parameters": {}
   },
+  "antiraid": {
+    "name": "antiraid",
+    "description": "Konfiguruj ochronę anty-phishing i anty-raid między kanałami",
+    "parameters": {}
+  },
+  "antiraid setup": {
+    "name": "konfiguruj",
+    "description": "Skonfiguruj anty-phishing, wykrywanie rajdów, kanał logów i eskalację",
+    "parameters": {
+      "log_channel": {
+        "name": "kanal_logow",
+        "description": "Kanał dla kart alertów anty-raid"
+      },
+      "enabled": {
+        "name": "wlaczone",
+        "description": "Włącz lub wyłącz anty-raid od razu (domyślnie True)"
+      },
+      "phishing": {
+        "name": "phishing",
+        "description": "Włącz sprawdzanie linków phishingowych na żywo"
+      },
+      "redirect_check": {
+        "name": "sprawdz_przekierowania",
+        "description": "Bezpieczne sprawdzanie łańcuchów przekierowań (maks. 3 skoki)"
+      },
+      "duplicate_raid": {
+        "name": "rajd_duplikatow",
+        "description": "Włącz wykrywanie duplikatów między kanałami"
+      },
+      "duplicate_channels": {
+        "name": "kanaly_duplikatow",
+        "description": "Wymagana liczba różnych kanałów (2-10)"
+      },
+      "window_seconds": {
+        "name": "okno_sekundy",
+        "description": "Długość okna czasowego w sekundach (3-30s)"
+      },
+      "burst_protection": {
+        "name": "ochrona_burst",
+        "description": "Włącz limitowanie szybkich serii linków, plików i wzmianek"
+      },
+      "max_action": {
+        "name": "maks_akcja",
+        "description": "Maksymalna automatyczna akcja eskalacji"
+      },
+      "timeout_minutes": {
+        "name": "timeout_minuty",
+        "description": "Czas trwania wyciszenia w minutach (1-10080)"
+      }
+    }
+  },
+  "antiraid toggle": {
+    "name": "przelacz",
+    "description": "Włącz lub wyłącz ochronę anty-raid na tym serwerze",
+    "parameters": {
+      "enabled": {
+        "name": "wlaczone",
+        "description": "Ustaw jawnie True/False lub pomiń, aby przełączyć"
+      }
+    }
+  },
+  "antiraid status": {
+    "name": "status",
+    "description": "Zobacz obecną konfigurację, progi i status listy blokad",
+    "parameters": {}
+  },
+  "antiraid exempt": {
+    "name": "wyjatki",
+    "description": "Dodaj, usuń lub wyświetl role i kanały wyłączone z anty-raid",
+    "parameters": {
+      "action": {
+        "name": "akcja",
+        "description": "Czy dodać, usunąć czy wyświetlić wyjątki"
+      },
+      "role": {
+        "name": "rola",
+        "description": "Rola do wyłączenia lub przywrócenia"
+      },
+      "channel": {
+        "name": "kanal",
+        "description": "Kanał do wyłączenia lub przywrócenia"
+      }
+    }
+  },
   "antiraid settings": {
     "name": "ustawienia",
     "description": "Otwórz interaktywny panel ustawień Anti-Raid",
@@ -1038,6 +1200,7 @@
   },
   "leveling import": {
     "name": "import",
-    "description": "Zaimportuj poziomy i XP z innego bota"
+    "description": "Zaimportuj poziomy i XP z innego bota",
+    "parameters": {}
   }
 }

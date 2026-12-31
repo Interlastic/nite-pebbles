@@ -302,7 +302,7 @@ def _install_discord_stubs() -> None:
     # Locales stub backed by real JSON files
     locales_mod = types.ModuleType("locales")
     _cache = {}
-    for lang in ("en", "de", "pl"):
+    for lang in ("en", "de", "pl", "it"):
         with open(REPO_ROOT / "locales" / f"{lang}.json", "r", encoding="utf-8") as f:
             _cache[lang] = json.load(f)
 
@@ -458,7 +458,7 @@ def _make_interaction(user, channel=None):
 
 def _make_json_get_string():
     cache = {}
-    for lang in ("en", "de", "pl"):
+    for lang in ("en", "de", "pl", "it"):
         with open(REPO_ROOT / "locales" / f"{lang}.json", "r", encoding="utf-8") as f:
             cache[lang] = json.load(f)
 
@@ -674,16 +674,17 @@ class TestRolePanelsDashboardBuilder(unittest.IsolatedAsyncioTestCase):
             return out
 
         loaded = {}
-        for lang in ("en", "de", "pl"):
+        for lang in ("en", "de", "pl", "it"):
             with open(REPO_ROOT / "locales" / f"{lang}.json", "r", encoding="utf-8") as f:
                 data = json.load(f)
             loaded[lang] = _flatten(data["role_panels"], "role_panels") | _flatten(data["autorole"], "autorole")
 
         self.assertEqual(loaded["en"], loaded["de"])
         self.assertEqual(loaded["en"], loaded["pl"])
+        self.assertEqual(loaded["en"], loaded["it"])
 
     def test_modal_titles_and_labels_short_across_en_de_pl(self):
-        for lang in ("en", "de", "pl"):
+        for lang in ("en", "de", "pl", "it"):
             with open(REPO_ROOT / "locales" / f"{lang}.json", "r", encoding="utf-8") as f:
                 data = json.load(f)
             for section in ("autorole", "role_panels"):

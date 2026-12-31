@@ -688,7 +688,7 @@ async def test_slash_commands_setup_toggle_status_exempt():
 def test_locales_symmetry_and_no_forbidden_embeds():
     locales_dir = PEBBLES_ROOT / "locales"
     loaded: dict[str, dict[str, Any]] = {}
-    for lang in ("en", "de", "pl"):
+    for lang in ("en", "de", "pl", "it"):
         with open(locales_dir / f"{lang}.json", "r", encoding="utf-8") as f:
             loaded[lang] = json.load(f)["antiraid"]
 
@@ -706,9 +706,10 @@ def test_locales_symmetry_and_no_forbidden_embeds():
     assert len(en_keys) >= 25
     assert _flatten_keys(loaded["de"]) == en_keys
     assert _flatten_keys(loaded["pl"]) == en_keys
+    assert _flatten_keys(loaded["it"]) == en_keys
 
-    # Verify get_string resolves across all 3 languages
-    for lang in ("en", "de", "pl"):
+    # Verify get_string resolves across all 4 languages
+    for lang in ("en", "de", "pl", "it"):
         val = get_string("antiraid.setup.title", lang)
         assert val and not val.startswith("[")
 

@@ -562,17 +562,21 @@ class TestEngagementLocalesAndHygiene(unittest.TestCase):
         en = json.loads((PEBBLES_ROOT / "locales" / "en.json").read_text(encoding="utf-8"))
         de = json.loads((PEBBLES_ROOT / "locales" / "de.json").read_text(encoding="utf-8"))
         pl = json.loads((PEBBLES_ROOT / "locales" / "pl.json").read_text(encoding="utf-8"))
+        it = json.loads((PEBBLES_ROOT / "locales" / "it.json").read_text(encoding="utf-8"))
 
         for section in ("starboard", "giveaways", "role_panels", "autorole"):
             en_keys = self._flatten_keys(en[section])
             de_keys = self._flatten_keys(de[section])
             pl_keys = self._flatten_keys(pl[section])
+            it_keys = self._flatten_keys(it[section])
             self.assertEqual(en_keys, de_keys, f"EN vs DE mismatch in {section}")
             self.assertEqual(en_keys, pl_keys, f"EN vs PL mismatch in {section}")
+            self.assertEqual(en_keys, it_keys, f"EN vs IT mismatch in {section}")
 
     def test_command_localizations_de_pl(self):
         de_cmd = json.loads((PEBBLES_ROOT / "locales" / "commands" / "de.json").read_text(encoding="utf-8"))
         pl_cmd = json.loads((PEBBLES_ROOT / "locales" / "commands" / "pl.json").read_text(encoding="utf-8"))
+        it_cmd = json.loads((PEBBLES_ROOT / "locales" / "commands" / "it.json").read_text(encoding="utf-8"))
         required = [
             "starboard",
             "starboard setup",
@@ -588,6 +592,7 @@ class TestEngagementLocalesAndHygiene(unittest.TestCase):
         for key in required:
             self.assertIn(key, de_cmd, f"Missing DE command localization: {key}")
             self.assertIn(key, pl_cmd, f"Missing PL command localization: {key}")
+            self.assertIn(key, it_cmd, f"Missing IT command localization: {key}")
 
     def test_ast_syntax_and_zero_discord_embed(self):
         for fname in ("starboard.py", "role_panels.py", "giveaways.py"):
@@ -872,7 +877,7 @@ class TestEngagementDashboardViews(unittest.IsolatedAsyncioTestCase):
         root = Path(__file__).resolve().parent.parent
         locales = {
             lang: json.loads((root / "locales" / f"{lang}.json").read_text(encoding="utf-8"))
-            for lang in ("en", "de", "pl")
+            for lang in ("en", "de", "pl", "it")
         }
 
         def _get(d, dotted):
@@ -932,7 +937,7 @@ class TestEngagementDashboardViews(unittest.IsolatedAsyncioTestCase):
 
         self.assertGreater(len(keys), 30)
         for key in sorted(keys):
-            for lang in ("en", "de", "pl"):
+            for lang in ("en", "de", "pl", "it"):
                 val = _get(locales[lang], key)
                 self.assertIsInstance(val, str, f"Missing {lang} key {key}")
                 self.assertLessEqual(
