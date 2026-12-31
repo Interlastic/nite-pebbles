@@ -31,10 +31,13 @@ from leveling_curves import (
     CURVE_TYPES,
     DEFAULT_CURVE_CONFIG,
     format_curve_formula,
+    get_bot_default_curve,
+    get_bot_default_formula_text,
     level_from_xp,
     normalize_curve_config,
     render_curve_preview_png,
     total_xp_for_level,
+    validate_custom_formula,
     xp_for_level,
 )
 from leveling_import import (
