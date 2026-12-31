@@ -5254,6 +5254,7 @@ class TicketsCog(commands.Cog):
         closer_mention: str,
         reason: str = "",
         control_message: Optional[discord.Message] = None,
+        closer: Optional[discord.abc.User] = None,
     ) -> Optional[dict]:
         clean_reason = (reason or "").strip()[:300]
         # If the ticket is unclaimed and being closed by its creator, infer the most active
@@ -5327,12 +5328,17 @@ class TicketsCog(commands.Cog):
                 )
 
         # 1b. Emit ticket close event to moderation_logs (non-blocking)
+        close_actor = closer
+        if close_actor is None and closer_id is not None:
+            close_actor = guild.get_member(int(closer_id)) if hasattr(guild, "get_member") else None
+            if close_actor is None:
+                close_actor = await self._resolve_user(int(closer_id))
         await self._emit_ticket_mod_log(
             guild.id,
             "thread_delete",
             "tickets.mod_log.closed",
             guild_lang,
-            action_by=closed_by if hasattr(closed_by, "id") else None,
+            action_by=close_actor if (close_actor is not None and hasattr(close_actor, "mention") and hasattr(close_actor, "display_avatar")) else None,
             number=f"{ticket_num:04d}",
             thread=thread.mention,
             actor=closer_mention,
@@ -5493,6 +5499,7 @@ class TicketsCog(commands.Cog):
             closer_mention=interaction.user.mention,
             reason=clean_reason,
             control_message=control_message,
+            closer=interaction.user,
         )
         if not closed_row:
             return await self._send_error(interaction, lang, "tickets.already_closed", followup=True)

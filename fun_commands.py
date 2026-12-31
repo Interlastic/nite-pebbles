@@ -740,16 +740,12 @@ class FunCommands(commands.Cog):
                             if lang not in ["en", "de"]:
                                 lang = "en"
 
-                        view = JokeView(self, joke_id, joke_text, lang=lang)
+                        view = JokeView(self, joke_id, joke_text, lang=lang, body_text=joke_text)
 
                         if edit_original:
-                            await interaction.edit_original_response(
-                                content=joke_text, view=view
-                            )
+                            await interaction.edit_original_response(view=view)
                         else:
-                            await interaction.followup.send(
-                                content=joke_text, view=view
-                            )
+                            await interaction.followup.send(view=view)
                     else:
                         await interaction.followup.send(
                             f"Failed to fetch joke (Status: {response.status})",
@@ -811,15 +807,15 @@ class FunCommands(commands.Cog):
                 str(interaction.guild.id), str(interaction.user.id), won=won
             )
 
-        view = RPSPlayAgainView(self, interaction.user, lang=lang)
+        body = get_string(
+            "games.rps.your_choice",
+            lang,
+            choice=choice,
+            bot_choice=bot_choice,
+            result=result,
+        )
+        view = RPSPlayAgainView(self, interaction.user, lang=lang, body_text=body)
         await interaction.response.send_message(
-            get_string(
-                "games.rps.your_choice",
-                lang,
-                choice=choice,
-                bot_choice=bot_choice,
-                result=result,
-            ),
             view=view,
             ephemeral=False,
         )
@@ -976,8 +972,7 @@ class FunCommands(commands.Cog):
             )
             return
 
-        view = RPSChallengeView(self, interaction.user, opponent, lang)
-        await interaction.response.send_message(
+        body = (
             get_string("games.rps.challenge_title", lang)
             + "\n"
             + get_string(
@@ -986,9 +981,10 @@ class FunCommands(commands.Cog):
                 challenger=interaction.user.mention,
                 opponent=opponent.mention,
                 opponent_name=opponent.display_name,
-            ),
-            view=view,
+            )
         )
+        view = RPSChallengeView(self, interaction.user, opponent, lang, body_text=body)
+        await interaction.response.send_message(view=view)
 
     @rps_group.command(
         name="leaderboard",
@@ -1149,6 +1145,7 @@ class FunCommands(commands.Cog):
             
             result = f.renderText(text)
         except Exception:
+            lang = await resolve_locale(interaction)
             await interaction.response.send_message(get_string("fun.ascii.error_generating", lang), ephemeral=True)
             return
 
@@ -1181,6 +1178,7 @@ class FunCommands(commands.Cog):
     async def ship(
         self, interaction: discord.Interaction, user1: discord.User, user2: discord.User
     ):
+        lang = await resolve_locale(interaction)
         percentage = random.randint(0, 100)
         emoji = get_string("fun.love.tier_0", lang)
         if percentage > 20:
@@ -1191,7 +1189,6 @@ class FunCommands(commands.Cog):
             emoji = get_string("fun.love.tier_3", lang)
         if percentage == 100:
             emoji = get_string("fun.love.tier_4", lang)
-        lang = await resolve_locale(interaction)
         await interaction.response.send_message(
             f"{get_string('fun.ship.title', lang)}\n"
             f"{user1.mention} x {user2.mention}\n"
