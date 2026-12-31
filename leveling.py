@@ -153,6 +153,10 @@ DEFAULT_LEVELING_CONFIG: Dict[str, Any] = {
     "level_up_show_progress": False,
     "level_up_image_url": "",
     "level_up_ping_user": True,
+    "reward_level_up_title": "",
+    "reward_level_up_message": "",
+    "reward_level_up_footer": "",
+    "reward_level_up_image_url": "",
     "announce_delete_after_seconds": 0,
     "card_accent_color": DEFAULT_ACCENT_COLOR,
     "dm_on_reward": False,
@@ -316,6 +320,21 @@ def validate_image_url(value: Any) -> str:
     return cleaned
 
 
+def format_next_reward(level: int, role_rewards: Optional[Dict[str, Any]], lang: str = "en") -> str:
+    """Return the next upcoming role reward above `level` (e.g. `<@&id> (Level 10)`), or empty string."""
+    upcoming: List[Tuple[int, int]] = []
+    for lvl_str, rid in (role_rewards or {}).items():
+        if str(lvl_str).isdigit() and str(rid).isdigit():
+            lvl_i = int(lvl_str)
+            if lvl_i > int(level):
+                upcoming.append((lvl_i, int(rid)))
+    if not upcoming:
+        return ""
+    upcoming.sort(key=lambda pair: pair[0])
+    next_lvl, next_rid = upcoming[0]
+    return get_string("leveling.level_up.next_reward_fmt", lang, role=f"<@&{next_rid}>", level=next_lvl)
+
+
 def render_level_up_message(
     template_str: str,
     *,
@@ -326,36 +345,74 @@ def render_level_up_message(
     rewards: str = "",
     username: str = "",
     server: str = "",
+    previous_level: Optional[int] = None,
+    previous_xp: Optional[int] = None,
+    next_level: Optional[int] = None,
+    xp_to_next: Optional[int] = None,
+    next_reward: str = "",
+    channel: str = "",
+    new_reward: Optional[str] = None,
 ) -> str:
     """Safely render a custom level-up text template with supported placeholders.
 
     Supported placeholders:
-      - `{user}`: Member mention (e.g. `<@123>`).
-      - `{username}`: Member display name (no mention).
+      - `{user}` / `{mention}`: Member mention (e.g. `<@123>`).
+      - `{username}` / `{name}`: Member display name (no mention).
       - `{level}`: New level reached.
+      - `{previous_level}`: Previous level before this level-up.
+      - `{next_level}`: Next level after this one (`level + 1`).
       - `{xp}`: XP gained from the triggering message/voice tick.
-      - `{total_xp}`: Member's total accumulated XP.
-      - `{rewards}`: Unlocked role rewards summary for this level-up, or empty if none.
+      - `{previous_xp}`: Total XP right before this level-up.
+      - `{total_xp}`: Total accumulated XP after this level-up.
+      - `{xp_to_next}`: Remaining XP needed to reach `{next_level}`.
+      - `{next_reward}`: Next upcoming role reward & level, or empty if none.
+      - `{channel}`: Mention of the channel where the user leveled up, or empty.
       - `{server}`: Guild name.
+      - `{rewards}`: Legacy reward summary line, or empty if none.
+      - `{new_reward}`: (Separate Role Reward message only) Newly unlocked role mention(s).
     """
     raw = str(template_str)
     rewards_str = str(rewards or "").strip()
-    if not rewards_str and "{rewards}" in raw:
-        # Drop lines that consisted solely of `{rewards}` so no awkward blank line remains.
-        kept_lines = [line for line in raw.splitlines() if line.strip() != "{rewards}"]
+    next_reward_str = str(next_reward or "").strip()
+
+    # Drop lines that consisted solely of an empty optional placeholder so no blank line remains.
+    drop_tokens: Set[str] = set()
+    if not rewards_str:
+        drop_tokens.add("{rewards}")
+    if not next_reward_str:
+        drop_tokens.add("{next_reward}")
+    if drop_tokens and any(tok in raw for tok in drop_tokens):
+        kept_lines = [line for line in raw.splitlines() if line.strip() not in drop_tokens]
         rendered = "\n".join(kept_lines)
     else:
         rendered = raw
 
-    replacements = {
+    prev_lvl_val = max(0, int(level) - 1) if previous_level is None else int(previous_level)
+    prev_xp_val = max(0, int(total_xp) - int(xp)) if previous_xp is None else max(0, int(previous_xp))
+    next_lvl_val = int(level) + 1 if next_level is None else int(next_level)
+    xp_to_next_val = 0 if xp_to_next is None else max(0, int(xp_to_next))
+    display_name = str(username or user)
+
+    replacements: Dict[str, str] = {
         "{user}": str(user),
-        "{username}": str(username or user),
+        "{mention}": str(user),
+        "{username}": display_name,
+        "{name}": display_name,
         "{level}": str(level),
+        "{previous_level}": str(prev_lvl_val),
+        "{next_level}": str(next_lvl_val),
         "{xp}": f"{int(xp):,}",
+        "{previous_xp}": f"{prev_xp_val:,}",
         "{total_xp}": f"{int(total_xp):,}",
+        "{xp_to_next}": f"{xp_to_next_val:,}",
+        "{next_reward}": next_reward_str,
+        "{channel}": str(channel or ""),
         "{rewards}": rewards_str,
         "{server}": str(server),
     }
+    if new_reward is not None:
+        replacements["{new_reward}"] = str(new_reward).strip()
+
     for token, val in replacements.items():
         rendered = rendered.replace(token, val)
     return rendered.strip()
@@ -451,6 +508,22 @@ def normalize_leveling_config(raw: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     except ValueError:
         cfg["level_up_image_url"] = ""
     cfg["level_up_ping_user"] = bool(raw.get("level_up_ping_user", cfg["level_up_ping_user"]))
+
+    raw_r_title = raw.get("reward_level_up_title", cfg["reward_level_up_title"])
+    cfg["reward_level_up_title"] = str(raw_r_title).strip()[:120] if raw_r_title is not None else ""
+
+    raw_r_msg = raw.get("reward_level_up_message", cfg["reward_level_up_message"])
+    cfg["reward_level_up_message"] = str(raw_r_msg).strip()[:500] if raw_r_msg is not None else ""
+
+    raw_r_footer = raw.get("reward_level_up_footer", cfg["reward_level_up_footer"])
+    cfg["reward_level_up_footer"] = str(raw_r_footer).strip()[:200] if raw_r_footer is not None else ""
+
+    try:
+        cfg["reward_level_up_image_url"] = validate_image_url(
+            raw.get("reward_level_up_image_url", cfg["reward_level_up_image_url"])
+        )
+    except ValueError:
+        cfg["reward_level_up_image_url"] = ""
 
     try:
         cfg["announce_delete_after_seconds"] = max(
@@ -1549,34 +1622,73 @@ def build_level_up_card(
     lang: str,
     xp_gained: int = 0,
     total_xp: int = 0,
+    previous_level: Optional[int] = None,
+    previous_xp: Optional[int] = None,
     rewards_text: str = "",
+    new_reward_text: str = "",
+    channel: Optional[Any] = None,
     vote_footer: Optional[str] = None,
 ) -> LevelUpView:
-    """Build a customizable LevelUpView from a guild's leveling config."""
+    """Build a customizable LevelUpView from a guild's leveling config.
+
+    When `new_reward_text` is non-empty (one or more role rewards were unlocked),
+    uses the separate `reward_level_up_*` card fields (with `{new_reward}` enabled)
+    and falls back to the regular `level_up_*` fields for any reward field left blank.
+    """
     cfg = config or {}
     user_mention = getattr(member, "mention", str(member))
     username = getattr(member, "display_name", None) or getattr(member, "name", None) or str(member)
     server_name = getattr(guild, "name", "") or ""
+    channel_mention = getattr(channel, "mention", "") if channel is not None else ""
 
-    render_kwargs = {
+    curve_cfg = cfg.get("curve")
+    _, xp_in_level, xp_needed = level_from_xp(max(0, int(total_xp)), curve_cfg)
+    xp_to_next = max(0, int(xp_needed) - int(xp_in_level))
+    next_level = int(new_level) + 1
+    next_reward = format_next_reward(new_level, cfg.get("role_rewards"), lang)
+
+    base_render_kwargs: Dict[str, Any] = {
         "user": user_mention,
         "username": username,
         "level": new_level,
+        "previous_level": previous_level,
+        "next_level": next_level,
         "xp": xp_gained,
+        "previous_xp": previous_xp,
         "total_xp": total_xp,
+        "xp_to_next": xp_to_next,
+        "next_reward": next_reward,
+        "channel": channel_mention,
         "rewards": rewards_text,
         "server": server_name,
     }
 
-    custom_title = (cfg.get("level_up_title") or "").strip()
-    if custom_title:
-        title = render_level_up_message(custom_title, **render_kwargs) or get_string("leveling.level_up.title", lang)
+    has_reward = bool((new_reward_text or "").strip())
+    reward_render_kwargs = {**base_render_kwargs, "new_reward": new_reward_text.strip()} if has_reward else base_render_kwargs
+
+    # Title: reward_level_up_title (when reward earned) -> level_up_title -> default
+    reward_title_tpl = (cfg.get("reward_level_up_title") or "").strip() if has_reward else ""
+    base_title_tpl = (cfg.get("level_up_title") or "").strip()
+    if reward_title_tpl:
+        title = render_level_up_message(reward_title_tpl, **reward_render_kwargs) or get_string(
+            "leveling.level_up.title", lang
+        )
+    elif base_title_tpl:
+        title = render_level_up_message(base_title_tpl, **base_render_kwargs) or get_string(
+            "leveling.level_up.title", lang
+        )
     else:
         title = f"{EMOJI_LEVELS} {get_string('leveling.level_up.title', lang)}"
 
-    custom_tpl = (cfg.get("level_up_message") or "").strip()
-    if custom_tpl:
-        body = render_level_up_message(custom_tpl, **render_kwargs)
+    # Body: reward_level_up_message (when reward earned) -> level_up_message -> default (+ rewards line)
+    reward_msg_tpl = (cfg.get("reward_level_up_message") or "").strip() if has_reward else ""
+    base_msg_tpl = (cfg.get("level_up_message") or "").strip()
+    if reward_msg_tpl:
+        body = render_level_up_message(reward_msg_tpl, **reward_render_kwargs)
+        if not body:
+            body = get_string("leveling.level_up.message", lang, user=user_mention, level=new_level)
+    elif base_msg_tpl:
+        body = render_level_up_message(base_msg_tpl, **base_render_kwargs)
         if not body:
             body = get_string("leveling.level_up.message", lang, user=user_mention, level=new_level)
     else:
@@ -1585,8 +1697,6 @@ def build_level_up_card(
             body = f"{body}\n{rewards_text}"
 
     if cfg.get("level_up_show_progress", False):
-        curve_cfg = cfg.get("curve")
-        _, xp_in_level, xp_needed = level_from_xp(max(0, int(total_xp)), curve_cfg)
         bar = build_progress_bar(xp_in_level, xp_needed)
         progress_line = get_string(
             "leveling.level_up.progress_line",
@@ -1598,10 +1708,16 @@ def build_level_up_card(
         )
         body = f"{body}\n\n{progress_line}"
 
+    # Footer: reward_level_up_footer (when reward earned) -> level_up_footer -> + optional vote_footer
     footer_parts: List[str] = []
-    custom_footer = (cfg.get("level_up_footer") or "").strip()
-    if custom_footer:
-        rendered_footer = render_level_up_message(custom_footer, **render_kwargs)
+    reward_footer_tpl = (cfg.get("reward_level_up_footer") or "").strip() if has_reward else ""
+    base_footer_tpl = (cfg.get("level_up_footer") or "").strip()
+    if reward_footer_tpl:
+        rendered_footer = render_level_up_message(reward_footer_tpl, **reward_render_kwargs)
+        if rendered_footer:
+            footer_parts.append(rendered_footer)
+    elif base_footer_tpl:
+        rendered_footer = render_level_up_message(base_footer_tpl, **base_render_kwargs)
         if rendered_footer:
             footer_parts.append(rendered_footer)
     if vote_footer:
@@ -1613,7 +1729,8 @@ def build_level_up_card(
         display_avatar = getattr(member, "display_avatar", None)
         avatar_url = getattr(display_avatar, "url", None) if display_avatar is not None else None
 
-    image_url = (cfg.get("level_up_image_url") or "").strip() or None
+    reward_img = (cfg.get("reward_level_up_image_url") or "").strip() if has_reward else ""
+    image_url = reward_img or (cfg.get("level_up_image_url") or "").strip() or None
     accent = parse_hex_color(cfg.get("card_accent_color"))
 
     return LevelUpView(
@@ -2858,6 +2975,73 @@ class LevelingAnnounceTemplateModal(ui.Modal):
         cfg["level_up_message"] = (self.template_input.value or "").strip()[:500]
         cfg["level_up_footer"] = (self.footer_input.value or "").strip()[:200]
         cfg["level_up_image_url"] = image_url
+        await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
+
+        await self.parent_view.build()
+        await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
+
+
+class LevelingRewardCardModal(ui.Modal):
+    """Modal for customizing the separate Role Reward level-up card (shown when a role reward is unlocked)."""
+
+    def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("leveling.modal.reward_card_title", lang)[:45])
+        self.parent_view = parent_view
+        self.lang = lang
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("leveling.modal.reward_card_help", lang)))
+        self.title_input = ui.TextInput(
+            label=get_string("leveling.modal.reward_card_title_label", lang)[:45],
+            placeholder=get_string("leveling.modal.reward_card_title_placeholder", lang)[:100],
+            default=config.get("reward_level_up_title", ""),
+            required=False,
+            max_length=120,
+        )
+        self.message_input = ui.TextInput(
+            label=get_string("leveling.modal.reward_card_msg_label", lang)[:45],
+            placeholder=get_string("leveling.modal.reward_card_msg_placeholder", lang)[:100],
+            default=config.get("reward_level_up_message", ""),
+            required=False,
+            style=discord.TextStyle.paragraph,
+            max_length=500,
+        )
+        self.footer_input = ui.TextInput(
+            label=get_string("leveling.modal.card_footer_label", lang)[:45],
+            placeholder=get_string("leveling.modal.card_footer_placeholder", lang)[:100],
+            default=config.get("reward_level_up_footer", ""),
+            required=False,
+            max_length=200,
+        )
+        self.image_url_input = ui.TextInput(
+            label=get_string("leveling.modal.card_image_label", lang)[:45],
+            placeholder=get_string("leveling.modal.card_image_placeholder", lang)[:100],
+            default=config.get("reward_level_up_image_url", ""),
+            required=False,
+            max_length=500,
+        )
+        self.add_item(self.title_input)
+        self.add_item(self.message_input)
+        self.add_item(self.footer_input)
+        self.add_item(self.image_url_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        try:
+            image_url = validate_image_url(self.image_url_input.value)
+        except ValueError:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.modal.invalid_image_url", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
+        cfg["reward_level_up_title"] = (self.title_input.value or "").strip()[:120]
+        cfg["reward_level_up_message"] = (self.message_input.value or "").strip()[:500]
+        cfg["reward_level_up_footer"] = (self.footer_input.value or "").strip()[:200]
+        cfg["reward_level_up_image_url"] = image_url
         await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
 
         await self.parent_view.build()
@@ -4658,34 +4842,150 @@ class LevelingDashboardView(ui.LayoutView):
             ch_select.callback = _ch_cb
             items.append(ui.ActionRow(ch_select))
 
-        # Custom Level-Up Card section (Title, Message, Footer, Banner Image)
+        # Level-Up Card & Separate Role Reward Card summary + ActionRow
         card_parts: List[str] = []
         if cfg.get("level_up_title"):
-            card_parts.append(f"{get_string('leveling.dashboard.card_part_title', lang)}: {cfg['level_up_title'][:30]}")
+            card_parts.append(f"{get_string('leveling.dashboard.card_part_title', lang)}: {cfg['level_up_title'][:25]}")
         if cfg.get("level_up_message"):
-            card_parts.append(cfg["level_up_message"][:45])
+            card_parts.append(cfg["level_up_message"][:40])
         if cfg.get("level_up_footer"):
-            card_parts.append(f"{get_string('leveling.dashboard.card_part_footer', lang)}: {cfg['level_up_footer'][:25]}")
+            card_parts.append(f"{get_string('leveling.dashboard.card_part_footer', lang)}: {cfg['level_up_footer'][:20]}")
         if cfg.get("level_up_image_url"):
             card_parts.append(get_string("leveling.dashboard.card_part_image_set", lang))
         tpl_preview = (
-            " • ".join(card_parts)[:100]
+            " • ".join(card_parts)[:95]
             if card_parts
             else get_string("leveling.dashboard.template_default", lang)
+        )
+
+        reward_parts: List[str] = []
+        if cfg.get("reward_level_up_title"):
+            reward_parts.append(
+                f"{get_string('leveling.dashboard.card_part_title', lang)}: {cfg['reward_level_up_title'][:25]}"
+            )
+        if cfg.get("reward_level_up_message"):
+            reward_parts.append(cfg["reward_level_up_message"][:40])
+        if cfg.get("reward_level_up_footer"):
+            reward_parts.append(
+                f"{get_string('leveling.dashboard.card_part_footer', lang)}: {cfg['reward_level_up_footer'][:20]}"
+            )
+        if cfg.get("reward_level_up_image_url"):
+            reward_parts.append(get_string("leveling.dashboard.card_part_image_set", lang))
+        reward_preview = (
+            " • ".join(reward_parts)[:95]
+            if reward_parts
+            else get_string("leveling.dashboard.reward_card_default", lang)
+        )
+
+        items.append(
+            ui.TextDisplay(
+                content=(
+                    f"**{get_string('leveling.dashboard.custom_message_label', lang)}**\n"
+                    f"-# {tpl_preview}\n"
+                    f"**{get_string('leveling.dashboard.reward_card_label', lang)}**\n"
+                    f"-# {reward_preview}"
+                )
+            )
+        )
+
+        edit_card_btn = ui.Button(
+            label=get_string("leveling.dashboard.edit_card_btn", lang)[:80],
+            style=discord.ButtonStyle.secondary,
         )
 
         async def _edit_tpl(interaction: discord.Interaction):
             cur = await get_leveling_config(self.server_settings, self.guild.id)
             await interaction.response.send_modal(LevelingAnnounceTemplateModal(self, cur, lang))
 
-        items.append(
-            self._make_edit_section(
-                get_string("leveling.dashboard.custom_message_label", lang),
-                tpl_preview,
-                lang,
-                _edit_tpl,
-            )
+        edit_card_btn.callback = _edit_tpl
+
+        edit_reward_btn = ui.Button(
+            label=get_string("leveling.dashboard.edit_reward_card_btn", lang)[:80],
+            style=discord.ButtonStyle.secondary,
         )
+
+        async def _edit_reward_tpl(interaction: discord.Interaction):
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            await interaction.response.send_modal(LevelingRewardCardModal(self, cur, lang))
+
+        edit_reward_btn.callback = _edit_reward_tpl
+
+        delete_secs = int(cfg.get("announce_delete_after_seconds", 0) or 0)
+        delete_label = get_string(
+            "leveling.dashboard.auto_delete_btn",
+            lang,
+            value=f"{delete_secs}s" if delete_secs > 0 else get_string("leveling.dashboard.off_word", lang),
+        )[:80]
+        delete_btn = ui.Button(label=delete_label, style=discord.ButtonStyle.secondary)
+
+        async def _edit_delete_after(interaction: discord.Interaction):
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            await interaction.response.send_modal(LevelingDeleteAfterModal(self, cur, lang))
+
+        delete_btn.callback = _edit_delete_after
+
+        preview_btn = ui.Button(
+            label=get_string("leveling.dashboard.preview_card_btn", lang)[:80],
+            style=discord.ButtonStyle.primary,
+        )
+
+        async def _preview_card(interaction: discord.Interaction):
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            sample_level = 5
+            sample_xp = total_xp_for_level(sample_level, cur.get("curve")) + 25
+            preview_view = build_level_up_card(
+                member=interaction.user,
+                guild=self.guild,
+                new_level=sample_level,
+                previous_level=sample_level - 1,
+                previous_xp=max(0, sample_xp - 20),
+                config=cur,
+                lang=lang,
+                xp_gained=20,
+                total_xp=sample_xp,
+                channel=interaction.channel,
+            )
+            await interaction.response.send_message(
+                view=preview_view,
+                ephemeral=True,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+
+        preview_btn.callback = _preview_card
+
+        preview_reward_btn = ui.Button(
+            label=get_string("leveling.dashboard.preview_reward_btn", lang)[:80],
+            style=discord.ButtonStyle.primary,
+        )
+
+        async def _preview_reward_card(interaction: discord.Interaction):
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            sample_level = 5
+            sample_xp = total_xp_for_level(sample_level, cur.get("curve")) + 25
+            sample_role = get_string("leveling.dashboard.preview_sample_role", lang)
+            sample_rewards = get_string("leveling.level_up.reward_roles", lang, roles=sample_role)
+            preview_view = build_level_up_card(
+                member=interaction.user,
+                guild=self.guild,
+                new_level=sample_level,
+                previous_level=sample_level - 1,
+                previous_xp=max(0, sample_xp - 20),
+                config=cur,
+                lang=lang,
+                xp_gained=20,
+                total_xp=sample_xp,
+                rewards_text=sample_rewards,
+                new_reward_text=sample_role,
+                channel=interaction.channel,
+            )
+            await interaction.response.send_message(
+                view=preview_view,
+                ephemeral=True,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+
+        preview_reward_btn.callback = _preview_reward_card
+        items.append(ui.ActionRow(edit_card_btn, edit_reward_btn, delete_btn, preview_btn, preview_reward_btn))
 
         # Card Accent Color Preset Picker (+ Custom Hex)
         cur_color = str(cfg.get("card_accent_color") or DEFAULT_ACCENT_COLOR).upper()
@@ -4784,54 +5084,6 @@ class LevelingDashboardView(ui.LayoutView):
                 "dm_on_reward",
             )
         )
-
-        # Bottom action row: Auto-Delete Timer & Live Card Preview
-        delete_secs = int(cfg.get("announce_delete_after_seconds", 0) or 0)
-        delete_label = get_string(
-            "leveling.dashboard.auto_delete_btn",
-            lang,
-            value=f"{delete_secs}s" if delete_secs > 0 else get_string("leveling.dashboard.off_word", lang),
-        )[:80]
-        delete_btn = ui.Button(label=delete_label, style=discord.ButtonStyle.secondary)
-
-        async def _edit_delete_after(interaction: discord.Interaction):
-            cur = await get_leveling_config(self.server_settings, self.guild.id)
-            await interaction.response.send_modal(LevelingDeleteAfterModal(self, cur, lang))
-
-        delete_btn.callback = _edit_delete_after
-
-        preview_btn = ui.Button(
-            label=get_string("leveling.dashboard.preview_card_btn", lang)[:80],
-            style=discord.ButtonStyle.primary,
-        )
-
-        async def _preview_card(interaction: discord.Interaction):
-            cur = await get_leveling_config(self.server_settings, self.guild.id)
-            sample_level = 5
-            sample_xp = total_xp_for_level(sample_level, cur.get("curve")) + 25
-            sample_rewards = get_string(
-                "leveling.level_up.reward_roles",
-                lang,
-                roles=get_string("leveling.dashboard.preview_sample_role", lang),
-            )
-            preview_view = build_level_up_card(
-                member=interaction.user,
-                guild=self.guild,
-                new_level=sample_level,
-                config=cur,
-                lang=lang,
-                xp_gained=20,
-                total_xp=sample_xp,
-                rewards_text=sample_rewards,
-            )
-            await interaction.response.send_message(
-                view=preview_view,
-                ephemeral=True,
-                allowed_mentions=discord.AllowedMentions.none(),
-            )
-
-        preview_btn.callback = _preview_card
-        items.append(ui.ActionRow(delete_btn, preview_btn))
 
     def _build_tab_rewards(self, items: List[Any], cfg: Dict[str, Any], lang: str) -> None:
         sorted_rewards = sorted(
@@ -5453,11 +5705,60 @@ def register_leveling_settings() -> None:
     )
     register_setting(
         key="leveling.level_up_ping_user",
-        description="Whether level-up announcements actually ping/notify the user via allowed_mentions (true = ping user, false = silent mention).",
+        description="Whether level-up announcements actually ping/notify the user via allowed_mentions (true = ping user, false = silent mention; roles are never pinged).",
         value_type="bool",
         default=True,
         getter=_make_getter("level_up_ping_user"),
         setter=_make_setter("level_up_ping_user"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.reward_level_up_title",
+        description="Optional separate card heading used when a member unlocks a role reward on level-up (blank = fallback to level_up_title). Supports {new_reward} plus all standard placeholders.",
+        value_type="str",
+        default="",
+        max_length=120,
+        getter=_make_getter("reward_level_up_title"),
+        setter=_make_setter("reward_level_up_title"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.reward_level_up_message",
+        description=(
+            "Separate level-up message used INSTEAD of level_up_message when a member unlocks a role reward "
+            "(blank = fallback to regular message). Supports {new_reward} (unlocked role mention(s), exclusive to this message) "
+            "plus {user}, {username}, {level}, {previous_level}, {next_level}, {xp}, {previous_xp}, {total_xp}, {xp_to_next}, {next_reward}, {channel}, {server}."
+        ),
+        value_type="str",
+        default="",
+        max_length=500,
+        getter=_make_getter("reward_level_up_message"),
+        setter=_make_setter("reward_level_up_message"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.reward_level_up_footer",
+        description="Optional separate footer line on the Role Reward level-up card (blank = fallback to level_up_footer). Supports {new_reward} and all standard placeholders.",
+        value_type="str",
+        default="",
+        max_length=200,
+        getter=_make_getter("reward_level_up_footer"),
+        setter=_make_setter("reward_level_up_footer"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.reward_level_up_image_url",
+        description="Optional separate HTTP(S) banner image or GIF URL shown when a member unlocks a role reward (blank = fallback to level_up_image_url).",
+        value_type="str",
+        default="",
+        max_length=500,
+        from_ai=_from_ai_image_url,
+        getter=_make_getter("reward_level_up_image_url"),
+        setter=_make_setter("reward_level_up_image_url"),
         category="leveling",
         source="leveling",
     )
@@ -6096,18 +6397,21 @@ class LevelingCog(commands.Cog):
         lang: str,
         xp_gained: int,
         total_xp: int,
+        previous_level: Optional[int] = None,
+        previous_xp: Optional[int] = None,
         channel: Optional[discord.abc.Messageable] = None,
         voted: bool = False,
     ) -> None:
         added_roles = await apply_role_rewards_for_member(member, new_level, config)
 
+        new_reward_text = ", ".join(r.mention for r in added_roles) if added_roles else ""
         reward_parts: List[str] = []
         if added_roles:
             reward_parts.append(
                 get_string(
                     "leveling.level_up.reward_roles",
                     lang,
-                    roles=", ".join(r.mention for r in added_roles),
+                    roles=new_reward_text,
                 )
             )
         rewards_text = " | ".join(reward_parts)
@@ -6144,7 +6448,10 @@ class LevelingCog(commands.Cog):
             lang=lang,
             xp_gained=xp_gained,
             total_xp=total_xp,
+            previous_level=previous_level,
+            previous_xp=previous_xp,
             rewards_text=rewards_text,
+            new_reward_text=new_reward_text,
             voted=voted,
         )
 
@@ -6160,7 +6467,10 @@ class LevelingCog(commands.Cog):
         channel: Optional[discord.abc.Messageable] = None,
         xp_gained: int = 0,
         total_xp: int = 0,
+        previous_level: Optional[int] = None,
+        previous_xp: Optional[int] = None,
         rewards_text: str = "",
+        new_reward_text: str = "",
         voted: bool = False,
     ) -> None:
         cfg = config or {}
@@ -6183,7 +6493,11 @@ class LevelingCog(commands.Cog):
             lang=lang,
             xp_gained=xp_gained,
             total_xp=total_xp,
+            previous_level=previous_level,
+            previous_xp=previous_xp,
             rewards_text=rewards_text,
+            new_reward_text=new_reward_text,
+            channel=target_channel,
             vote_footer=vote_footer,
         )
         delete_after = int(cfg.get("announce_delete_after_seconds", 0) or 0)
@@ -6307,6 +6621,8 @@ class LevelingCog(commands.Cog):
                 lang=lang,
                 xp_gained=spam_result.xp_delta,
                 total_xp=after["xp"],
+                previous_level=old_level,
+                previous_xp=before["xp"],
                 channel=message.channel,
                 voted=is_voter,
             )
@@ -6393,6 +6709,8 @@ class LevelingCog(commands.Cog):
                         lang=lang,
                         xp_gained=gain,
                         total_xp=after["xp"],
+                        previous_level=old_level,
+                        previous_xp=before["xp"],
                         channel=announce_ch,
                         voted=is_voter,
                     )

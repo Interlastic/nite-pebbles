@@ -1366,6 +1366,98 @@ class TestLevelingCustomizations(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(am_off.roles)
         self.assertFalse(am_off.everyone)
 
+    def test_separate_reward_card_and_new_placeholders(self):
+        cfg = leveling.normalize_leveling_config(
+            {
+                "level_up_title": "Level {level}",
+                "level_up_message": "Boring: {user} ({username}) went {previous_level}->{level} ({previous_xp}->{total_xp} XP) in {channel}. {xp_to_next} XP to {next_level}. {new_reward}",
+                "level_up_footer": "Next: {next_reward}",
+                "reward_level_up_title": "OMG NEW ROLE!",
+                "reward_level_up_message": "OMG {mention} ({name}) EARNED {new_reward} at Level {level} (was {previous_level}, {previous_xp} XP)!",
+                "reward_level_up_footer": "Reward Footer • {xp_to_next} XP to {next_level}",
+                "reward_level_up_image_url": "https://cdn.example.com/reward.gif",
+                "role_rewards": {"5": 555, "10": 1010},
+            }
+        )
+        member = types.SimpleNamespace(
+            id=11,
+            mention="<@11>",
+            display_name="Diego",
+            name="diego",
+            display_avatar=types.SimpleNamespace(url="https://cdn.example.com/diego.png"),
+        )
+        guild = types.SimpleNamespace(id=2, name="Village")
+        ch = types.SimpleNamespace(id=77, mention="<#77>")
+
+        # 1) Normal level-up (no role reward): uses regular card, {new_reward} NOT replaced
+        normal_view = leveling.build_level_up_card(
+            member=member,
+            guild=guild,
+            new_level=4,
+            previous_level=3,
+            previous_xp=980,
+            xp_gained=20,
+            total_xp=1000,
+            config=cfg,
+            lang="en",
+            channel=ch,
+        )
+        c_norm = normal_view.children[0]
+        self.assertEqual(c_norm.children[0].content, "## Level 4")
+        # Extract text inside Section or TextDisplay
+        norm_texts = []
+        for item in c_norm.children:
+            if hasattr(item, "content"):
+                norm_texts.append(item.content)
+            for sub in getattr(item, "children", []):
+                if hasattr(sub, "content"):
+                    norm_texts.append(sub.content)
+        norm_joined = "\n".join(norm_texts)
+        self.assertIn("Boring: <@11> (Diego) went 3->4 (980->1,000 XP) in <#77>.", norm_joined)
+        self.assertIn("to 5.", norm_joined)
+        self.assertIn("{new_reward}", norm_joined)  # exclusive to separate reward card
+        self.assertFalse(any(isinstance(c, leveling.ui.MediaGallery) for c in c_norm.children))
+
+        # 2) Role reward level-up: uses separate reward card & replaces {new_reward}
+        reward_view = leveling.build_level_up_card(
+            member=member,
+            guild=guild,
+            new_level=5,
+            previous_level=4,
+            previous_xp=1480,
+            xp_gained=20,
+            total_xp=1500,
+            config=cfg,
+            lang="en",
+            rewards_text="Unlocked role(s): <@&555>",
+            new_reward_text="<@&555>",
+            channel=ch,
+        )
+        c_rew = reward_view.children[0]
+        self.assertEqual(c_rew.children[0].content, "## OMG NEW ROLE!")
+        rew_texts = []
+        for item in c_rew.children:
+            if hasattr(item, "content"):
+                rew_texts.append(item.content)
+            for sub in getattr(item, "children", []):
+                if hasattr(sub, "content"):
+                    rew_texts.append(sub.content)
+        rew_joined = "\n".join(rew_texts)
+        self.assertIn("OMG <@11> (Diego) EARNED <@&555> at Level 5 (was 4, 1,480 XP)!", rew_joined)
+        self.assertIn("-# Reward Footer •", rew_joined)
+        self.assertTrue(any(isinstance(c, leveling.ui.MediaGallery) for c in c_rew.children))
+
+        # 3) Empty {next_reward} line is cleanly dropped
+        rendered_no_next = leveling.render_level_up_message(
+            "Level {level}!\n{next_reward}\nKeep chatting!",
+            user="<@11>",
+            level=10,
+            xp=20,
+            total_xp=5000,
+            next_reward="",
+        )
+        self.assertEqual(rendered_no_next, "Level 10!\nKeep chatting!")
+
 
 if __name__ == "__main__":
     unittest.main()
