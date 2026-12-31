@@ -93,8 +93,35 @@ if "discord" not in sys.modules:
                 self.default = default
                 self.emoji = emoji
 
+        class _AllowedMentions:
+            def __init__(self, *, users=True, roles=True, everyone=True, replied_user=True):
+                self.users = users
+                self.roles = roles
+                self.everyone = everyone
+                self.replied_user = replied_user
+
+            @classmethod
+            def none(cls):
+                return cls(users=False, roles=False, everyone=False, replied_user=False)
+
+            def __eq__(self, other):
+                if not isinstance(other, _AllowedMentions):
+                    return False
+                return (
+                    self.users == other.users
+                    and self.roles == other.roles
+                    and self.everyone == other.everyone
+                )
+
+        class _MediaGalleryItem:
+            def __init__(self, media="", description=None, spoiler=False):
+                self.media = media
+                self.description = description
+                self.spoiler = spoiler
+
         discord_mod.SelectOption = _SelectOption
-        discord_mod.AllowedMentions = types.SimpleNamespace(none=staticmethod(lambda: "ALLOWED_MENTIONS_NONE"))
+        discord_mod.AllowedMentions = _AllowedMentions
+        discord_mod.MediaGalleryItem = _MediaGalleryItem
         discord_mod.Object = lambda id: types.SimpleNamespace(id=id)
         discord_mod.HTTPException = _HTTPException
         discord_mod.Forbidden = _Forbidden
@@ -158,6 +185,7 @@ if "discord" not in sys.modules:
         ui_mod.Separator = type("Separator", (_DummyComponent,), {})
         ui_mod.Section = type("Section", (_DummyComponent,), {})
         ui_mod.Thumbnail = type("Thumbnail", (_DummyComponent,), {})
+        ui_mod.MediaGallery = type("MediaGallery", (_DummyComponent,), {})
         ui_mod.Container = type("Container", (_DummyComponent,), {})
         ui_mod.ActionRow = type("ActionRow", (_DummyComponent,), {})
         ui_mod.Select = type("Select", (_DummyComponent,), {})
@@ -1189,6 +1217,154 @@ class TestLevelingCustomizations(unittest.IsolatedAsyncioTestCase):
                 for part in key.split("."):
                     self.assertIn(part, cur, f"Missing locale key '{key}' in {lang}.json")
                     cur = cur[part]
+
+    def test_level_up_card_customization_and_no_checkmark(self):
+        # Default locale level_up.message must NOT contain the success checkmark emote
+        for lang in ("en", "de", "pl"):
+            data = json.loads((PEBBLES_ROOT / "locales" / f"{lang}.json").read_text(encoding="utf-8"))
+            self.assertNotIn(leveling.EMOJI_SUCCESS, data["leveling"]["level_up"]["message"])
+
+        # validate_image_url accepts empty or http(s) URLs and rejects invalid ones
+        self.assertEqual(leveling.validate_image_url(""), "")
+        self.assertEqual(leveling.validate_image_url("  https://cdn.example.com/a.gif  "), "https://cdn.example.com/a.gif")
+        for bad in ("ftp://example.com/a.png", "javascript:alert(1)", "https://example.com/has space.png"):
+            with self.assertRaises(ValueError):
+                leveling.validate_image_url(bad)
+
+        # normalize_leveling_config handles all new level-up card fields
+        cfg = leveling.normalize_leveling_config(
+            {
+                "level_up_title": "  Rank Up {username}!  ",
+                "level_up_message": "GG {user} in {server}!\n{rewards}",
+                "level_up_footer": "Total: {total_xp} XP",
+                "level_up_show_avatar": False,
+                "level_up_show_progress": True,
+                "level_up_image_url": "https://cdn.example.com/banner.gif",
+                "level_up_ping_user": False,
+            }
+        )
+        self.assertEqual(cfg["level_up_title"], "Rank Up {username}!")
+        self.assertEqual(cfg["level_up_footer"], "Total: {total_xp} XP")
+        self.assertFalse(cfg["level_up_show_avatar"])
+        self.assertTrue(cfg["level_up_show_progress"])
+        self.assertEqual(cfg["level_up_image_url"], "https://cdn.example.com/banner.gif")
+        self.assertFalse(cfg["level_up_ping_user"])
+
+        # Empty {rewards} on its own line is cleanly omitted
+        rendered_no_rewards = leveling.render_level_up_message(
+            "GG {user} in {server}!\n{rewards}\nKeep going!",
+            user="<@42>",
+            username="Alex",
+            level=5,
+            xp=20,
+            total_xp=1500,
+            rewards="",
+            server="Nite Guild",
+        )
+        self.assertEqual(rendered_no_rewards, "GG <@42> in Nite Guild!\nKeep going!")
+
+        # Build customized card and inspect its V2 components
+        member = types.SimpleNamespace(
+            id=42,
+            mention="<@42>",
+            display_name="Alex",
+            name="alex",
+            display_avatar=types.SimpleNamespace(url="https://cdn.example.com/avatar.png"),
+        )
+        guild = types.SimpleNamespace(id=1, name="Nite Guild")
+
+        # 1) Default card: NO checkmark, has avatar Section, no MediaGallery
+        default_cfg = leveling.normalize_leveling_config({})
+        default_view = leveling.build_level_up_card(
+            member=member,
+            guild=guild,
+            new_level=3,
+            config=default_cfg,
+            lang="en",
+            xp_gained=20,
+            total_xp=500,
+        )
+        container = default_view.children[0]
+        header_text = container.children[0].content
+        self.assertNotIn(leveling.EMOJI_SUCCESS, header_text)
+        self.assertIn(leveling.EMOJI_LEVELS, header_text)
+        self.assertTrue(any(isinstance(c, leveling.ui.Section) for c in container.children))
+        self.assertFalse(any(isinstance(c, leveling.ui.MediaGallery) for c in container.children))
+
+        # 2) Custom card: custom title, message, progress bar, banner image, custom footer, avatar hidden
+        custom_view = leveling.build_level_up_card(
+            member=member,
+            guild=guild,
+            new_level=5,
+            config=cfg,
+            lang="en",
+            xp_gained=25,
+            total_xp=1500,
+            rewards_text="Unlocked role(s): <@&99>",
+        )
+        c2 = custom_view.children[0]
+        self.assertEqual(c2.children[0].content, "## Rank Up Alex!")
+        self.assertNotIn(leveling.EMOJI_SUCCESS, c2.children[0].content)
+        self.assertFalse(any(isinstance(c, leveling.ui.Section) for c in c2.children))
+        self.assertTrue(any(isinstance(c, leveling.ui.MediaGallery) for c in c2.children))
+        all_texts = [getattr(c, "content", "") for c in c2.children]
+        joined = "\n".join(all_texts)
+        self.assertIn("GG <@42> in Nite Guild!", joined)
+        self.assertIn("Unlocked role(s): <@&99>", joined)
+        self.assertIn("-# Total: 1,500 XP", joined)
+        self.assertTrue("%`" in joined or "leveling.level_up.progress_line" in joined)
+
+    async def test_level_up_ping_user_allowed_mentions(self):
+        mem_db = InMemoryDB()
+        cog = leveling.LevelingCog(bot=MagicMock(), store=leveling.LevelingStore(db_manager=mem_db))
+        channel = MagicMock()
+        channel.send = AsyncMock()
+        member = types.SimpleNamespace(
+            id=7,
+            mention="<@7>",
+            display_name="Kai",
+            name="kai",
+            display_avatar=types.SimpleNamespace(url="https://cdn.example.com/kai.png"),
+        )
+        guild = types.SimpleNamespace(id=10, name="Test Server")
+
+        # Ping ON (default): allows user mentions, NEVER pings roles (e.g. in {rewards}) or @everyone
+        cfg_ping = leveling.normalize_leveling_config({"announce_mode": "current", "level_up_ping_user": True})
+        await cog._send_level_up_announcement(
+            guild=guild,
+            member=member,
+            channel=channel,
+            new_level=2,
+            config=cfg_ping,
+            lang="en",
+            xp_gained=20,
+            total_xp=200,
+            rewards_text="Unlocked role(s): <@&999>",
+        )
+        self.assertEqual(channel.send.await_count, 1)
+        am_on = channel.send.await_args.kwargs["allowed_mentions"]
+        self.assertTrue(am_on.users)
+        self.assertFalse(am_on.roles)
+        self.assertFalse(am_on.everyone)
+
+        # Ping OFF: AllowedMentions.none()
+        channel.send.reset_mock()
+        cfg_silent = leveling.normalize_leveling_config({"announce_mode": "current", "level_up_ping_user": False})
+        await cog._send_level_up_announcement(
+            guild=guild,
+            member=member,
+            channel=channel,
+            new_level=3,
+            config=cfg_silent,
+            lang="en",
+            xp_gained=20,
+            total_xp=400,
+        )
+        self.assertEqual(channel.send.await_count, 1)
+        am_off = channel.send.await_args.kwargs["allowed_mentions"]
+        self.assertFalse(am_off.users)
+        self.assertFalse(am_off.roles)
+        self.assertFalse(am_off.everyone)
 
 
 if __name__ == "__main__":

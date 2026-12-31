@@ -146,7 +146,13 @@ DEFAULT_LEVELING_CONFIG: Dict[str, Any] = {
     "role_multipliers": {},
     "announce_mode": "current",
     "announce_channel_id": None,
+    "level_up_title": "",
     "level_up_message": "",
+    "level_up_footer": "",
+    "level_up_show_avatar": True,
+    "level_up_show_progress": False,
+    "level_up_image_url": "",
+    "level_up_ping_user": True,
     "announce_delete_after_seconds": 0,
     "card_accent_color": DEFAULT_ACCENT_COLOR,
     "dm_on_reward": False,
@@ -296,6 +302,20 @@ def is_command_message(content: str) -> bool:
     return bool(stripped) and stripped.startswith(COMMAND_PREFIXES)
 
 
+def validate_image_url(value: Any) -> str:
+    """Validate an optional HTTP(S) image/GIF URL for level-up cards."""
+    if value is None:
+        return ""
+    cleaned = str(value).strip()
+    if not cleaned:
+        return ""
+    if len(cleaned) > 500 or not (cleaned.startswith("https://") or cleaned.startswith("http://")):
+        raise ValueError("Image URL must start with http:// or https:// and be at most 500 characters.")
+    if any(ch.isspace() for ch in cleaned):
+        raise ValueError("Image URL must not contain spaces.")
+    return cleaned
+
+
 def render_level_up_message(
     template_str: str,
     *,
@@ -304,15 +324,37 @@ def render_level_up_message(
     xp: int,
     total_xp: int,
     rewards: str = "",
+    username: str = "",
+    server: str = "",
 ) -> str:
-    """Safely render a custom level-up message template with supported placeholders."""
-    rendered = str(template_str)
+    """Safely render a custom level-up text template with supported placeholders.
+
+    Supported placeholders:
+      - `{user}`: Member mention (e.g. `<@123>`).
+      - `{username}`: Member display name (no mention).
+      - `{level}`: New level reached.
+      - `{xp}`: XP gained from the triggering message/voice tick.
+      - `{total_xp}`: Member's total accumulated XP.
+      - `{rewards}`: Unlocked role rewards summary for this level-up, or empty if none.
+      - `{server}`: Guild name.
+    """
+    raw = str(template_str)
+    rewards_str = str(rewards or "").strip()
+    if not rewards_str and "{rewards}" in raw:
+        # Drop lines that consisted solely of `{rewards}` so no awkward blank line remains.
+        kept_lines = [line for line in raw.splitlines() if line.strip() != "{rewards}"]
+        rendered = "\n".join(kept_lines)
+    else:
+        rendered = raw
+
     replacements = {
         "{user}": str(user),
+        "{username}": str(username or user),
         "{level}": str(level),
         "{xp}": f"{int(xp):,}",
         "{total_xp}": f"{int(total_xp):,}",
-        "{rewards}": str(rewards),
+        "{rewards}": rewards_str,
+        "{server}": str(server),
     }
     for token, val in replacements.items():
         rendered = rendered.replace(token, val)
@@ -393,8 +435,22 @@ def normalize_leveling_config(raw: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     else:
         cfg["announce_channel_id"] = None
 
+    raw_title = raw.get("level_up_title", cfg["level_up_title"])
+    cfg["level_up_title"] = str(raw_title).strip()[:120] if raw_title is not None else ""
+
     raw_msg = raw.get("level_up_message", cfg["level_up_message"])
     cfg["level_up_message"] = str(raw_msg).strip()[:500] if raw_msg is not None else ""
+
+    raw_footer = raw.get("level_up_footer", cfg["level_up_footer"])
+    cfg["level_up_footer"] = str(raw_footer).strip()[:200] if raw_footer is not None else ""
+
+    cfg["level_up_show_avatar"] = bool(raw.get("level_up_show_avatar", cfg["level_up_show_avatar"]))
+    cfg["level_up_show_progress"] = bool(raw.get("level_up_show_progress", cfg["level_up_show_progress"]))
+    try:
+        cfg["level_up_image_url"] = validate_image_url(raw.get("level_up_image_url", cfg["level_up_image_url"]))
+    except ValueError:
+        cfg["level_up_image_url"] = ""
+    cfg["level_up_ping_user"] = bool(raw.get("level_up_ping_user", cfg["level_up_ping_user"]))
 
     try:
         cfg["announce_delete_after_seconds"] = max(
@@ -1432,7 +1488,7 @@ class RankCardView(ui.LayoutView):
 
 
 class LevelUpView(ui.LayoutView):
-    """Components V2 container for level-up announcements."""
+    """Customizable Components V2 container for level-up announcements (no success checkmark)."""
 
     def __init__(
         self,
@@ -1440,23 +1496,134 @@ class LevelUpView(ui.LayoutView):
         message: str,
         accent_color: Optional[discord.Color] = None,
         *,
+        avatar_url: Optional[str] = None,
+        image_url: Optional[str] = None,
         footer: Optional[str] = None,
     ):
         super().__init__(timeout=None)
         children: List[ui.Item] = [
-            ui.TextDisplay(content=f"## {EMOJI_SUCCESS} {title}"),
+            ui.TextDisplay(content=f"## {title}"),
             ui.Separator(visible=True),
-            ui.TextDisplay(content=message),
         ]
+        if avatar_url and hasattr(ui, "Section") and hasattr(ui, "Thumbnail"):
+            children.append(
+                ui.Section(
+                    ui.TextDisplay(content=message),
+                    accessory=ui.Thumbnail(avatar_url),
+                )
+            )
+        else:
+            children.append(ui.TextDisplay(content=message))
+
+        if image_url and hasattr(ui, "MediaGallery") and hasattr(discord, "MediaGalleryItem"):
+            children.append(ui.MediaGallery(discord.MediaGalleryItem(media=image_url)))
+
         if footer:
-            children.append(ui.Separator(visible=True))
-            children.append(ui.TextDisplay(content=f"-# {footer}"))
+            footer_lines = [f"-# {line}" for line in str(footer).splitlines() if line.strip()]
+            if footer_lines:
+                children.append(ui.Separator(visible=True))
+                children.append(ui.TextDisplay(content="\n".join(footer_lines)))
+
         self.add_item(
             ui.Container(
                 *children,
                 accent_colour=accent_color or discord.Color.blurple(),
             )
         )
+
+
+def build_level_up_allowed_mentions(config: Optional[Dict[str, Any]]) -> discord.AllowedMentions:
+    """Return AllowedMentions for a level-up announcement based on `level_up_ping_user`."""
+    cfg = config or {}
+    if cfg.get("level_up_ping_user", True):
+        return discord.AllowedMentions(users=True, roles=False, everyone=False)
+    return discord.AllowedMentions.none()
+
+
+def build_level_up_card(
+    *,
+    member: Any,
+    guild: Any,
+    new_level: int,
+    config: Dict[str, Any],
+    lang: str,
+    xp_gained: int = 0,
+    total_xp: int = 0,
+    rewards_text: str = "",
+    vote_footer: Optional[str] = None,
+) -> LevelUpView:
+    """Build a customizable LevelUpView from a guild's leveling config."""
+    cfg = config or {}
+    user_mention = getattr(member, "mention", str(member))
+    username = getattr(member, "display_name", None) or getattr(member, "name", None) or str(member)
+    server_name = getattr(guild, "name", "") or ""
+
+    render_kwargs = {
+        "user": user_mention,
+        "username": username,
+        "level": new_level,
+        "xp": xp_gained,
+        "total_xp": total_xp,
+        "rewards": rewards_text,
+        "server": server_name,
+    }
+
+    custom_title = (cfg.get("level_up_title") or "").strip()
+    if custom_title:
+        title = render_level_up_message(custom_title, **render_kwargs) or get_string("leveling.level_up.title", lang)
+    else:
+        title = f"{EMOJI_LEVELS} {get_string('leveling.level_up.title', lang)}"
+
+    custom_tpl = (cfg.get("level_up_message") or "").strip()
+    if custom_tpl:
+        body = render_level_up_message(custom_tpl, **render_kwargs)
+        if not body:
+            body = get_string("leveling.level_up.message", lang, user=user_mention, level=new_level)
+    else:
+        body = get_string("leveling.level_up.message", lang, user=user_mention, level=new_level)
+        if rewards_text:
+            body = f"{body}\n{rewards_text}"
+
+    if cfg.get("level_up_show_progress", False):
+        curve_cfg = cfg.get("curve")
+        _, xp_in_level, xp_needed = level_from_xp(max(0, int(total_xp)), curve_cfg)
+        bar = build_progress_bar(xp_in_level, xp_needed)
+        progress_line = get_string(
+            "leveling.level_up.progress_line",
+            lang,
+            bar=bar,
+            xp_in_level=f"{xp_in_level:,}",
+            xp_needed=f"{xp_needed:,}",
+            total_xp=f"{int(total_xp):,}",
+        )
+        body = f"{body}\n\n{progress_line}"
+
+    footer_parts: List[str] = []
+    custom_footer = (cfg.get("level_up_footer") or "").strip()
+    if custom_footer:
+        rendered_footer = render_level_up_message(custom_footer, **render_kwargs)
+        if rendered_footer:
+            footer_parts.append(rendered_footer)
+    if vote_footer:
+        footer_parts.append(vote_footer)
+    combined_footer = "\n".join(footer_parts) if footer_parts else None
+
+    avatar_url: Optional[str] = None
+    if cfg.get("level_up_show_avatar", True):
+        display_avatar = getattr(member, "display_avatar", None)
+        avatar_url = getattr(display_avatar, "url", None) if display_avatar is not None else None
+
+    image_url = (cfg.get("level_up_image_url") or "").strip() or None
+    accent = parse_hex_color(cfg.get("card_accent_color"))
+
+    return LevelUpView(
+        title=title,
+        message=body,
+        accent_color=accent,
+        avatar_url=avatar_url,
+        image_url=image_url,
+        footer=combined_footer,
+    )
 
 
 class LeaderboardView(ui.LayoutView):
@@ -2631,29 +2798,87 @@ class LevelingAnnounceChannelModal(ui.Modal):
 
 
 class LevelingAnnounceTemplateModal(ui.Modal):
-    """Modal for editing custom level-up message template and auto-delete timer."""
+    """Modal for customizing the level-up card title, message, footer, and banner image URL."""
 
     def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
-        super().__init__(title=get_string("leveling.modal.template_title", lang))
+        super().__init__(title=get_string("leveling.modal.template_title", lang)[:45])
         self.parent_view = parent_view
         self.lang = lang
         if hasattr(ui, "TextDisplay"):
             self.add_item(ui.TextDisplay(content=get_string("leveling.modal.template_help", lang)))
+        self.title_input = ui.TextInput(
+            label=get_string("leveling.modal.card_title_label", lang)[:45],
+            placeholder=get_string("leveling.modal.card_title_placeholder", lang)[:100],
+            default=config.get("level_up_title", ""),
+            required=False,
+            max_length=120,
+        )
         self.template_input = ui.TextInput(
-            label=get_string("leveling.modal.template_label", lang),
-            placeholder=get_string("leveling.modal.template_placeholder", lang),
+            label=get_string("leveling.modal.template_label", lang)[:45],
+            placeholder=get_string("leveling.modal.template_placeholder", lang)[:100],
             default=config.get("level_up_message", ""),
             required=False,
             style=discord.TextStyle.paragraph,
             max_length=500,
         )
+        self.footer_input = ui.TextInput(
+            label=get_string("leveling.modal.card_footer_label", lang)[:45],
+            placeholder=get_string("leveling.modal.card_footer_placeholder", lang)[:100],
+            default=config.get("level_up_footer", ""),
+            required=False,
+            max_length=200,
+        )
+        self.image_url_input = ui.TextInput(
+            label=get_string("leveling.modal.card_image_label", lang)[:45],
+            placeholder=get_string("leveling.modal.card_image_placeholder", lang)[:100],
+            default=config.get("level_up_image_url", ""),
+            required=False,
+            max_length=500,
+        )
+        self.add_item(self.title_input)
+        self.add_item(self.template_input)
+        self.add_item(self.footer_input)
+        self.add_item(self.image_url_input)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        try:
+            image_url = validate_image_url(self.image_url_input.value)
+        except ValueError:
+            await interaction.response.send_message(
+                view=template.error(
+                    get_string("leveling.error.invalid_title", self.lang),
+                    get_string("leveling.modal.invalid_image_url", self.lang),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
+        cfg["level_up_title"] = (self.title_input.value or "").strip()[:120]
+        cfg["level_up_message"] = (self.template_input.value or "").strip()[:500]
+        cfg["level_up_footer"] = (self.footer_input.value or "").strip()[:200]
+        cfg["level_up_image_url"] = image_url
+        await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
+
+        await self.parent_view.build()
+        await interaction.response.edit_message(view=self.parent_view, allowed_mentions=discord.AllowedMentions.none())
+
+
+class LevelingDeleteAfterModal(ui.Modal):
+    """Modal for editing the level-up announcement auto-delete timer."""
+
+    def __init__(self, parent_view: "LevelingDashboardView", config: Dict[str, Any], lang: str):
+        super().__init__(title=get_string("leveling.modal.delete_after_title", lang)[:45])
+        self.parent_view = parent_view
+        self.lang = lang
+        if hasattr(ui, "TextDisplay"):
+            self.add_item(ui.TextDisplay(content=get_string("leveling.modal.delete_after_help", lang)))
         self.delete_after_input = ui.TextInput(
-            label=get_string("leveling.modal.delete_after_label", lang),
+            label=get_string("leveling.modal.delete_after_label", lang)[:45],
             default=str(config.get("announce_delete_after_seconds", 0)),
             required=True,
             max_length=3,
         )
-        self.add_item(self.template_input)
         self.add_item(self.delete_after_input)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
@@ -2672,7 +2897,6 @@ class LevelingAnnounceTemplateModal(ui.Modal):
             return
 
         cfg = await get_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id)
-        cfg["level_up_message"] = (self.template_input.value or "").strip()[:500]
         cfg["announce_delete_after_seconds"] = delete_after
         await save_leveling_config(self.parent_view.server_settings, self.parent_view.guild.id, cfg)
 
@@ -4434,8 +4658,21 @@ class LevelingDashboardView(ui.LayoutView):
             ch_select.callback = _ch_cb
             items.append(ui.ActionRow(ch_select))
 
-        # Custom Level-Up Message section
-        tpl_preview = (cfg["level_up_message"] or get_string("leveling.dashboard.template_default", lang))[:80]
+        # Custom Level-Up Card section (Title, Message, Footer, Banner Image)
+        card_parts: List[str] = []
+        if cfg.get("level_up_title"):
+            card_parts.append(f"{get_string('leveling.dashboard.card_part_title', lang)}: {cfg['level_up_title'][:30]}")
+        if cfg.get("level_up_message"):
+            card_parts.append(cfg["level_up_message"][:45])
+        if cfg.get("level_up_footer"):
+            card_parts.append(f"{get_string('leveling.dashboard.card_part_footer', lang)}: {cfg['level_up_footer'][:25]}")
+        if cfg.get("level_up_image_url"):
+            card_parts.append(get_string("leveling.dashboard.card_part_image_set", lang))
+        tpl_preview = (
+            " • ".join(card_parts)[:100]
+            if card_parts
+            else get_string("leveling.dashboard.template_default", lang)
+        )
 
         async def _edit_tpl(interaction: discord.Interaction):
             cur = await get_leveling_config(self.server_settings, self.guild.id)
@@ -4504,6 +4741,39 @@ class LevelingDashboardView(ui.LayoutView):
         color_select.callback = _on_color_select
         items.append(ui.ActionRow(color_select))
 
+        # Ping User on Level-Up toggle (controls allowed_mentions)
+        items.append(
+            self._make_toggle_section(
+                get_string("leveling.dashboard.ping_user_label", lang),
+                get_string("leveling.dashboard.ping_user_desc", lang),
+                cfg["level_up_ping_user"],
+                lang,
+                "level_up_ping_user",
+            )
+        )
+
+        # Show User Avatar toggle
+        items.append(
+            self._make_toggle_section(
+                get_string("leveling.dashboard.show_avatar_label", lang),
+                get_string("leveling.dashboard.show_avatar_desc", lang),
+                cfg["level_up_show_avatar"],
+                lang,
+                "level_up_show_avatar",
+            )
+        )
+
+        # Show XP Progress Bar toggle
+        items.append(
+            self._make_toggle_section(
+                get_string("leveling.dashboard.show_progress_label", lang),
+                get_string("leveling.dashboard.show_progress_desc", lang),
+                cfg["level_up_show_progress"],
+                lang,
+                "level_up_show_progress",
+            )
+        )
+
         # DM on Reward toggle section
         items.append(
             self._make_toggle_section(
@@ -4514,6 +4784,54 @@ class LevelingDashboardView(ui.LayoutView):
                 "dm_on_reward",
             )
         )
+
+        # Bottom action row: Auto-Delete Timer & Live Card Preview
+        delete_secs = int(cfg.get("announce_delete_after_seconds", 0) or 0)
+        delete_label = get_string(
+            "leveling.dashboard.auto_delete_btn",
+            lang,
+            value=f"{delete_secs}s" if delete_secs > 0 else get_string("leveling.dashboard.off_word", lang),
+        )[:80]
+        delete_btn = ui.Button(label=delete_label, style=discord.ButtonStyle.secondary)
+
+        async def _edit_delete_after(interaction: discord.Interaction):
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            await interaction.response.send_modal(LevelingDeleteAfterModal(self, cur, lang))
+
+        delete_btn.callback = _edit_delete_after
+
+        preview_btn = ui.Button(
+            label=get_string("leveling.dashboard.preview_card_btn", lang)[:80],
+            style=discord.ButtonStyle.primary,
+        )
+
+        async def _preview_card(interaction: discord.Interaction):
+            cur = await get_leveling_config(self.server_settings, self.guild.id)
+            sample_level = 5
+            sample_xp = total_xp_for_level(sample_level, cur.get("curve")) + 25
+            sample_rewards = get_string(
+                "leveling.level_up.reward_roles",
+                lang,
+                roles=get_string("leveling.dashboard.preview_sample_role", lang),
+            )
+            preview_view = build_level_up_card(
+                member=interaction.user,
+                guild=self.guild,
+                new_level=sample_level,
+                config=cur,
+                lang=lang,
+                xp_gained=20,
+                total_xp=sample_xp,
+                rewards_text=sample_rewards,
+            )
+            await interaction.response.send_message(
+                view=preview_view,
+                ephemeral=True,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+
+        preview_btn.callback = _preview_card
+        items.append(ui.ActionRow(delete_btn, preview_btn))
 
     def _build_tab_rewards(self, items: List[Any], cfg: Dict[str, Any], lang: str) -> None:
         sorted_rewards = sorted(
@@ -4935,6 +5253,9 @@ def register_leveling_settings() -> None:
     def _from_ai_hex_color(val: Any, current: Any, ctx: dict):
         return validate_hex_color(val)
 
+    def _from_ai_image_url(val: Any, current: Any, ctx: dict):
+        return validate_image_url(val)
+
     register_setting(
         key="leveling.enabled",
         description="Enable or disable the server XP & leveling system.",
@@ -5061,13 +5382,82 @@ def register_leveling_settings() -> None:
         source="leveling",
     )
     register_setting(
+        key="leveling.level_up_title",
+        description="Custom heading on the level-up card (blank = default). Supports placeholders: {user}, {username}, {level}, {xp}, {total_xp}, {rewards}, {server}.",
+        value_type="str",
+        default="",
+        max_length=120,
+        getter=_make_getter("level_up_title"),
+        setter=_make_setter("level_up_title"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
         key="leveling.level_up_message",
-        description="Custom level-up message template (placeholders: {user}, {level}, {xp}, {total_xp}, {rewards}).",
+        description=(
+            "Custom level-up card message template (blank = default). Placeholders: "
+            "{user} (member mention), {username} (display name without ping), {level} (new level), "
+            "{xp} (XP gained on this message/tick), {total_xp} (total XP), "
+            "{rewards} (role rewards unlocked at this level, or empty if none), {server} (server name)."
+        ),
         value_type="str",
         default="",
         max_length=500,
         getter=_make_getter("level_up_message"),
         setter=_make_setter("level_up_message"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.level_up_footer",
+        description="Optional custom footer line on the level-up card. Supports the same placeholders as level_up_message.",
+        value_type="str",
+        default="",
+        max_length=200,
+        getter=_make_getter("level_up_footer"),
+        setter=_make_setter("level_up_footer"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.level_up_show_avatar",
+        description="Show the member's profile picture as a thumbnail on the level-up card.",
+        value_type="bool",
+        default=True,
+        getter=_make_getter("level_up_show_avatar"),
+        setter=_make_setter("level_up_show_avatar"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.level_up_show_progress",
+        description="Show a compact XP progress bar toward the next level on the level-up card.",
+        value_type="bool",
+        default=False,
+        getter=_make_getter("level_up_show_progress"),
+        setter=_make_setter("level_up_show_progress"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.level_up_image_url",
+        description="Optional HTTP(S) banner image or GIF URL displayed inside the level-up card (empty = none).",
+        value_type="str",
+        default="",
+        max_length=500,
+        from_ai=_from_ai_image_url,
+        getter=_make_getter("level_up_image_url"),
+        setter=_make_setter("level_up_image_url"),
+        category="leveling",
+        source="leveling",
+    )
+    register_setting(
+        key="leveling.level_up_ping_user",
+        description="Whether level-up announcements actually ping/notify the user via allowed_mentions (true = ping user, false = silent mention).",
+        value_type="bool",
+        default=True,
+        getter=_make_getter("level_up_ping_user"),
+        setter=_make_setter("level_up_ping_user"),
         category="leveling",
         source="leveling",
     )
@@ -5723,8 +6113,13 @@ class LevelingCog(commands.Cog):
         rewards_text = " | ".join(reward_parts)
 
         if config.get("dm_on_reward", False) and reward_parts:
+            dm_avatar = (
+                getattr(getattr(member, "display_avatar", None), "url", None)
+                if config.get("level_up_show_avatar", True)
+                else None
+            )
             dm_view = LevelUpView(
-                title=get_string("leveling.level_up.reward_dm_title", lang),
+                title=f"{EMOJI_LEVELS} {get_string('leveling.level_up.reward_dm_title', lang)}",
                 message=get_string(
                     "leveling.level_up.reward_dm_body",
                     lang,
@@ -5733,9 +6128,10 @@ class LevelingCog(commands.Cog):
                     rewards=rewards_text,
                 ),
                 accent_color=parse_hex_color(config.get("card_accent_color")),
+                avatar_url=dm_avatar,
             )
             try:
-                await member.send(view=dm_view)
+                await member.send(view=dm_view, allowed_mentions=discord.AllowedMentions.none())
             except (discord.Forbidden, discord.HTTPException):
                 pass
 
@@ -5778,27 +6174,23 @@ class LevelingCog(commands.Cog):
         if mode == "off":
             return
 
-        title = f"{EMOJI_LEVELS} {get_string('leveling.level_up.title', lang)}"
-        custom_tpl = (cfg.get("level_up_message") or "").strip()
-        if custom_tpl:
-            body = render_level_up_message(
-                custom_tpl,
-                user=target_member.mention,
-                level=new_level,
-                xp=xp_gained,
-                total_xp=total_xp,
-                rewards=rewards_text,
-            )
-        else:
-            body = get_string("leveling.level_up.message", lang, user=target_member.mention, level=new_level)
-            if rewards_text:
-                body = f"{body}\n{rewards_text}"
-
-        accent = parse_hex_color(cfg.get("card_accent_color"))
         vote_footer = self._build_vote_hint(cfg, lang, voted=voted)
-        view = LevelUpView(title=title, message=body, accent_color=accent, footer=vote_footer)
+        view = build_level_up_card(
+            member=target_member,
+            guild=target_guild,
+            new_level=new_level,
+            config=cfg,
+            lang=lang,
+            xp_gained=xp_gained,
+            total_xp=total_xp,
+            rewards_text=rewards_text,
+            vote_footer=vote_footer,
+        )
         delete_after = int(cfg.get("announce_delete_after_seconds", 0) or 0)
-        send_kwargs: Dict[str, Any] = {"view": view}
+        send_kwargs: Dict[str, Any] = {
+            "view": view,
+            "allowed_mentions": build_level_up_allowed_mentions(cfg),
+        }
         if delete_after > 0:
             send_kwargs["delete_after"] = delete_after
 
@@ -5817,7 +6209,7 @@ class LevelingCog(commands.Cog):
                     pass
         elif mode == "dm":
             try:
-                await target_member.send(view=view)
+                await target_member.send(view=view, allowed_mentions=discord.AllowedMentions.none())
             except (discord.Forbidden, discord.HTTPException):
                 pass
 
