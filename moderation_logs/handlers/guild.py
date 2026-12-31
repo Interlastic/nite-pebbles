@@ -1,6 +1,6 @@
 import discord
 import asyncio
-from .base import send_log_message
+from .base import get_log_lang, send_log_message
 from locales import get_string
 import traceback
 
@@ -9,16 +9,16 @@ async def handle_guild_available(bot, guild_obj):
     if not settings.get("logging_enabled"): return
     from ..ui import LoggingFlags
     if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.GUILD_UPDATE): return
-    lang = settings.get("language", "en")
-    await send_log_message(bot, guild_obj.id, "discord_logo", f"Guild became available: **{guild_obj.name}**")
+    lang = get_log_lang(guild_obj, settings)
+    await send_log_message(bot, guild_obj.id, "discord_logo", get_string("moderation.logging.event_formats.guild_available", lang, name=guild_obj.name))
 
 async def handle_guild_remove(bot, guild_obj):
     settings = await bot.server_settings.get_settings(guild_obj.id)
     if not settings.get("logging_enabled"): return
     from ..ui import LoggingFlags
     if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.GUILD_UPDATE): return
-    lang = settings.get("language", "en")
-    await send_log_message(bot, guild_obj.id, "channel_remove", f"Guild removed/deleted: **{guild_obj.name}**")
+    lang = get_log_lang(guild_obj, settings)
+    await send_log_message(bot, guild_obj.id, "channel_remove", get_string("moderation.logging.event_formats.guild_removed", lang, name=guild_obj.name))
 
 async def handle_guild_update(bot, before, after):
     try:
@@ -27,7 +27,7 @@ async def handle_guild_update(bot, before, after):
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.GUILD_UPDATE): return
 
-        lang = settings.get("language", "en")
+        lang = get_log_lang(after, settings)
         changes = []
         if before.name != after.name:
             changes.append(get_string("moderation.logging.event_formats.guild_update_name", lang, before=before.name, after=after.name))
@@ -74,7 +74,7 @@ async def handle_role_create(bot, role):
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.ROLE_CREATE): return
 
-        lang = settings.get("language", "en")
+        lang = get_log_lang(role.guild, settings)
         action_by = None
         reason = get_string("moderation.logging.no_reason", lang)
         if role.guild.me.guild_permissions.view_audit_log:
@@ -84,16 +84,15 @@ async def handle_role_create(bot, role):
                     reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                     break
 
-        settings_list = []
-        settings_list.append(f"Color: **{role.color}**")
-        settings_list.append(f"Hoist: **{role.hoist}**")
-        settings_list.append(f"Mentionable: **{role.mentionable}**")
-        
-        # Simple permissions summary - count of enabled permissions
         perm_count = sum(1 for name, value in role.permissions if value)
-        settings_list.append(f"Permissions: **{perm_count}** enabled")
-
-        settings_str = ", ".join(settings_list)
+        settings_str = get_string(
+            "moderation.logging.event_formats.role_settings_summary",
+            lang,
+            color=role.color,
+            hoist=role.hoist,
+            mentionable=role.mentionable,
+            count=perm_count,
+        )
 
         await send_log_message(bot, role.guild.id, "role_add", get_string("moderation.logging.event_formats.role_create", lang, role=role.mention, id=role.id, reason=reason, settings=settings_str), action_by=action_by)
     except:
@@ -106,7 +105,7 @@ async def handle_role_delete(bot, role):
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.ROLE_DELETE): return
 
-        lang = settings.get("language", "en")
+        lang = get_log_lang(role.guild, settings)
         action_by = None
         reason = get_string("moderation.logging.no_reason", lang)
         if role.guild.me.guild_permissions.view_audit_log:
@@ -127,7 +126,7 @@ async def handle_role_update(bot, before, after):
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.ROLE_UPDATE): return
 
-        lang = settings.get("language", "en")
+        lang = get_log_lang(after.guild, settings)
         changes = []
         if before.name != after.name:
             changes.append(get_string("moderation.logging.event_formats.role_update_name", lang, before=before.name, after=after.name))
@@ -160,7 +159,7 @@ async def handle_integration_create(bot, integration):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.INTEGRATION_ALL): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(integration.guild, settings)
         
         action_by = None
         reason = get_string("moderation.logging.no_reason", lang)
@@ -184,7 +183,7 @@ async def handle_integration_update(bot, integration):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.INTEGRATION_ALL): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(integration.guild, settings)
         
         action_by = None
         reason = get_string("moderation.logging.no_reason", lang)
@@ -208,6 +207,7 @@ async def handle_guild_integrations_update(bot, guild):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.INTEGRATION_ALL): return
+        lang = get_log_lang(guild, settings)
         
         action_by = None
         reason = get_string("moderation.logging.no_reason", lang)
@@ -217,7 +217,7 @@ async def handle_guild_integrations_update(bot, guild):
                 reason = entry.reason or get_string("moderation.logging.no_reason", lang)
                 break
         
-        content = "Integrations updated."
+        content = get_string("moderation.logging.event_formats.integrations_updated", lang)
         content += "\n" + get_string("moderation.logging.reason_line", lang, reason=reason)
         
         await send_log_message(bot, guild.id, "integration_update", content, action_by=action_by)
@@ -232,7 +232,7 @@ async def handle_integration_delete(bot, payload):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.INTEGRATION_ALL): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(guild, settings)
         
         action_by = None
         reason = get_string("moderation.logging.no_reason", lang)
@@ -258,7 +258,7 @@ async def handle_emoji_update(bot, guild, before, after):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         flags = settings.get("logging_flags_bitfield", 0)
-        lang = settings.get("language", "en")
+        lang = get_log_lang(guild, settings)
         
         added = [e for e in after if e not in before]
         removed = [e for e in before if e not in after]
@@ -294,7 +294,7 @@ async def handle_sticker_update(bot, guild, before, after):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         flags = settings.get("logging_flags_bitfield", 0)
-        lang = settings.get("language", "en")
+        lang = get_log_lang(guild, settings)
         
         added = [s for s in after if s not in before]
         removed = [s for s in before if s not in after]
@@ -330,7 +330,7 @@ async def handle_scheduled_event_create(bot, event):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.SCHEDULED_EVENT_ALL): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(event.guild, settings)
         
         action_by = None
         reason = get_string("moderation.logging.no_reason", lang)
@@ -354,7 +354,7 @@ async def handle_scheduled_event_update(bot, before, after):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.SCHEDULED_EVENT_ALL): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(after.guild, settings)
         if before.name != after.name:
             action_by = None
             reason = get_string("moderation.logging.no_reason", lang)
@@ -377,7 +377,7 @@ async def handle_scheduled_event_delete(bot, event):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.SCHEDULED_EVENT_ALL): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(event.guild, settings)
         
         action_by = None
         reason = get_string("moderation.logging.no_reason", lang)
@@ -401,7 +401,7 @@ async def handle_scheduled_event_user_add(bot, event, user):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.SCHEDULED_EVENT_ALL): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(event.guild, settings)
         await send_log_message(bot, event.guild.id, "member_add", get_string("moderation.logging.event_formats.event_user_add", lang, user=user.mention, event=event.name))
     except:
         traceback.print_exc()
@@ -412,7 +412,7 @@ async def handle_scheduled_event_user_remove(bot, event, user):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.SCHEDULED_EVENT_ALL): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(event.guild, settings)
         await send_log_message(bot, event.guild.id, "member_remove", get_string("moderation.logging.event_formats.event_user_remove", lang, user=user.name, event=event.name))
     except:
         traceback.print_exc()
@@ -423,7 +423,7 @@ async def handle_automod_rule_create(bot, rule):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.AUTOMOD_RULE_ALL): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(rule.guild, settings)
         action_by = None
         reason = get_string("moderation.logging.no_reason", lang)
         if rule.guild.me.guild_permissions.view_audit_log:
@@ -443,14 +443,14 @@ async def handle_automod_rule_update(bot, before, after):
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.AUTOMOD_RULE_ALL): return
         
-        lang = settings.get("language", "en")
+        lang = get_log_lang(after.guild, settings)
         changes = []
         if before.name != after.name:
-            changes.append(f"Name: **{before.name}** -> **{after.name}**")
+            changes.append(get_string("moderation.logging.event_formats.automod_diff_name", lang, before=before.name, after=after.name))
         if before.trigger_type != after.trigger_type:
-            changes.append(f"Trigger: **{before.trigger_type.name}** -> **{after.trigger_type.name}**")
+            changes.append(get_string("moderation.logging.event_formats.automod_diff_trigger", lang, before=before.trigger_type.name, after=after.trigger_type.name))
         if before.enabled != after.enabled:
-            changes.append(f"Enabled: **{before.enabled}** -> **{after.enabled}**")
+            changes.append(get_string("moderation.logging.event_formats.automod_diff_enabled", lang, before=before.enabled, after=after.enabled))
         
         if not changes: return
         
@@ -477,7 +477,7 @@ async def handle_automod_rule_delete(bot, rule):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.AUTOMOD_RULE_ALL): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(rule.guild, settings)
         action_by = None
         reason = get_string("moderation.logging.no_reason", lang)
         if rule.guild.me.guild_permissions.view_audit_log:

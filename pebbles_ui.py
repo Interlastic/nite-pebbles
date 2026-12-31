@@ -57,16 +57,20 @@ from pebbles_constants import (
     EMOJI_COIN,
     EMOJI_PENGUIN,
     EMOJI_DIAMOND,
+    EMOJI_CLIPBOARD,
 )
 
 from pebble_utils import make_loading_bar
 
 # Import localization helper
 try:
-    from locales import get_string
+    from locales import get_string, resolve_locale
 except ImportError:
     def get_string(key: str, lang: str = "en", **kwargs: Any) -> str:
         return f"[{key}]"
+
+    async def resolve_locale(context: Any) -> str:
+        return "en"
 
 
 def _loc(key: str, lang: str = "en", fallback: str = "", **kwargs: Any) -> str:
@@ -665,7 +669,15 @@ class ShopView(ui.LayoutView):
                 desc = item.get("description") or item.get("desc", "")
                 header_lines.append(f"{EMOJI_BULLET} **{name}** — {EMOJI_PEBBLE} {price:,} Pebbles\n-# {desc}")
 
-        footer_text = f"Page {self.current_page + 1}/{self.total_pages} • {_loc('pebbles.shop.footer_hint', self.lang, 'Select an item below to purchase')}"
+        footer_hint = _loc("pebbles.shop.footer_hint", self.lang, "Select an item below to purchase")
+        footer_text = _loc(
+            "pebbles.shop.page_footer",
+            self.lang,
+            "Page {page}/{total} • {hint}",
+            page=self.current_page + 1,
+            total=self.total_pages,
+            hint=footer_hint,
+        )
 
         container = ui.Container(
             ui.TextDisplay(content="\n".join(header_lines)),
@@ -866,10 +878,21 @@ class InventoryView(ui.LayoutView):
         total_count = sum(int(it.get("quantity", 1)) for it in self.items)
         total_value = sum(int(it.get("value", 0)) * int(it.get("quantity", 1)) for it in self.items)
 
+        stats_line = _loc(
+            "pebbles.inventory.stats_line",
+            self.lang,
+            "{clipboard} **Items Owned:** {count:,} • {networth} **Market Asset Value:** {value:,} {pebble}\n",
+            clipboard=EMOJI_CLIPBOARD,
+            count=total_count,
+            networth=EMOJI_NETWORTH,
+            value=total_value,
+            pebble=EMOJI_PEBBLE,
+        )
+        sell_value_label = _loc("pebbles.inventory.sell_value_label", self.lang, "Sell Value")
         title = _loc("pebbles.inventory.title", self.lang, "{user}'s Backpack", user=user_name)
         header_text = [
             f"# {EMOJI_PEBBLE} {title}",
-            f"{EMOJI_NETWORTH} **Total Items:** {total_count:,} • **Backpack Value:** {total_value:,} Pebbles\n",
+            stats_line,
         ]
 
         if not page_items:
@@ -882,7 +905,7 @@ class InventoryView(ui.LayoutView):
                 val = it.get("value", 0)
                 desc = it.get("description") or it.get("desc", "")
 
-                line = f"{EMOJI_BULLET} **{name}** x{qty:,} — Value: {val:,} Pebbles\n-# {desc}"
+                line = f"{EMOJI_BULLET} **{name}** x{qty:,} — {sell_value_label}: {val:,} Pebbles\n-# {desc}"
 
                 # Render durability bar if durability is present
                 dur = it.get("durability")
@@ -903,7 +926,14 @@ class InventoryView(ui.LayoutView):
         else:
             sec = ui.TextDisplay(content=content_str)
 
-        footer_text = f"Page {self.current_page + 1}/{self.total_pages} • ID: {self.user_id}"
+        footer_text = _loc(
+            "pebbles.inventory.page_footer",
+            self.lang,
+            "Page {page}/{total} • User ID: {user_id}",
+            page=self.current_page + 1,
+            total=self.total_pages,
+            user_id=self.user_id,
+        )
         container = ui.Container(
             sec,
             ui.Separator(visible=True),
@@ -1136,9 +1166,10 @@ class ProposalView(ui.LayoutView):
                 "The Antarctic wind blew the pebble into the sea. {target} did not respond in time.",
                 target=target_mention,
             )
+            timeout_title = _loc("pebbles.proposal.timeout_title", self.lang, "Proposal Timed Out")
             self.add_item(
                 ui.Container(
-                    ui.TextDisplay(content=f"# {EMOJI_TIMEOUT} Proposal Expired\n\n{expired_text}"),
+                    ui.TextDisplay(content=f"# {EMOJI_TIMEOUT} {timeout_title}\n\n{expired_text}"),
                     accent_colour=discord.Colour.dark_grey(),
                 )
             )
@@ -1230,7 +1261,15 @@ class LeaderboardView(ui.LayoutView):
             user_rank_str = _loc("pebbles.leaderboard.your_rank", self.lang, "Your Rank: #{rank}", rank=self.user_rank)
             lines.append(f"\n-# {EMOJI_USER} {user_rank_str}")
 
-        footer_text = f"Page {self.current_page + 1}/{self.total_pages} • {_loc('pebbles.leaderboard.footer', self.lang, 'Updated dynamically')}"
+        footer_hint = _loc("pebbles.leaderboard.footer", self.lang, "Updated dynamically")
+        footer_text = _loc(
+            "pebbles.leaderboard.page_footer",
+            self.lang,
+            "Page {page}/{total} • {hint}",
+            page=self.current_page + 1,
+            total=self.total_pages,
+            hint=footer_hint,
+        )
 
         container_children: List[ui.Item] = []
         for line in lines:
@@ -1324,38 +1363,61 @@ class PebblesDashboardView(ui.LayoutView):
     to configure economy toggles, robbing, and channels.
     """
 
-    def __init__(self, bot: Any, server_settings: Any, guild: discord.Guild, user: Union[discord.User, discord.Member]):
+    def __init__(
+        self,
+        bot: Any,
+        server_settings: Any,
+        guild: discord.Guild,
+        user: Union[discord.User, discord.Member],
+        lang: Optional[str] = None,
+    ):
         super().__init__(timeout=None)
         self.bot = bot
         self.server_settings = server_settings
         self.guild = guild
         self.user = user
+        self._lang = lang
+
+    async def _resolve_lang(self, interaction: Optional[discord.Interaction] = None) -> str:
+        if interaction is not None:
+            lang = await resolve_locale(interaction)
+            self._lang = lang
+            return lang
+        if self._lang:
+            return self._lang
+        member = self.guild.get_member(self.user.id) if self.guild else None
+        lang = await resolve_locale(member or self.user or self.guild)
+        self._lang = lang
+        return lang
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.user.id:
+            lang = await self._resolve_lang(interaction)
             view = template.error(
-                title=_loc("ui.status.error_title", "en", "Error"),
-                message=_loc("ui.status.not_button_owner_general", "en", "This interaction component was invoked by another user.")
+                title=_loc("ui.status.error_title", lang, "Error"),
+                message=_loc("ui.status.not_button_owner_general", lang, "This interaction component was invoked by another user.")
             )
             await interaction.response.send_message(view=view, ephemeral=True)
             return False
         perms = getattr(interaction.user, "guild_permissions", None)
         if perms and not perms.manage_guild:
+            lang = await self._resolve_lang(interaction)
             view = template.error(
-                title=_loc("pebbles.admin.title", "en", "Economy Administration"),
-                message=_loc("pebbles.errors.missing_manage_server", "en", "You do not possess the required permissions to execute this command.")
+                title=_loc("pebbles.admin.title", lang, "Economy Administration"),
+                message=_loc("pebbles.errors.missing_manage_server", lang, "You do not possess the required permissions to execute this command.")
             )
             await interaction.response.send_message(view=view, ephemeral=True)
             return False
         return True
 
-    async def build(self) -> None:
+    async def build(self, lang: Optional[str] = None) -> None:
         self.clear_items()
         settings = await self.server_settings.get_settings(self.guild.id)
         config = settings.get("pebbles_economy", {})
         enabled = config.get("enabled", True)
         robbing = config.get("robbing_enabled", False)
-        lang = settings.get("language", "en")
+        lang = lang or await self._resolve_lang()
+        self._lang = lang
 
         status_str = _loc("server_stats.status.enabled" if enabled else "server_stats.status.disabled", lang, "Enabled" if enabled else "Disabled")
         robbing_str = _loc("server_stats.status.enabled" if robbing else "server_stats.status.disabled", lang, "Enabled" if robbing else "Disabled")
@@ -1374,7 +1436,11 @@ class PebblesDashboardView(ui.LayoutView):
 
         # Buttons
         toggle_btn = ui.Button(
-            label=_loc("pebbles.buttons.disable" if enabled else "pebbles.buttons.enable", lang, "Disable Economy" if enabled else "Enable Economy"),
+            label=_loc(
+                "pebbles.dashboard.btn_toggle_disable" if enabled else "pebbles.dashboard.btn_toggle_enable",
+                lang,
+                "Disable Economy" if enabled else "Enable Economy",
+            ),
             style=discord.ButtonStyle.danger if enabled else discord.ButtonStyle.success,
         )
 
@@ -1382,7 +1448,7 @@ class PebblesDashboardView(ui.LayoutView):
             config["enabled"] = not enabled
             settings["pebbles_economy"] = config
             await self.server_settings.update_settings(self.guild.id, settings)
-            await self.build()
+            await self.build(lang=await self._resolve_lang(interaction))
             await interaction.response.edit_message(view=self)
 
         toggle_btn.callback = _on_toggle
@@ -1396,7 +1462,7 @@ class PebblesDashboardView(ui.LayoutView):
             config["robbing_enabled"] = not robbing
             settings["pebbles_economy"] = config
             await self.server_settings.update_settings(self.guild.id, settings)
-            await self.build()
+            await self.build(lang=await self._resolve_lang(interaction))
             await interaction.response.edit_message(view=self)
 
         toggle_rob_btn.callback = _on_toggle_rob

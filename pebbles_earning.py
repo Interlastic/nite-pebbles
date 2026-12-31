@@ -163,11 +163,14 @@ except ImportError:
         def __init__(self, command_name: str, retry_after: float, lang: str = "en", **kwargs: Any):
             super().__init__(timeout=None)
             unlock_ts = int(time.time() + retry_after)
+            cd_title = get_string("pebbles.cooldown.title", lang)
+            cd_msg = get_string("pebbles.cooldown.message", lang, command=command_name, time_left=f"<t:{unlock_ts}:R>")
+            cd_footer = get_string("pebbles.cooldown.footer", lang)
             container = ui.Container(
-                ui.TextDisplay(content=f"# <:wn:1520360511039082537> Slow Down!"),
-                ui.TextDisplay(content=f"<:cl:1481722597312958485> You can run `/{command_name}` again <t:{unlock_ts}:R>."),
+                ui.TextDisplay(content=f"# <:wn:1520360511039082537> {cd_title}"),
+                ui.TextDisplay(content=cd_msg),
                 ui.Separator(visible=True),
-                ui.TextDisplay(content="-# Cooldowns protect the Antarctic colony economy."),
+                ui.TextDisplay(content=f"-# {cd_footer}"),
                 accent_colour=discord.Colour.gold(),
             )
             self.add_item(container)

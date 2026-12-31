@@ -3,7 +3,7 @@ import datetime
 import io
 import time
 import discord
-from .base import send_log_message
+from .base import get_log_lang, send_log_message
 from locales import get_string
 from ..ui import LoggingFlags
 
@@ -165,11 +165,12 @@ async def handle_message_delete(bot, message):
     if await _is_privacy_opted_out(author_id):
         return
 
-    lang = settings.get("language", "en")
+    lang = get_log_lang(message.guild, settings)
     raw_content = cached["content"] if cached is not None else getattr(message, "content", None)
-    content_text = raw_content or "[No Content]"
+    content_text = raw_content or get_string("moderation.logging.no_content", lang)
     action_by = None
-    reason = "**No Reason**"
+    no_reason = get_string("moderation.logging.no_reason", lang)
+    reason = no_reason
     me = getattr(message.guild, "me", None)
     if me and getattr(me.guild_permissions, "view_audit_log", False):
         async for entry in message.guild.audit_logs(limit=1, action=discord.AuditLogAction.message_delete):
@@ -178,7 +179,7 @@ async def handle_message_delete(bot, message):
             target_id = getattr(getattr(entry, "target", None), "id", None)
             if author_id and target_id == author_id and time_diff < 10:
                 action_by = entry.user
-                reason = entry.reason or "**No Reason**"
+                reason = entry.reason or no_reason
                 break
 
     author_mention = author.mention if author is not None else f"<@{author_id}>"
@@ -191,7 +192,7 @@ async def handle_message_delete(bot, message):
         content=content_text,
         url=message.channel.jump_url,
     )
-    full_content += f"\nReason: **{reason}**"
+    full_content += "\n" + get_string("moderation.logging.reason_line", lang, reason=reason)
 
     cached_attachments = cached["attachments"] if cached is not None else [
         (att.filename, att.url)
@@ -205,6 +206,8 @@ async def handle_message_delete(bot, message):
     poll_summary = cached["poll_summary"] if cached is not None else _extract_poll_summary(getattr(message, "poll", None))
     if poll_summary:
         question, answer_texts = poll_summary
+        if question == "Unknown":
+            question = get_string("moderation.logging.unknown", lang)
         options = ", ".join([f"**{o}**" for o in answer_texts])
         full_content += get_string("moderation.logging.event_formats.poll_info", lang, question=question, options=options)
 
@@ -241,7 +244,7 @@ async def handle_message_edit(bot, before, after):
     if before_content == after_content:
         return
 
-    lang = settings.get("language", "en")
+    lang = get_log_lang(after.guild, settings)
     await send_log_message(
         bot,
         after.guild.id,
@@ -273,7 +276,7 @@ async def handle_bulk_message_delete(bot, messages):
     if not (flags & LoggingFlags.BULK_DELETE):
         return
 
-    lang = settings.get("language", "en")
+    lang = get_log_lang(guild, settings)
     channel = messages[0].channel
 
     log_content = get_string("moderation.logging.event_formats.bulk_delete_file_header", lang, channel=channel.name, count=len(messages))
@@ -294,10 +297,10 @@ async def handle_bulk_message_delete(bot, messages):
         ]
         attachments = ""
         if cached_attachments:
-            attachments = " [Attachments: " + ", ".join([url for _, url in cached_attachments]) + "]"
+            attachments = get_string("moderation.logging.event_formats.bulk_delete_attachments", lang, urls=", ".join([url for _, url in cached_attachments]))
 
         msg_text = cached["content"] if cached is not None else getattr(msg, "content", None)
-        line = f"[{timestamp}] {author} ({author_id}): {msg_text or '[No Content]'}{attachments}\n"
+        line = f"[{timestamp}] {author} ({author_id}): {msg_text or get_string('moderation.logging.no_content', lang)}{attachments}\n"
 
         if len(log_content.encode('utf-8')) + len(line.encode('utf-8')) > 300 * 1024:
             break
@@ -320,9 +323,10 @@ async def handle_invite_create(bot, invite):
     flags = settings.get("logging_flags_bitfield", 0)
     if not (flags & LoggingFlags.INVITE_ALL): return
 
-    lang = settings.get("language", "en")
-    duration = "Infinite" if invite.max_age == 0 else f"{invite.max_age}s"
-    max_uses = "Infinite" if invite.max_uses == 0 else str(invite.max_uses)
+    lang = get_log_lang(invite.guild, settings)
+    infinite_label = get_string("moderation.logging.infinite", lang)
+    duration = infinite_label if invite.max_age == 0 else f"{invite.max_age}s"
+    max_uses = infinite_label if invite.max_uses == 0 else str(invite.max_uses)
     
     await send_log_message(
         bot, invite.guild.id, "invite_add",
@@ -336,7 +340,7 @@ async def handle_invite_delete(bot, invite):
     flags = settings.get("logging_flags_bitfield", 0)
     if not (flags & LoggingFlags.INVITE_ALL): return
 
-    lang = settings.get("language", "en")
+    lang = get_log_lang(invite.guild, settings)
     await send_log_message(
         bot, invite.guild.id, "invite_remove",
         get_string("moderation.logging.event_formats.invite_delete", lang, code=invite.code)
@@ -348,5 +352,5 @@ async def handle_pin_update(bot, channel, last_pin):
     flags = settings.get("logging_flags_bitfield", 0)
     if not (flags & LoggingFlags.MESSAGE_PIN): return
 
-    lang = settings.get("language", "en")
+    lang = get_log_lang(channel.guild, settings)
     await send_log_message(bot, channel.guild.id, "message_pin", get_string("moderation.logging.event_formats.pin_update", lang, channel=channel.mention))

@@ -9,6 +9,11 @@ from pathlib import Path
 from datetime import timedelta
 from discord.utils import utcnow
 from locales import get_string, resolve_locale, get_localized
+try:
+    from locales import SUPPORTED_LANGUAGES
+except ImportError:
+    SUPPORTED_LANGUAGES = ("en", "de", "pl", "it")
+from typing import Optional
 from rapidfuzz import fuzz
 
 try:
@@ -40,7 +45,7 @@ class DMMessageEditModal(ui.Modal):
     async def on_submit(self, interaction: discord.Interaction):
         if not interaction.user.guild_permissions.manage_guild:
             return await interaction.response.send_message(
-                get_string("errors.missing_permission", self.lang, permission="Manage Server"),
+                get_string("errors.missing_permission", self.lang, permission=get_string("moderation.common.perm_manage_server", self.lang)),
                 ephemeral=True,
             )
 
@@ -65,11 +70,11 @@ class DMMessageEditModal(ui.Modal):
             ephemeral=True,
         )
 
-def ModerationSuccessView(cog, emoji, action_text_key, user, clean_reason, initiator, attempt=1, button_label=None, button_emoji=None, lang="en"):
+def ModerationSuccessView(cog, emoji, action_text_key, user, clean_reason, initiator, attempt=1, button_label=None, button_emoji=None, lang="en", button_action=None):
     action_text = get_string(f"moderation.actions.{action_text_key}", lang)
     title = get_string("moderation.success.title", lang, emoji="", action_text=action_text).replace("#", "").strip()
     if attempt > 1:
-        title += f" (Attempt {attempt})"
+        title += get_string("moderation.common.attempt_suffix", lang, attempt=attempt)
 
     message = get_string("moderation.success.description", lang, user_name=user.display_name, action_text=action_text, reason=clean_reason, initiator_name=initiator.display_name)
     if button_label:
@@ -85,10 +90,12 @@ def ModerationSuccessView(cog, emoji, action_text_key, user, clean_reason, initi
         row = ui.ActionRow()
         btn = ui.Button(label=button_label, style=discord.ButtonStyle.gray, emoji=button_emoji)
         async def btn_callback(interaction):
-            if button_label == "Unban":
-                await cog.perform_unban(interaction, user, "Action reversed via button", edit=True)
-            elif button_label == "Remove Timeout":
-                await cog.perform_untimeout(interaction, user, "Action reversed via button", edit=True)
+            rev_lang = await resolve_locale(interaction)
+            rev_reason = get_string("moderation.common.reversed_via_button", rev_lang)
+            if button_action == "unban" or button_label == "Unban":
+                await cog.perform_unban(interaction, user, rev_reason, edit=True)
+            elif button_action == "untimeout" or button_label == "Remove Timeout":
+                await cog.perform_untimeout(interaction, user, rev_reason, edit=True)
         btn.callback = btn_callback
         row.add_item(btn)
         view.add_item(row)
@@ -105,7 +112,7 @@ def ModerationSuccessView(cog, emoji, action_text_key, user, clean_reason, initi
 def ModerationErrorView(cog, emoji, action_type, user, error_msg, initiator, attempt=1, reason=None, extra_data=None, lang="en"):
     title = get_string("moderation.error.title", lang, emoji="").replace("#", "").strip()
     if attempt > 1:
-        title += f" (Attempt {attempt})"
+        title += get_string("moderation.common.attempt_suffix", lang, attempt=attempt)
 
     action_type_text = get_string(f"moderation.actions.{action_type}", lang)
     message = get_string("moderation.error.description", lang, action_type=action_type_text, user_name=user.display_name, error_msg=error_msg)
@@ -184,7 +191,8 @@ class Moderation(commands.Cog):
     async def notify_user_moderation(self, interaction, user, action_type_key, reason, context_message=None):
         try:
             settings = await self.bot.server_settings.get_settings(interaction.guild.id)
-            lang = settings.get("language", "en")
+            target_member = interaction.guild.get_member(user.id) if interaction.guild and hasattr(user, "id") else None
+            lang = await resolve_locale(target_member) if target_member is not None else await resolve_locale(interaction)
             custom_msg = settings.get("moderation_dm_message")
 
             action_type = get_string(f"moderation.actions.{action_type_key}", lang)
@@ -221,7 +229,7 @@ class Moderation(commands.Cog):
                     history_text = get_string("moderation.dm.history_title", lang) + "\n" + "\n".join(reversed(last_messages))
                     message += history_text + "\n\n"
 
-            details_text = get_string("moderation.dm.details", lang, reason=(reason or "No reason provided"), moderator_name=moderator_name)
+            details_text = get_string("moderation.dm.details", lang, reason=(reason or get_string("moderation.common.no_reason", lang)), moderator_name=moderator_name)
             if custom_msg:
                 details_text += f"\n\n{custom_msg}"
             message += details_text
@@ -263,7 +271,7 @@ class Moderation(commands.Cog):
     @app_commands.default_permissions(administrator=True)
     async def moderation_settings(self, interaction: discord.Interaction):
         settings = await self.bot.server_settings.get_settings(interaction.guild.id)
-        lang = settings.get("language", "en")
+        lang = await resolve_locale(interaction)
 
         is_enabled = True
         perms_obj = settings.get("permissions", {})
@@ -280,7 +288,7 @@ class Moderation(commands.Cog):
 
         if not interaction.user.guild_permissions.manage_guild:
             return await interaction.response.send_message(
-                get_string("errors.missing_permission", lang, permission="Manage Server"),
+                get_string("errors.missing_permission", lang, permission=get_string("moderation.common.perm_manage_server", lang)),
                 ephemeral=True,
             )
 
@@ -290,12 +298,14 @@ class Moderation(commands.Cog):
             interaction.guild,
             interaction.user,
             from_dashboard=False,
+            lang=lang,
         )
-        await view.build()
+        await view.build(lang=lang)
         await interaction.response.send_message(view=view, ephemeral=True)
 
-    async def check_hierarchy(self, interaction, user, action_name):
+    async def check_hierarchy(self, interaction, user, action_name, lang: str = "en"):
         if not interaction.guild: return False, get_string("moderation.common.guild_only", lang), user
+        action_label = get_string(f"moderation.actions.{action_name}", lang)
         
         # Fallback resolution if PrefixBridge failed to resolve a string
         if isinstance(user, str):
@@ -313,7 +323,7 @@ class Moderation(commands.Cog):
             except: pass
 
         if isinstance(user, str):
-            return False, f"Could not find user '{user}'. Please mention them or use their ID.", user
+            return False, get_string("moderation.common.user_not_found", lang, user=user), user
 
         # Resolve User to Member if they are in the guild
         if not isinstance(user, discord.Member) and hasattr(user, "id"):
@@ -328,28 +338,28 @@ class Moderation(commands.Cog):
 
         # Check if user can be moderated in kick/timeout/untimeout/softban (must be a guild member)
         if action_name in ["kick", "timeout", "untimeout", "softban"] and not isinstance(user, discord.Member):
-            return False, f"That user is not a member of this server, so you cannot {action_name} them.", user
+            return False, get_string("moderation.common.not_a_member", lang, action=action_label), user
 
         # Check if already banned for ban/softban
         if action_name in ["ban", "softban"]:
             try:
                 ban_entry = await interaction.guild.fetch_ban(user)
                 if ban_entry:
-                    return False, "That user is already banned from this server.", user
+                    return False, get_string("moderation.common.already_banned", lang), user
             except discord.NotFound:
                 pass
             except Exception:
                 pass
 
-        if user.id == interaction.user.id: return False, f"You cannot {action_name} yourself.", user
-        if user.id == self.bot.user.id: return False, f"I can't {action_name} myself!", user
-        if user.id == interaction.guild.owner_id: return False, f"You cannot {action_name} the server owner.", user
+        if user.id == interaction.user.id: return False, get_string("moderation.common.cannot_target_self", lang, action=action_label), user
+        if user.id == self.bot.user.id: return False, get_string("moderation.common.cannot_target_bot", lang, action=action_label), user
+        if user.id == interaction.guild.owner_id: return False, get_string("moderation.common.cannot_target_owner", lang, action=action_label), user
         
         if hasattr(user, "top_role"):
             if user.top_role >= interaction.user.top_role and interaction.user.id != interaction.guild.owner_id:
-                return False, "Your highest role is not above the target user's, so you cannot moderate them.", user
+                return False, get_string("moderation.common.user_hierarchy", lang), user
             if user.top_role >= interaction.guild.me.top_role:
-                return False, "The target user's highest role is equal to or higher than mine, so I cannot moderate them.", user
+                return False, get_string("moderation.common.bot_hierarchy", lang), user
         
         return True, None, user
 
@@ -368,7 +378,7 @@ class Moderation(commands.Cog):
     async def ban(self, interaction: discord.Interaction, user: discord.Member, reason: str = None, delete_messages: str = "0"):
         settings = await self.bot.server_settings.get_settings(interaction.guild.id)
         if not settings.get("ban_enabled", True):
-            return await interaction.response.send_message(get_string("errors.command_disabled", settings.get("language", "en")), ephemeral=True)
+            return await interaction.response.send_message(get_string("errors.command_disabled", await resolve_locale(interaction)), ephemeral=True)
         await self.perform_ban(interaction, user, reason, delete_messages)
 
     def _get_audit_reason(self, interaction, reason):
@@ -385,7 +395,7 @@ class Moderation(commands.Cog):
         if not edit: await interaction.response.defer(ephemeral=False)
         
         lang = await resolve_locale(interaction)
-        allowed, error, resolved_user = await self.check_hierarchy(interaction, user, "ban")
+        allowed, error, resolved_user = await self.check_hierarchy(interaction, user, "ban", lang=lang)
         if not allowed: return await self.send_mod_error(interaction, "ban", user, error, attempt, reason, delete_messages, edit, lang=lang)
         user = resolved_user
         
@@ -402,7 +412,7 @@ class Moderation(commands.Cog):
             try:
                 audit_reason = self._get_audit_reason(interaction, reason)
                 await interaction.guild.ban(user, reason=audit_reason, delete_message_seconds=int(delete_messages))
-                view = ModerationSuccessView(self, self.emojis.get('ban', ''), "banned", user, self.sanitize(reason, lang=lang), interaction.user, attempt, "Unban", self.emojis.get('unban'), lang=lang)
+                view = ModerationSuccessView(self, self.emojis.get('ban', ''), "banned", user, self.sanitize(reason, lang=lang), interaction.user, attempt, get_string("moderation.success.btn_unban", lang), self.emojis.get('unban'), lang=lang, button_action="unban")
                 await self.do_mod_response(interaction, view, edit)
             except Exception as e:
                 if dm_msg:
@@ -424,14 +434,14 @@ class Moderation(commands.Cog):
     async def softban(self, interaction: discord.Interaction, user: discord.Member, reason: str = None, delete_messages: str = "86400"):
         settings = await self.bot.server_settings.get_settings(interaction.guild.id)
         if not settings.get("softban_enabled", True):
-            return await interaction.response.send_message(get_string("errors.command_disabled", settings.get("language", "en")), ephemeral=True)
+            return await interaction.response.send_message(get_string("errors.command_disabled", await resolve_locale(interaction)), ephemeral=True)
         await self.perform_softban(interaction, user, reason, delete_messages)
 
     async def perform_softban(self, interaction, user, reason, delete_messages="86400", attempt=1, edit=False):
         if not edit: await interaction.response.defer(ephemeral=False)
         
         lang = await resolve_locale(interaction)
-        allowed, error, resolved_user = await self.check_hierarchy(interaction, user, "softban")
+        allowed, error, resolved_user = await self.check_hierarchy(interaction, user, "softban", lang=lang)
         if not allowed: return await self.send_mod_error(interaction, "softban", user, error, attempt, reason, delete_messages, edit, lang=lang)
         user = resolved_user
         
@@ -457,8 +467,23 @@ class Moderation(commands.Cog):
                 
                 # Log softban specifically
                 try:
-                    from moderation_logs.handlers.base import send_log_message
-                    await send_log_message(self.bot, interaction.guild.id, "softban", f"Member softbanned: {user.mention} (`{user.id}`)\nReason: **{reason or 'No reason provided'}**", accessory_img=user.display_avatar.url, action_by=interaction.user)
+                    from moderation_logs.handlers.base import get_log_lang, send_log_message
+                    mod_settings = await self.bot.server_settings.get_settings(interaction.guild.id)
+                    log_lang = get_log_lang(interaction.guild, mod_settings)
+                    await send_log_message(
+                        self.bot,
+                        interaction.guild.id,
+                        "softban",
+                        get_string(
+                            "moderation.logging.event_formats.member_softban",
+                            log_lang,
+                            member=user.mention,
+                            id=user.id,
+                            reason=reason or get_string("moderation.logging.no_reason", log_lang),
+                        ),
+                        accessory_img=user.display_avatar.url,
+                        action_by=interaction.user,
+                    )
                 except Exception as log_err:
                     print(f"[Moderation] Error logging softban: {log_err}")
             except Exception as e:
@@ -477,7 +502,7 @@ class Moderation(commands.Cog):
     async def unban(self, interaction: discord.Interaction, username: str, reason: str = None):
         settings = await self.bot.server_settings.get_settings(interaction.guild.id)
         if not settings.get("unban_enabled", True):
-            return await interaction.response.send_message(get_string("errors.command_disabled", settings.get("language", "en")), ephemeral=True)
+            return await interaction.response.send_message(get_string("errors.command_disabled", await resolve_locale(interaction)), ephemeral=True)
         try:
             user_id = int(username)
             user = await self.bot.fetch_user(user_id)
@@ -488,11 +513,11 @@ class Moderation(commands.Cog):
             choices += [(entry.user, fuzz.WRatio(username, str(entry.user.id))) for entry in bans]
             
             if not choices:
-                return await interaction.response.send_message(get_string("moderation.common.no_banned_users", settings.get("language", "en")), ephemeral=True)
+                return await interaction.response.send_message(get_string("moderation.common.no_banned_users", await resolve_locale(interaction)), ephemeral=True)
             
             best_match, score = max(choices, key=lambda x: x[1])
             if score < 50:
-                return await interaction.response.send_message(get_string("moderation.common.banned_user_not_found", settings.get("language", "en")), ephemeral=True)
+                return await interaction.response.send_message(get_string("moderation.common.banned_user_not_found", await resolve_locale(interaction)), ephemeral=True)
             user = best_match
 
         await self.perform_unban(interaction, user, reason)
@@ -556,14 +581,14 @@ class Moderation(commands.Cog):
     async def kick(self, interaction: discord.Interaction, user: discord.Member, reason: str = None):
         settings = await self.bot.server_settings.get_settings(interaction.guild.id)
         if not settings.get("kick_enabled", True):
-            return await interaction.response.send_message(get_string("errors.command_disabled", settings.get("language", "en")), ephemeral=True)
+            return await interaction.response.send_message(get_string("errors.command_disabled", await resolve_locale(interaction)), ephemeral=True)
         await self.perform_kick(interaction, user, reason)
 
     async def perform_kick(self, interaction, user, reason, attempt=1, edit=False):
         if not edit: await interaction.response.defer(ephemeral=False)
         
         lang = await resolve_locale(interaction)
-        allowed, error, resolved_user = await self.check_hierarchy(interaction, user, "kick")
+        allowed, error, resolved_user = await self.check_hierarchy(interaction, user, "kick", lang=lang)
         if not allowed: return await self.send_mod_error(interaction, "kick", user, error, attempt, reason, edit=edit, lang=lang)
         user = resolved_user
         
@@ -606,14 +631,14 @@ class Moderation(commands.Cog):
     async def timeout(self, interaction: discord.Interaction, user: discord.Member, duration: int, reason: str = None):
         settings = await self.bot.server_settings.get_settings(interaction.guild.id)
         if not settings.get("timeout_enabled", True):
-            return await interaction.response.send_message(get_string("errors.command_disabled", settings.get("language", "en")), ephemeral=True)
+            return await interaction.response.send_message(get_string("errors.command_disabled", await resolve_locale(interaction)), ephemeral=True)
         await self.perform_timeout(interaction, user, duration, reason)
 
     async def perform_timeout(self, interaction, user, duration=3600, reason=None, attempt=1, edit=False):
         if not edit: await interaction.response.defer(ephemeral=False)
         
         lang = await resolve_locale(interaction)
-        allowed, error, resolved_user = await self.check_hierarchy(interaction, user, "timeout")
+        allowed, error, resolved_user = await self.check_hierarchy(interaction, user, "timeout", lang=lang)
         if not allowed: return await self.send_mod_error(interaction, "timeout", user, error, attempt, reason, duration, edit, lang=lang)
         user = resolved_user
         
@@ -627,7 +652,7 @@ class Moderation(commands.Cog):
             audit_reason = self._get_audit_reason(interaction, reason)
             until = utcnow() + timedelta(seconds=duration)
             await user.timeout(until, reason=audit_reason)
-            view = ModerationSuccessView(self, self.emojis.get('timeout', ''), "timed_out", user, self.sanitize(reason, lang=lang), interaction.user, attempt, "Remove Timeout", self.emojis.get('timeout'), lang=lang)
+            view = ModerationSuccessView(self, self.emojis.get('timeout', ''), "timed_out", user, self.sanitize(reason, lang=lang), interaction.user, attempt, get_string("moderation.success.btn_remove_timeout", lang), self.emojis.get('timeout'), lang=lang, button_action="untimeout")
             await self.do_mod_response(interaction, view, edit)
         except (discord.Forbidden, discord.HTTPException) as e:
             await self.send_mod_error(interaction, "timeout", user, str(e), attempt, reason, duration, edit, lang=lang)
@@ -638,7 +663,7 @@ class Moderation(commands.Cog):
     async def untimeout(self, interaction: discord.Interaction, user: discord.Member, reason: str = None):
         settings = await self.bot.server_settings.get_settings(interaction.guild.id)
         if not settings.get("untimeout_enabled", True):
-            return await interaction.response.send_message(get_string("errors.command_disabled", settings.get("language", "en")), ephemeral=True)
+            return await interaction.response.send_message(get_string("errors.command_disabled", await resolve_locale(interaction)), ephemeral=True)
         await self.perform_untimeout(interaction, user, reason)
 
     async def perform_untimeout(self, interaction, user, reason, attempt=1, edit=False):
@@ -647,7 +672,7 @@ class Moderation(commands.Cog):
         lang = await resolve_locale(interaction)
         if not interaction.guild: return await self.send_mod_error(interaction, "untimeout", user, get_string("moderation.common.guild_only", lang), attempt, reason, edit=edit, lang=lang)
         
-        allowed, error, resolved_user = await self.check_hierarchy(interaction, user, "untimeout")
+        allowed, error, resolved_user = await self.check_hierarchy(interaction, user, "untimeout", lang=lang)
         if not allowed: return await self.send_mod_error(interaction, "untimeout", user, error, attempt, reason, edit=edit, lang=lang)
         user = resolved_user
 
@@ -689,6 +714,7 @@ class ModerationDashboardView(ui.LayoutView):
         user,
         page: int = 0,
         from_dashboard: bool = False,
+        lang: Optional[str] = None,
     ):
         super().__init__(timeout=300)
         self.bot = bot
@@ -698,9 +724,25 @@ class ModerationDashboardView(ui.LayoutView):
         self.page = page
         self.total_pages = 2
         self.from_dashboard = from_dashboard
+        self._lang: Optional[str] = lang if lang in SUPPORTED_LANGUAGES else None
+
+    async def _resolve_lang(self, interaction: Optional[discord.Interaction] = None, lang: Optional[str] = None) -> str:
+        if lang in SUPPORTED_LANGUAGES:
+            self._lang = lang
+            return lang
+        if interaction is not None:
+            resolved = await resolve_locale(interaction)
+            self._lang = resolved
+            return resolved
+        if self._lang in SUPPORTED_LANGUAGES:
+            return self._lang
+        member = (self.guild.get_member(self.user.id) if self.guild and self.user else None) or self.user
+        resolved = await resolve_locale(member)
+        self._lang = resolved
+        return resolved
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        lang = await resolve_locale(interaction.user)
+        lang = await self._resolve_lang(interaction)
         if interaction.user.id != self.user.id:
             await interaction.response.send_message(
                 get_string("moderation.dashboard.menu_not_for_you", lang),
@@ -716,10 +758,11 @@ class ModerationDashboardView(ui.LayoutView):
         return True
 
     async def _toggle(self, interaction: discord.Interaction, key: str):
+        lang = await self._resolve_lang(interaction)
         settings = await self.server_settings.get_settings(self.guild.id)
         settings[key] = not bool(settings.get(key, True))
         await self.server_settings.update_settings(self.guild.id, settings)
-        await self.build()
+        await self.build(lang=lang)
         await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
     def _build_tab_navigation_row(self, lang: str) -> ui.ActionRow:
@@ -737,8 +780,9 @@ class ModerationDashboardView(ui.LayoutView):
             )
 
             async def _switch_tab(interaction: discord.Interaction, target: int = idx):
+                lang_inner = await self._resolve_lang(interaction)
                 self.page = target
-                await self.build()
+                await self.build(lang=lang_inner)
                 await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
 
             btn.callback = _switch_tab
@@ -786,7 +830,7 @@ class ModerationDashboardView(ui.LayoutView):
         )
 
         async def _open_dm_modal(interaction: discord.Interaction):
-            lang_inner = await resolve_locale(interaction.user)
+            lang_inner = await self._resolve_lang(interaction)
             latest = await self.server_settings.get_settings(self.guild.id)
             current_dm = (latest.get("moderation_dm_message") or "").strip()
             modal = DMMessageEditModal(
@@ -838,10 +882,10 @@ class ModerationDashboardView(ui.LayoutView):
             )
         )
 
-    async def build(self):
+    async def build(self, lang: Optional[str] = None):
         self.clear_items()
         settings = await self.server_settings.get_settings(self.guild.id)
-        lang = settings.get("language", "en")
+        lang = await self._resolve_lang(lang=lang)
 
         enabled_count = sum(1 for key, _, _ in self.TOGGLES if bool(settings.get(key, True)))
         dm_raw = (settings.get("moderation_dm_message") or "").strip()
@@ -896,7 +940,7 @@ class ModerationDashButton(ui.Button):
         self.lang = lang
 
     async def callback(self, interaction: discord.Interaction):
-        lang = await resolve_locale(interaction.user)
+        lang = await resolve_locale(interaction)
         if not interaction.user.guild_permissions.manage_guild:
             await interaction.response.send_message(
                 get_string("moderation.dashboard.no_permission", lang),
@@ -910,8 +954,9 @@ class ModerationDashButton(ui.Button):
             interaction.guild,
             interaction.user,
             from_dashboard=True,
+            lang=lang,
         )
-        await view.build()
+        await view.build(lang=lang)
         await interaction.followup.send(view=view, ephemeral=True)
 
 

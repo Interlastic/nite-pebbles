@@ -1,5 +1,5 @@
 import discord
-from .base import send_log_message
+from .base import get_log_lang, send_log_message
 import json
 from locales import get_string
 import traceback
@@ -39,7 +39,7 @@ async def handle_socket_raw(bot, msg):
         
         if event_name in handled_events: return
 
-        lang = settings.get("language", "en")
+        lang = get_log_lang(bot.get_guild(int(guild_id)), settings)
         await send_log_message(
             bot, int(guild_id), "id",
             get_string("moderation.logging.event_formats.raw_event", lang, name=event_name, data=json.dumps(data, indent=2)[:1800]),
@@ -54,7 +54,7 @@ async def handle_voice_state_update(bot, member, before, after, join_times):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         flags = settings.get("logging_flags_bitfield", 0)
-        lang = settings.get("language", "en")
+        lang = get_log_lang(member.guild, settings)
         guild_id = member.guild.id
         
         duration_text = ""
@@ -80,8 +80,21 @@ async def handle_voice_state_update(bot, member, before, after, join_times):
 
         if (flags & LoggingFlags.VOICE_STATE_ALL):
             if before.self_mute != after.self_mute or before.self_deaf != after.self_deaf or before.mute != after.mute or before.deaf != after.deaf:
-                status = f"Mute: {after.self_mute} (Server: {after.mute}), Deaf: {after.self_deaf} (Server: {after.deaf})"
-                await send_log_message(bot, guild_id, "voice_update", f"Voice state update for {member.mention}: {status}", accessory_img=member.display_avatar.url)
+                await send_log_message(
+                    bot,
+                    guild_id,
+                    "voice_update",
+                    get_string(
+                        "moderation.logging.event_formats.voice_state_update",
+                        lang,
+                        member=member.mention,
+                        self_mute=after.self_mute,
+                        server_mute=after.mute,
+                        self_deaf=after.self_deaf,
+                        server_deaf=after.deaf,
+                    ),
+                    accessory_img=member.display_avatar.url,
+                )
     except:
         traceback.print_exc()
 
@@ -94,7 +107,18 @@ async def handle_voice_channel_effect(bot, payload):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.VOICE_EFFECT): return
-        await send_log_message(bot, payload.guild_id, "emoji_add", f"Voice effect sent in <#{payload.channel_id}> by <@{payload.user_id}>")
+        lang = get_log_lang(bot.get_guild(payload.guild_id), settings)
+        await send_log_message(
+            bot,
+            payload.guild_id,
+            "emoji_add",
+            get_string(
+                "moderation.logging.event_formats.voice_effect",
+                lang,
+                channel=f"<#{payload.channel_id}>",
+                user=f"<@{payload.user_id}>",
+            ),
+        )
     except:
         traceback.print_exc()
 
@@ -104,13 +128,13 @@ async def handle_automod_action(bot, execution):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.AUTO_MOD): return
-        lang = settings.get("language", "en")
-        rule_name = "Unknown"
+        lang = get_log_lang(execution.guild, settings)
+        rule_name = get_string("moderation.logging.unknown", lang)
         try:
             rule = await execution.fetch_rule()
             rule_name = rule.name
         except:
-            rule_name = f"Rule {execution.rule_id}"
+            rule_name = get_string("moderation.logging.event_formats.automod_rule_fallback", lang, id=execution.rule_id)
         await send_log_message(bot, execution.guild.id, "moderation_swords", get_string("moderation.logging.event_formats.automod_execution", lang, rule=rule_name, action=execution.action.type.name, user=execution.user.mention))
     except:
         traceback.print_exc()
@@ -121,7 +145,7 @@ async def handle_reaction_add(bot, reaction, user):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.REACTION_ADD): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(user.guild, settings)
         await send_log_message(bot, user.guild.id, "reaction_add", get_string("moderation.logging.event_formats.reaction_add", lang, member=user.mention, emoji=str(reaction.emoji), url=reaction.message.jump_url), action_by=user)
     except:
         traceback.print_exc()
@@ -132,7 +156,7 @@ async def handle_reaction_remove(bot, reaction, user):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.REACTION_REMOVE): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(user.guild, settings)
         await send_log_message(bot, user.guild.id, "reaction_remove", get_string("moderation.logging.event_formats.reaction_remove", lang, member=user.mention, emoji=str(reaction.emoji), url=reaction.message.jump_url), action_by=user)
     except:
         traceback.print_exc()
@@ -143,7 +167,7 @@ async def handle_reaction_clear(bot, message, reactions):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.REACTION_REMOVE): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(message.guild, settings)
         await send_log_message(bot, message.guild.id, "reaction_remove", get_string("moderation.logging.event_formats.reaction_clear", lang, url=message.jump_url))
     except:
         traceback.print_exc()
@@ -154,7 +178,7 @@ async def handle_reaction_clear_emoji(bot, reaction):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.REACTION_REMOVE): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(reaction.message.guild, settings)
         await send_log_message(bot, reaction.message.guild.id, "reaction_remove", get_string("moderation.logging.event_formats.reaction_emoji_clear", lang, emoji=str(reaction.emoji), url=reaction.message.jump_url))
     except:
         traceback.print_exc()
@@ -165,7 +189,7 @@ async def handle_poll_vote_add(bot, user, answer):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.POLL_VOTE): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(user.guild, settings)
         await send_log_message(bot, user.guild.id, "poll_vote_add", get_string("moderation.logging.event_formats.poll_vote_add", lang, member=user.mention, url=answer.poll.message.jump_url), action_by=user)
     except:
         traceback.print_exc()
@@ -176,7 +200,7 @@ async def handle_poll_vote_remove(bot, user, answer):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.POLL_VOTE): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(user.guild, settings)
         await send_log_message(bot, user.guild.id, "poll_vote_remove", get_string("moderation.logging.event_formats.poll_vote_remove", lang, member=user.mention, url=answer.poll.message.jump_url), action_by=user)
     except:
         traceback.print_exc()
@@ -187,7 +211,7 @@ async def handle_sound_create(bot, sound):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.SOUND_ADD): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(sound.guild, settings)
         await send_log_message(bot, sound.guild.id, "emoji_add", get_string("moderation.logging.event_formats.sound_create", lang, name=sound.name), action_by=sound.user)
     except:
         traceback.print_exc()
@@ -198,7 +222,7 @@ async def handle_sound_update(bot, before, after):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.SOUND_UPDATE): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(after.guild, settings)
         await send_log_message(bot, after.guild.id, "emoji_update", get_string("moderation.logging.event_formats.sound_update", lang, name=after.name))
     except:
         traceback.print_exc()
@@ -209,7 +233,7 @@ async def handle_sound_delete(bot, sound):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.SOUND_REMOVE): return
-        lang = settings.get("language", "en")
+        lang = get_log_lang(sound.guild, settings)
         await send_log_message(bot, sound.guild.id, "emoji_remove", get_string("moderation.logging.event_formats.sound_delete", lang, name=sound.name))
     except:
         traceback.print_exc()
@@ -221,7 +245,8 @@ async def handle_entitlement_create(bot, entitlement):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.ENTITLEMENTS): return
-        await send_log_message(bot, entitlement.guild_id, "community_boosted", get_string("moderation.logging.event_formats.entitlement_create", "en", id=entitlement.id))
+        lang = get_log_lang(bot.get_guild(entitlement.guild_id), settings)
+        await send_log_message(bot, entitlement.guild_id, "community_boosted", get_string("moderation.logging.event_formats.entitlement_create", lang, id=entitlement.id))
     except:
         traceback.print_exc()
 
@@ -232,7 +257,8 @@ async def handle_subscription_create(bot, subscription):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.SUBSCRIPTIONS): return
-        await send_log_message(bot, subscription.guild_id, "community_boosted", get_string("moderation.logging.event_formats.subscription_create", "en", id=subscription.id))
+        lang = get_log_lang(bot.get_guild(subscription.guild_id), settings)
+        await send_log_message(bot, subscription.guild_id, "community_boosted", get_string("moderation.logging.event_formats.subscription_create", lang, id=subscription.id))
     except:
         traceback.print_exc()
 
@@ -289,7 +315,7 @@ async def handle_audit_log_entry_create(bot, entry):
             if is_stats_reason or is_stats_channel or (is_nite and is_channel_or_guild_update):
                 return
 
-        lang = settings.get("language", "en")
+        lang = get_log_lang(entry.guild, settings)
         await send_log_message(bot, guild_id, "id", get_string("moderation.logging.event_formats.audit_entry", lang, action=entry.action.name), action_by=action_by)
     except:
         traceback.print_exc()

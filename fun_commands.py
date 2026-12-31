@@ -688,9 +688,10 @@ class FunCommands(commands.Cog):
         try:
             # Generate Image using our custom html_to_png (Playwright)
             img_bytes = await html_to_png(html_content, width=800, height=400, selector=".joke-card")
+            lang = await resolve_locale(interaction)
 
             # Use specific view for font toggling
-            view = JokeImageView(self, joke_id, joke_text, current_font=font)
+            view = JokeImageView(self, joke_id, joke_text, current_font=font, lang=lang)
 
             if edit_original:
                 await interaction.edit_original_response(
@@ -706,9 +707,11 @@ class FunCommands(commands.Cog):
                     ephemeral=True,
                 )
         except Exception as e:
-            await interaction.followup.send(
-                f"Error rendering image: {e}", ephemeral=True
-            )
+            lang = await resolve_locale(interaction)
+            msg = get_string("fun.joke.render_error", lang, error=e)
+            if msg.startswith("[") and msg.endswith("]"):
+                msg = f"Error rendering image: {e}"
+            await interaction.followup.send(msg, ephemeral=True)
 
     async def send_random_joke(
         self, interaction: discord.Interaction, edit_original: bool = False
@@ -725,20 +728,12 @@ class FunCommands(commands.Cog):
 
             async with aiohttp.ClientSession() as session:
                 async with session.get(url, headers=headers) as response:
+                    lang = await resolve_locale(interaction)
                     if response.status == 200:
                         data = await response.json()
                         joke_text = data.get("joke", "I couldn't find a joke :(")
                         joke_text = f"```{joke_text}```"
                         joke_id = data.get("id")
-
-                        # Get language using bot.server_settings
-                        lang = "en"
-                        if interaction.guild:
-                            lang = await resolve_locale(interaction)
-                        else:
-                            lang = str(interaction.locale).split("-")[0]
-                            if lang not in ["en", "de", "pl", "it"]:
-                                lang = "en"
 
                         view = JokeView(self, joke_id, joke_text, lang=lang, body_text=joke_text)
 
@@ -747,12 +742,16 @@ class FunCommands(commands.Cog):
                         else:
                             await interaction.followup.send(view=view)
                     else:
-                        await interaction.followup.send(
-                            f"Failed to fetch joke (Status: {response.status})",
-                            ephemeral=True,
-                        )
+                        msg = get_string("fun.joke.fetch_failed", lang, status=response.status)
+                        if msg.startswith("[") and msg.endswith("]"):
+                            msg = f"Failed to fetch joke (Status: {response.status})"
+                        await interaction.followup.send(msg, ephemeral=True)
         except Exception as e:
-            await interaction.followup.send(f"Error fetching joke: {e}", ephemeral=True)
+            lang = await resolve_locale(interaction)
+            msg = get_string("fun.joke.fetch_error", lang, error=e)
+            if msg.startswith("[") and msg.endswith("]"):
+                msg = f"Error fetching joke: {e}"
+            await interaction.followup.send(msg, ephemeral=True)
 
     # --- RPS Helpers ---
     def update_rps_stats(self, server_id: str, user_id: str, won: bool):

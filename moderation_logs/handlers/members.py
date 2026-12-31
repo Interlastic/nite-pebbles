@@ -1,5 +1,5 @@
 import discord
-from .base import send_log_message
+from .base import get_log_lang, send_log_message
 from locales import get_string
 from discord.utils import utcnow
 import traceback
@@ -11,14 +11,15 @@ async def handle_member_ban(bot, guild, user):
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.MEMBER_BAN_UNBAN): return
 
-        lang = settings.get("language", "en")
+        lang = get_log_lang(guild, settings)
         action_by = None
-        reason = "**No Reason**"
+        no_reason = get_string("moderation.logging.no_reason", lang)
+        reason = no_reason
         if guild.me.guild_permissions.view_audit_log:
             async for entry in guild.audit_logs(limit=1, action=discord.AuditLogAction.ban):
                 if entry.target.id == user.id:
                     action_by = entry.user
-                    reason = entry.reason or "**No Reason**"
+                    reason = entry.reason or no_reason
                     break
 
         await send_log_message(bot, guild.id, "ban", get_string("moderation.logging.event_formats.member_ban", lang, member=user.mention, id=user.id, reason=reason), accessory_img=user.display_avatar.url, action_by=action_by)
@@ -32,14 +33,15 @@ async def handle_member_unban(bot, guild, user):
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.MEMBER_BAN_UNBAN): return
 
-        lang = settings.get("language", "en")
+        lang = get_log_lang(guild, settings)
         action_by = None
-        reason = "**No Reason**"
+        no_reason = get_string("moderation.logging.no_reason", lang)
+        reason = no_reason
         if guild.me.guild_permissions.view_audit_log:
             async for entry in guild.audit_logs(limit=1, action=discord.AuditLogAction.unban):
                 if entry.target.id == user.id:
                     action_by = entry.user
-                    reason = entry.reason or "**No Reason**"
+                    reason = entry.reason or no_reason
                     break
 
         await send_log_message(bot, guild.id, "unban", get_string("moderation.logging.event_formats.member_unban", lang, member=user.mention, id=user.id, reason=reason), accessory_img=user.display_avatar.url, action_by=action_by)
@@ -53,12 +55,13 @@ async def handle_member_update(bot, before, after):
         from ..ui import LoggingFlags
         flags = settings.get("logging_flags_bitfield", 0)
 
-        lang = settings.get("language", "en")
+        lang = get_log_lang(after.guild, settings)
         changes = []
         event_type = "member_update"
         action_by = None
         gallery = None
-        reason = "**No Reason**"
+        no_reason = get_string("moderation.logging.no_reason", lang)
+        reason = no_reason
 
         if before.timed_out_until != after.timed_out_until and (flags & LoggingFlags.MEMBER_BAN_UNBAN):
             if after.guild.me.guild_permissions.view_audit_log:
@@ -66,7 +69,7 @@ async def handle_member_update(bot, before, after):
                     time_diff = (utcnow() - entry.created_at).total_seconds()
                     if entry.target.id == after.id and time_diff < 10:
                         action_by = entry.user
-                        reason = entry.reason or "**No Reason**"
+                        reason = entry.reason or no_reason
                         break
             
             if after.timed_out_until:
@@ -115,7 +118,7 @@ async def handle_member_remove(bot, member):
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.MEMBER_LEAVE_KICK): return
 
-        lang = settings.get("language", "en")
+        lang = get_log_lang(member.guild, settings)
         action_by = None
         event_type = "member_remove"
         content = get_string("moderation.logging.event_formats.member_remove", lang, name=member.name)
@@ -126,7 +129,7 @@ async def handle_member_remove(bot, member):
                 if entry.target.id == member.id and time_diff < 10:
                     action_by = entry.user
                     event_type = "kick"
-                    content = get_string("moderation.logging.event_formats.member_kick", lang, member=member.mention, id=member.id, reason=entry.reason or "None")
+                    content = get_string("moderation.logging.event_formats.member_kick", lang, member=member.mention, id=member.id, reason=entry.reason or get_string("moderation.logging.no_reason", lang))
                     break
 
         await send_log_message(bot, member.guild.id, event_type, content, accessory_img=member.display_avatar.url, action_by=action_by)
@@ -140,7 +143,7 @@ async def handle_member_join(bot, member):
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.MEMBER_JOIN): return
 
-        lang = settings.get("language", "en")
+        lang = get_log_lang(member.guild, settings)
         await send_log_message(bot, member.guild.id, "member_add", get_string("moderation.logging.event_formats.member_join", lang, member=member.mention), accessory_img=member.display_avatar.url)
     except:
         traceback.print_exc()
@@ -151,8 +154,8 @@ async def handle_member_join_request(bot, member):
         if not settings.get("logging_enabled"): return
         from ..ui import LoggingFlags
         if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.MEMBER_JOIN_REQ): return
-        lang = settings.get("language", "en")
-        await send_log_message(bot, member.guild.id, "member_add", f"Join request created/updated for **{member.name}**")
+        lang = get_log_lang(member.guild, settings)
+        await send_log_message(bot, member.guild.id, "member_add", get_string("moderation.logging.event_formats.member_join_request", lang, name=member.name))
     except:
         traceback.print_exc()
 
@@ -164,7 +167,7 @@ async def handle_user_update(bot, before, after):
             from ..ui import LoggingFlags
             if not (settings.get("logging_flags_bitfield", 0) & LoggingFlags.MEMBER_UPDATE): continue
             
-            lang = settings.get("language", "en")
+            lang = get_log_lang(guild, settings)
             changes = []
             gallery = None
             if before.name != after.name:

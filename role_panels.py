@@ -26,6 +26,20 @@ from discord import app_commands, ui
 from discord.ext import commands
 
 from locales import get_string, resolve_locale
+try:
+    from locales import DISCORD_LOCALE_MAP, SUPPORTED_LANGUAGES
+except ImportError:
+    DISCORD_LOCALE_MAP = {}
+    SUPPORTED_LANGUAGES = ("en", "de", "pl", "it")
+
+
+def _resolve_guild_lang(guild: Optional[discord.Guild], settings: Any) -> str:
+    """Resolve effective locale for guild-wide role panels when no single user interaction applies."""
+    raw = settings.get("language") if isinstance(settings, dict) else None
+    if raw in SUPPORTED_LANGUAGES:
+        return raw
+    preferred = getattr(guild, "preferred_locale", None) if guild is not None else None
+    return DISCORD_LOCALE_MAP.get(preferred, "en")
 from pebble_utils import register_dashboard_button
 from ui_templates import template
 
@@ -713,7 +727,7 @@ class AutoRoleDMModal(ui.Modal):
         self.dm_input = ui.TextInput(
             label=get_string("autorole.dashboard.modal_dm_label", lang)[:32],
             default=str(cfg["dm_message"]),
-            placeholder="Welcome {user} to {server}! You received: {roles}",
+            placeholder=get_string("autorole.dashboard.modal_dm_placeholder", lang)[:100],
             style=discord.TextStyle.paragraph,
             max_length=500,
             required=False,
@@ -1085,6 +1099,7 @@ class RolesDashboardView(ui.LayoutView):
         tab: str = "autorole",
         from_dashboard: bool = False,
         selected_panel_id: Optional[str] = None,
+        lang: Optional[str] = None,
     ):
         super().__init__(timeout=300)
         self.bot = bot
@@ -1099,9 +1114,29 @@ class RolesDashboardView(ui.LayoutView):
         self.from_dashboard = from_dashboard
         self.selected_panel_id: Optional[str] = selected_panel_id
         self._target_channel_id: Optional[int] = None
+        self._lang: Optional[str] = lang if lang in SUPPORTED_LANGUAGES else None
+
+    async def _resolve_lang(
+        self,
+        interaction: Optional[discord.Interaction] = None,
+        lang: Optional[str] = None,
+    ) -> str:
+        if lang in SUPPORTED_LANGUAGES:
+            self._lang = lang
+            return lang
+        if interaction is not None:
+            resolved = await resolve_locale(interaction)
+            self._lang = resolved
+            return resolved
+        if self._lang in SUPPORTED_LANGUAGES:
+            return self._lang
+        member = (self.guild.get_member(self.user.id) if self.guild and self.user else None) or self.user
+        resolved = await resolve_locale(member)
+        self._lang = resolved
+        return resolved
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        lang = await resolve_locale(interaction)
+        lang = await self._resolve_lang(interaction)
         if interaction.user.id != self.user.id:
             view = template.error(
                 title=get_string("role_panels.errors.not_yours_title", lang),
@@ -1188,12 +1223,12 @@ class RolesDashboardView(ui.LayoutView):
 
         return ui.ActionRow(*buttons)
 
-    async def build(self) -> None:
+    async def build(self, lang: Optional[str] = None) -> None:
         self.clear_items()
         settings = await self.server_settings.get_settings(self.guild.id)
         if not isinstance(settings, dict):
             settings = {}
-        lang = settings.get("language", "en")
+        lang = await self._resolve_lang(lang=lang)
 
         autorole_cfg = normalize_autorole_config(settings.get("autorole"))
         enabled = autorole_cfg["enabled"]
@@ -1685,7 +1720,7 @@ class RolesDashboardView(ui.LayoutView):
             for entry in roles_list[:25]:
                 rid = int(entry["role_id"])
                 role_obj = self.guild.get_role(rid) if self.guild is not None else None
-                r_label = f"@{role_obj.name}" if role_obj is not None else str(entry.get("label") or f"Role {rid}")
+                r_label = f"@{role_obj.name}" if role_obj is not None else str(entry.get("label") or get_string("role_panels.dashboard.role_fallback", lang, id=rid))
                 rem_options.append(discord.SelectOption(label=r_label[:100], value=str(rid)))
                 desc_preview = str(entry.get("description") or "").strip()[:100]
                 edit_options.append(
@@ -1823,7 +1858,7 @@ class RolesDashboardView(ui.LayoutView):
                 )
                 return
 
-            guild_lang = cur_settings.get("language", "en")
+            guild_lang = _resolve_guild_lang(self.guild, cur_settings)
             norm_cur = normalize_panel_config(cur_panel)
             img_bytes: Optional[bytes] = None
             if norm_cur["color_panel"] and norm_cur.get("roles"):
@@ -2003,9 +2038,13 @@ class RolesDashboardView(ui.LayoutView):
             is_def = cur_color.upper() == preset_hex.upper()
             if is_def:
                 matched_preset = True
+            color_key = preset_name.lower().replace(" ", "_")
+            loc_name = get_string(f"common.colors.{color_key}", lang)
+            if loc_name == f"[common.colors.{color_key}]":
+                loc_name = preset_name
             color_options.append(
                 discord.SelectOption(
-                    label=f"{preset_name} {preset_hex}"[:100],
+                    label=f"{loc_name} {preset_hex}"[:100],
                     value=preset_hex,
                     default=is_def,
                 )
@@ -2248,8 +2287,9 @@ class RolesDashButton(ui.Button):
             interaction.guild,
             interaction.user,
             from_dashboard=True,
+            lang=lang,
         )
-        await view.build()
+        await view.build(lang=lang)
         await interaction.followup.send(view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
 
 
@@ -2291,7 +2331,7 @@ class RolePanels(commands.Cog):
         if interaction.guild is None:
             return []
         settings, panels = await self._get_panels(interaction.guild.id)
-        lang = settings.get("language", "en")
+        lang = await resolve_locale(interaction)
         needle = (current or "").strip().lower()
         choices: List[app_commands.Choice[str]] = []
         for pid, panel in panels.items():
@@ -2362,7 +2402,7 @@ class RolePanels(commands.Cog):
                 return
 
             if autorole_cfg["dm_on_grant"] and not member.bot:
-                lang = settings.get("language", "en")
+                lang = await resolve_locale(member)
                 role_names = ", ".join(r.name for r in roles_to_add)
                 raw_dm = autorole_cfg["dm_message"]
                 if raw_dm:
@@ -2819,7 +2859,7 @@ class RolePanels(commands.Cog):
         if target_channel is None:
             target_channel = interaction.channel
 
-        guild_lang = settings.get("language", "en")
+        guild_lang = _resolve_guild_lang(interaction.guild, settings)
         norm_panel = normalize_panel_config(panel)
         img_bytes: Optional[bytes] = None
         if norm_panel["color_panel"] and norm_panel.get("roles"):
@@ -2970,8 +3010,9 @@ class RolePanels(commands.Cog):
             interaction.guild,
             interaction.user,
             from_dashboard=False,
+            lang=lang,
         )
-        await view.build()
+        await view.build(lang=lang)
         await interaction.followup.send(view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
 
 

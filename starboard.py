@@ -18,7 +18,7 @@ from discord import app_commands, ui
 from discord.ext import commands
 
 from core.db_manager import db
-from locales import get_string, resolve_locale
+from locales import DISCORD_LOCALE_MAP, SUPPORTED_LANGUAGES, get_string, resolve_locale
 from pebble_utils import register_dashboard_button, unregister_dashboard_button
 from ui_templates import template
 
@@ -867,6 +867,7 @@ class StarboardDashboardView(ui.LayoutView):
         user: discord.abc.User,
         tab: str = "general",
         from_dashboard: bool = False,
+        lang: Optional[str] = None,
     ):
         super().__init__(timeout=None)
         self.bot = bot
@@ -875,6 +876,29 @@ class StarboardDashboardView(ui.LayoutView):
         self.user = user
         self.active_tab = tab if tab in ("general", "filters", "appearance") else "general"
         self.from_dashboard = from_dashboard
+        self._lang = lang if lang in SUPPORTED_LANGUAGES else None
+
+    async def _resolve_lang(
+        self,
+        interaction: Optional[discord.Interaction] = None,
+        explicit_lang: Optional[str] = None,
+    ) -> str:
+        if explicit_lang in SUPPORTED_LANGUAGES:
+            self._lang = explicit_lang
+            return explicit_lang
+        if interaction is not None:
+            resolved = await resolve_locale(interaction)
+            if resolved in SUPPORTED_LANGUAGES:
+                self._lang = resolved
+                return resolved
+        if self._lang in SUPPORTED_LANGUAGES:
+            return self._lang
+        member = self.guild.get_member(self.user.id) if self.guild and hasattr(self.guild, "get_member") else None
+        resolved = await resolve_locale(member or self.user)
+        if resolved in SUPPORTED_LANGUAGES:
+            self._lang = resolved
+            return resolved
+        return DISCORD_LOCALE_MAP.get(getattr(self.guild, "preferred_locale", None), "en")
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         lang = await resolve_locale(interaction)
@@ -896,6 +920,7 @@ class StarboardDashboardView(ui.LayoutView):
                 ephemeral=True,
             )
             return False
+        self._lang = lang
         return True
 
     def _on_off_button(self, enabled: bool, lang: str, callback) -> ui.Button:
@@ -963,10 +988,10 @@ class StarboardDashboardView(ui.LayoutView):
 
         return ui.ActionRow(*buttons)
 
-    async def build(self) -> None:
+    async def build(self, lang: Optional[str] = None) -> None:
         self.clear_items()
         settings = await self.server_settings.get_settings(self.guild.id)
-        lang = settings.get("language", "en")
+        lang = await self._resolve_lang(explicit_lang=lang)
         cfg = normalize_starboard_config(settings.get("starboard"))
         enabled = cfg["enabled"]
 
@@ -1415,8 +1440,9 @@ class StarboardDashButton(ui.Button):
             interaction.guild,
             interaction.user,
             from_dashboard=True,
+            lang=lang,
         )
-        await view.build()
+        await view.build(lang=lang)
         await interaction.followup.send(view=view, ephemeral=True)
 
 
@@ -1728,7 +1754,11 @@ class StarboardCog(commands.Cog):
 
         existing = await self.store.get_entry(guild.id, message.id)
         settings = await self.bot.server_settings.get_settings(guild.id)
-        lang = settings.get("language", "en")
+        raw_lang = settings.get("language") if isinstance(settings, dict) else None
+        if raw_lang in SUPPORTED_LANGUAGES:
+            lang = raw_lang
+        else:
+            lang = DISCORD_LOCALE_MAP.get(getattr(guild, "preferred_locale", None), "en")
 
         if star_count < cfg["threshold"]:
             if existing and cfg["remove_below_threshold"]:
@@ -1892,9 +1922,16 @@ class StarboardCog(commands.Cog):
 
     @starboard_group.command(name="settings", description="Open the interactive starboard settings dashboard")
     async def starboard_settings(self, interaction: discord.Interaction) -> None:
+        lang = await resolve_locale(interaction)
         await interaction.response.defer(ephemeral=True)
-        view = StarboardDashboardView(self.bot, self.bot.server_settings, interaction.guild, interaction.user)
-        await view.build()
+        view = StarboardDashboardView(
+            self.bot,
+            self.bot.server_settings,
+            interaction.guild,
+            interaction.user,
+            lang=lang,
+        )
+        await view.build(lang=lang)
         await interaction.followup.send(view=view, ephemeral=True)
 
     @starboard_group.command(name="top", description="View the top starred messages in this server")

@@ -125,7 +125,10 @@
       "another_btn": "Un'altra",
       "readable_btn": "Leggibile",
       "stylized_btn": "Stilizzata",
-      "leaderboard_entry": "**#{rank} • {upvotes} su / {downvotes} giù (Punteggio: {score:+d})**\n{text}\n\n"
+      "leaderboard_entry": "**#{rank} • {upvotes} su / {downvotes} giù (Punteggio: {score:+d})**\n{text}\n\n",
+      "render_error": "Errore durante la generazione dell'immagine: {error}",
+      "fetch_failed": "Impossibile recuperare la battuta (Stato: {status})",
+      "fetch_error": "Errore durante il recupero della battuta: {error}"
     },
     "ascii": {
       "error_generating": "Errore durante la generazione dell'arte ASCII."
@@ -200,7 +203,9 @@
     "success": {
       "title": "# {emoji} Azione completata: {action_text}",
       "description": "{user_name} è stato {action_text}.\nMotivo: **{reason}**\nEseguito da: {initiator_name}",
-      "reverse_tip": "Per annullare questa azione, usa il pulsante a destra"
+      "reverse_tip": "Per annullare questa azione, usa il pulsante a destra",
+      "btn_unban": "Sbanna",
+      "btn_remove_timeout": "Rimuovi timeout"
     },
     "error": {
       "title": "# {emoji} Errore",
@@ -476,13 +481,28 @@
         "stage_delete": "Istanza palco eliminata in {channel}",
         "event_user_add": "{user} è interessato all'evento: **{event}**",
         "event_user_remove": "{user} non è più interessato all'evento: **{event}**",
-        "role_label": "Ruolo: {role}"
+        "role_label": "Ruolo: {role}",
+        "member_join_request": "Richiesta di accesso creata/aggiornata per **{name}**",
+        "voice_state_update": "Aggiornamento stato vocale per {member}: Mutato: {self_mute} (Server: {server_mute}), Assordato: {self_deaf} (Server: {server_deaf})",
+        "voice_effect": "Effetto vocale inviato in {channel} da {user}",
+        "automod_rule_fallback": "Regola {id}",
+        "guild_available": "Server tornato disponibile: **{name}**",
+        "guild_removed": "Server rimosso/eliminato: **{name}**",
+        "role_settings_summary": "Colore: **{color}**, Separata: **{hoist}**, Menzionabile: **{mentionable}**, Permessi: **{count}** attivi",
+        "integrations_updated": "Integrazioni aggiornate.",
+        "automod_diff_name": "Nome: **{before}** -> **{after}**",
+        "automod_diff_trigger": "Attivatore: **{before}** -> **{after}**",
+        "automod_diff_enabled": "Abilitata: **{before}** -> **{after}**",
+        "bulk_delete_attachments": " [Allegati: {urls}]"
       },
       "": "Log di moderazione",
       "no_reason": "Nessun motivo",
       "reason_line": "Motivo: **{reason}**",
       "no_permission_manage_guild": "Non hai i permessi necessari per eseguire questa azione (Gestisci server).",
-      "menu_not_for_you": "Questo menu non è per te."
+      "menu_not_for_you": "Questo menu non è per te.",
+      "unknown": "Sconosciuto",
+      "no_content": "[Nessun contenuto]",
+      "infinite": "Illimitato"
     },
     "dashboard": {
       "button_label": "Moderazione",
@@ -537,7 +557,18 @@
       "user_not_banned": "Quell'utente non è bannato.",
       "no_perm_ban": "Non hai i permessi necessari per eseguire questo comando (Banna membri).",
       "no_perm_kick": "Non hai i permessi necessari per eseguire questo comando (Espelli membri).",
-      "no_perm_timeout": "Non hai i permessi necessari per eseguire questo comando (Modera membri)."
+      "no_perm_timeout": "Non hai i permessi necessari per eseguire questo comando (Modera membri).",
+      "attempt_suffix": " (Tentativo {attempt})",
+      "reversed_via_button": "Azione annullata tramite pulsante",
+      "perm_manage_server": "Gestisci server",
+      "user_not_found": "Impossibile trovare l'utente '{user}'. Menzionalo o usa il suo ID.",
+      "not_a_member": "Questo utente non è un membro di questo server, quindi non puoi eseguire: {action}.",
+      "already_banned": "Questo utente è già bannato da questo server.",
+      "cannot_target_self": "Non puoi eseguire {action} su te stesso.",
+      "cannot_target_bot": "Non posso eseguire {action} su me stesso!",
+      "cannot_target_owner": "Non puoi eseguire {action} sul proprietario del server.",
+      "user_hierarchy": "Il tuo ruolo più alto non è superiore a quello dell'utente, quindi non puoi moderarlo.",
+      "bot_hierarchy": "Il ruolo più alto dell'utente è pari o superiore al mio, quindi non posso moderarlo."
     }
   },
   "server_stats": {
@@ -580,7 +611,8 @@
       "stop_tracking": "Smetti di monitorare",
       "stop_and_delete": "Smetti di monitorare + elimina canale",
       "cancel": "Annulla",
-      "done": "Fatto"
+      "done": "Fatto",
+      "ok": "OK"
     },
     "modals": {
       "server_name_title": "Modifica modello nome server",
@@ -608,7 +640,9 @@
       "empty": "Nessun modello configurato."
     },
     "conflict": {
-      "notify": "Ehi! Il {type} è attualmente gestito da nite-pebbles. La tua modifica verrà sovrascritta al prossimo ciclo di aggiornamento. Per cambiarlo, apri /dashboard e vai su Server Stats."
+      "notify": "Ehi! Il {type} è attualmente gestito da nite-pebbles. La tua modifica verrà sovrascritta al prossimo ciclo di aggiornamento. Per cambiarlo, apri /dashboard e vai su Server Stats.",
+      "target_server_name": "nome del server",
+      "target_channel": "canale {channel}"
     },
     "wizard": {
       "choose_mode_title": "Aggiungi un canale",
@@ -635,7 +669,8 @@
     "warnings": {
       "template_too_long": "Questo modello potrebbe superare il limite di 100 caratteri di Discord quando i numeri crescono ({length} caratteri con ~1M membri). Considera di usare {members,1} per un formato più breve.",
       "template_empty": "Questo modello produce una stringa vuota.",
-      "server_name_too_long": "Questo modello potrebbe superare il limite di 100 caratteri di Discord per i nomi dei server ({length} caratteri con ~1M membri)."
+      "server_name_too_long": "Questo modello potrebbe superare il limite di 100 caratteri di Discord per i nomi dei server ({length} caratteri con ~1M membri).",
+      "validation_title": "Verifica del modello"
     },
     "badges": {
       "voice": "Vocale (Consigliato)",
@@ -655,7 +690,13 @@
     },
     "common": {
       "menu_not_for_you": "Questo menu non è per te.",
-      "no_permission_manage_guild": "Non hai i permessi necessari per eseguire questa azione (Gestisci server)."
+      "no_permission_manage_guild": "Non hai i permessi necessari per eseguire questa azione (Gestisci server).",
+      "unknown_channel": "Sconosciuto ({id})"
+    },
+    "errors": {
+      "create_channel_failed": "Errore durante la creazione del canale: {error}",
+      "delete_channel_forbidden": "Non ho il permesso di eliminare questo canale.",
+      "delete_channel_failed": "Impossibile eliminare il canale: {error}"
     }
   },
   "leveling": {
@@ -1016,7 +1057,8 @@
       "decay_label": "Decadimento XP per inattività",
       "decay_desc": "Dopo {days} giorni di inattività, riduci {amount}/giorno (minimo: {min_xp} XP).",
       "decay_params_label": "Impostazioni decadimento",
-      "decay_params_desc": "Configura giorni di inattività, modalità percent/flat, quantità giornaliera e soglia minima XP."
+      "decay_params_desc": "Configura giorni di inattività, modalità percent/flat, quantità giornaliera e soglia minima XP.",
+      "unknown_role": "Ruolo {id}"
     },
     "admin": {
       "toggle_title": "Livelli aggiornati",
@@ -1131,7 +1173,8 @@
       "formula_opt_server_default": "No — mantieni formula attuale del server",
       "formula_opt_custom": "Sì — inserisco la mia formula...",
       "formula_opt_custom_set": "Sì — personalizzata: {formula}",
-      "done_formula_note": "Curva XP del server aggiornata a: `{formula}`"
+      "done_formula_note": "Curva XP del server aggiornata a: `{formula}`",
+      "bot_other": "Altro bot"
     },
     "bulk_xp": {
       "btn_label": "Modifica massiva XP",
@@ -1322,7 +1365,17 @@
       "btn_avatar": "Vedi avatar",
       "btn_banner": "Vedi banner",
       "no_roles": "Nessuno",
-      "no_badges": "Nessuno"
+      "no_badges": "Nessuno",
+      "perms": {
+        "administrator": "Amministratore",
+        "manage_guild": "Gestisci server",
+        "manage_channels": "Gestisci canali",
+        "manage_roles": "Gestisci ruoli",
+        "manage_messages": "Gestisci messaggi",
+        "kick_members": "Espelli membri",
+        "ban_members": "Banna membri",
+        "mention_everyone": "Menziona @everyone"
+      }
     },
     "avatar": {
       "title": "Avatar di {user}",
@@ -2007,7 +2060,8 @@
       "empty": "Nessun conto pebble registrato ancora. Inizia a raccogliere pebbles per scalare la classifica!",
       "entry": "**#{rank}** {user} — **{networth:,} pebbles** (Portafoglio: {wallet:,} | Caveau: {bank:,})",
       "your_rank": "La Tua Posizione nella Colonia",
-      "footer": "I pinguini più ricchi della colonia"
+      "footer": "I pinguini più ricchi della colonia",
+      "page_footer": "Pagina {page}/{total} • {hint}"
     },
     "settings": {
       "title": "Impostazioni Economia Pebbles",
@@ -2239,7 +2293,19 @@
       "padlock_active": "{lock} Lucchetto di Ghiaccio (Attivo)",
       "guard_active": "{guard} Animale da Guardia ({charges} cariche)",
       "defenses_none": "Nessuna (Vulnerabile a /rob)",
-      "buffs_none": "Nessuno"
+      "buffs_none": "Nessuno",
+      "badges": {
+        "emperor": "Imperatore",
+        "high_roller": "High Roller",
+        "pebble_hoarder": "Accumulatore di Pebbles",
+        "vault_master": "Maestro del caveau",
+        "soulmates": "Anime gemelle",
+        "angler": "Pescatore",
+        "miner": "Minatore",
+        "fortified": "Fortificato",
+        "loyal_bird": "Uccello fedele",
+        "young_waddler": "Giovane pinguino"
+      }
     },
     "adventure": {
       "title": "Avventure Pebbles",
@@ -2388,14 +2454,32 @@
       "natural": "✨ Blackjack Naturale! Asso + carta da 10 nella mano iniziale! Paga 3:2!",
       "both_natural": "Sia tu che Nite avete fatto un Blackjack Naturale! Push—i tuoi {bet:,} pebbles sono stati rimborsati.",
       "player_natural": "{stars} **Blackjack Naturale!** Asso + carta da 10 nella mano iniziale! Pagamento immediato 3:2!",
-      "dealer_natural": "Nite ha scoperto un Blackjack Naturale (**{card1} {card2}**)! Più fortuna alla prossima mano."
+      "dealer_natural": "Nite ha scoperto un Blackjack Naturale (**{card1} {card2}**)! Più fortuna alla prossima mano.",
+      "your_move": "Tocca a te! Carta, Stai, Raddoppia o Arrenditi.",
+      "btn_surrender": "Arrenditi",
+      "soft_tag": "Soft",
+      "table_title": "Tavolo di Blackjack vs Nite",
+      "wagered_bet": "**Puntata:** `{bet:,}` Pebbles",
+      "dealer_hand": "**Mano di Nite:**",
+      "player_hand": "**La tua mano:**",
+      "count_label": "Punti",
+      "footer": "Il banco tira sul Soft 17 • 3:2 Natural • Vittoria 7-Card Charlie",
+      "not_your_table": "Questo non è il tuo tavolo di blackjack!",
+      "drew_card": "Hai pescato una carta. Un'altra carta o Stai?",
+      "double_insufficient": "Ti servono altri `{amount:,}` pebbles per raddoppiare!",
+      "win_amount": "Vinci `{bet:,}` Pebbles!",
+      "dealer_wins": "Il banco vince con {d_val} a {p_val}. Puntata persa.",
+      "player_wins": "Hai battuto il banco con {p_val} a {d_val}! Vinci `{bet:,}` Pebbles!",
+      "push_outcome": "Pareggio a {p_val}! Puntata di `{bet:,}` Pebbles rimborsata."
     },
     "coinflip": {
       "title": "Lancio del Pebble",
       "flipping_title": "Lancio del Pebble...",
       "flipping_desc": "La liscia pietra antartica ruota nell'aria polare gelida...",
       "landed": "<:pebble:1568716663799676948> **Hai scelto:** {choice}\n<:niteleft:1450433564444327946> **Il pebble è atterrato su:** {flipped_side}!",
-      "details": "{coin} **Hai scelto:** {called}\n{pebble} **Il pebble è atterrato su:** {landed}!"
+      "details": "{coin} **Hai scelto:** {called}\n{pebble} **Il pebble è atterrato su:** {landed}!",
+      "side_smooth": "Liscio",
+      "side_rough": "Ruvido"
     },
     "dice": {
       "title": "Duello ai Dadi contro Nite",
@@ -2411,7 +2495,18 @@
       "title": "Slot Antartiche",
       "spinning_title": "Rulli in Rotazione...",
       "spinning_desc": "[ 🎰 | 🎰 | 🎰 ]\nI rulli antartici girano rapidamente...",
-      "details": "{reels}\n\n**Combinazione:** {pattern}\n**Moltiplicatore:** {multiplier:.2f}x"
+      "details": "{reels}\n\n**Combinazione:** {pattern}\n**Moltiplicatore:** {multiplier:.2f}x",
+      "symbols": {
+        "fish": "Pesce",
+        "snowflake": "Fiocco di neve",
+        "pebble": "Pebble",
+        "penguin": "Pinguino",
+        "diamond": "Diamante di ghiaccio"
+      },
+      "pattern_jackpot": "{diamond} **JACKPOT! 3x {symbol}**",
+      "pattern_3x": "3x {symbol}",
+      "pattern_2x": "2x {symbol}",
+      "pattern_none": "Nessun simbolo corrispondente"
     },
     "rps": {
       "title": "Pebble, Carta, Forbici",
@@ -3197,7 +3292,8 @@
       "style_primary": "Blu (Primario)",
       "style_secondary": "Grigio (Secondario)",
       "style_success": "Verde (Successo)",
-      "style_danger": "Rosso (Pericolo)"
+      "style_danger": "Rosso (Pericolo)",
+      "role_fallback": "Ruolo {id}"
     }
   },
   "autorole": {
@@ -3252,7 +3348,8 @@
       "roles_select_desc": "Scegli i ruoli assegnati automaticamente ai nuovi membri quando entrano nel server.",
       "delay_desc_instant": "Off (istantaneo) — assegna gli auto-role appena qualcuno entra.",
       "modal_delay_hint": "Attendi questi secondi dopo l'ingresso di un membro prima di assegnare gli auto-role. Usa 0 per assegnazione istantanea.",
-      "modal_dm_hint": "Segnaposto: {user}, {server}, {roles}. Lascia vuoto per usare il messaggio predefinito."
+      "modal_dm_hint": "Segnaposto: {user}, {server}, {roles}. Lascia vuoto per usare il messaggio predefinito.",
+      "modal_dm_placeholder": "Benvenuto {user} su {server}! Hai ricevuto: {roles}"
     },
     "logs": {
       "roles_updated": "Aggiornati i ruoli automatici all'ingresso: {roles}",

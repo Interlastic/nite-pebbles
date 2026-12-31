@@ -22,7 +22,7 @@ from discord import app_commands, ui
 from discord.ext import commands, tasks
 
 from core.db_manager import db
-from locales import get_string, resolve_locale
+from locales import DISCORD_LOCALE_MAP, SUPPORTED_LANGUAGES, get_string, resolve_locale
 from ui_templates import template
 
 # Custom NiteBot emojis (no standard Unicode UI emojis)
@@ -1350,7 +1350,11 @@ class GiveawayBuilderView(ui.LayoutView):
         if hasattr(self.bot, "server_settings"):
             settings = await self.bot.server_settings.get_settings(self.guild.id)
             if isinstance(settings, dict):
-                guild_lang = settings.get("language", lang)
+                raw_lang = settings.get("language")
+                if raw_lang in SUPPORTED_LANGUAGES:
+                    guild_lang = raw_lang
+                else:
+                    guild_lang = DISCORD_LOCALE_MAP.get(getattr(self.guild, "preferred_locale", None), lang)
 
         try:
             posted = await target_channel.send(
@@ -1912,10 +1916,15 @@ class GiveawaysCog(commands.Cog):
             self.auto_draw_loop.cancel()
 
     async def _guild_lang(self, guild_id: int) -> str:
-        if not hasattr(self.bot, "server_settings"):
-            return "en"
-        settings = await self.bot.server_settings.get_settings(guild_id)
-        return settings.get("language", "en") if isinstance(settings, dict) else "en"
+        raw_lang = None
+        if hasattr(self.bot, "server_settings"):
+            settings = await self.bot.server_settings.get_settings(guild_id)
+            if isinstance(settings, dict):
+                raw_lang = settings.get("language")
+        if raw_lang in SUPPORTED_LANGUAGES:
+            return raw_lang
+        guild = self.bot.get_guild(guild_id) if hasattr(self.bot, "get_guild") else None
+        return DISCORD_LOCALE_MAP.get(getattr(guild, "preferred_locale", None), "en")
 
     async def _dm_winners_and_notify_host_on_failure(
         self,

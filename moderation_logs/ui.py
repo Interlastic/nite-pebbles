@@ -238,7 +238,7 @@ class LoggingConfigView(ui.LayoutView):
         ]
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        lang = await resolve_locale(interaction.user)
+        lang = await resolve_locale(interaction)
         if interaction.user.id != self.user.id:
             await interaction.response.send_message(get_string("moderation.logging.menu_not_for_you", lang), ephemeral=True)
             return False

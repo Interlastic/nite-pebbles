@@ -6,7 +6,7 @@ import traceback
 import math
 from pebble_utils import render_template, format_number, register_dashboard_button
 
-from locales import get_string, resolve_locale
+from locales import DISCORD_LOCALE_MAP, SUPPORTED_LANGUAGES, get_string, resolve_locale
 
 def render_template_simulated(template, members=999999, channels=500, boost_level=3, boost_count=99):
     if not template:
@@ -50,12 +50,13 @@ class ServerStatsButton(ui.Button):
 
     async def callback(self, interaction: discord.Interaction):
         try:
+            lang = await resolve_locale(interaction)
             if not interaction.user.guild_permissions.manage_guild:
-                return await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", self.lang), ephemeral=True)
+                return await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", lang), ephemeral=True)
                 
             await interaction.response.defer(ephemeral=True)
-            view = ServerStatsView(self.bot, self.server_settings, interaction.guild, interaction.user)
-            await view.build()
+            view = ServerStatsView(self.bot, self.server_settings, interaction.guild, interaction.user, lang=lang)
+            await view.build(lang=lang)
             await interaction.followup.send(view=view, ephemeral=True)
         except Exception as e:
             print(f"[ServerStats] Button Error: {e}")
@@ -66,7 +67,7 @@ register_dashboard_button(ServerStatsButton)
 
 
 class ServerStatsView(ui.LayoutView):
-    def __init__(self, bot, server_settings, guild, user, page=1):
+    def __init__(self, bot, server_settings, guild, user, page=1, lang=None):
         super().__init__(timeout=None)
         self.bot = bot
         self.server_settings = server_settings
@@ -74,22 +75,43 @@ class ServerStatsView(ui.LayoutView):
         self.user = user
         self.page = page
         self.ITEMS_PER_PAGE = 3
+        self.lang = lang if lang in SUPPORTED_LANGUAGES else None
+
+    async def _resolve_lang(self, interaction=None, explicit_lang=None):
+        if explicit_lang in SUPPORTED_LANGUAGES:
+            self.lang = explicit_lang
+            return explicit_lang
+        if interaction is not None:
+            resolved = await resolve_locale(interaction)
+            if resolved in SUPPORTED_LANGUAGES:
+                self.lang = resolved
+                return resolved
+        if self.lang in SUPPORTED_LANGUAGES:
+            return self.lang
+        member = self.guild.get_member(self.user.id) if self.guild and hasattr(self.guild, "get_member") else None
+        resolved = await resolve_locale(member or self.user)
+        if resolved in SUPPORTED_LANGUAGES:
+            self.lang = resolved
+            return resolved
+        return DISCORD_LOCALE_MAP.get(getattr(self.guild, "preferred_locale", None), "en")
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        lang = await resolve_locale(interaction)
         if interaction.user.id != self.user.id:
-            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", lang), ephemeral=True)
             return False
         if not interaction.user.guild_permissions.manage_guild:
-            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", lang), ephemeral=True)
             return False
+        self.lang = lang
         return True
 
-    async def build(self):
+    async def build(self, lang=None):
         self.clear_items()
         settings = await self.server_settings.get_settings(self.guild.id)
         stats_config = settings.get("server_stats", {})
         enabled = stats_config.get("enabled", False)
-        lang = settings.get("language", "en")
+        lang = await self._resolve_lang(explicit_lang=lang)
 
         status_str = get_string(f"server_stats.status.{'enabled' if enabled else 'disabled'}", lang)
         
@@ -173,7 +195,7 @@ class ServerStatsView(ui.LayoutView):
         edit_cat_btn.callback = edit_cat_callback
 
         settings_children = [
-            ui.TextDisplay(content=f"### <a:stats:1586144438948724918> {get_string('server_stats.menu.title', lang)}\n**Status:** {status_str}"),
+            ui.TextDisplay(content=f"### <a:stats:1586144438948724918> {get_string('server_stats.menu.title', lang)}\n{get_string('server_stats.menu.status', lang, status=status_str)}"),
             ui.ActionRow(toggle_btn, preview_btn),
             ui.TextDisplay(content=f"\n**{get_string('server_stats.menu.server_name', lang)}**\n{server_name_display}"),
             ui.ActionRow(edit_server_btn, clear_server_btn),
@@ -249,7 +271,7 @@ class ServerStatsView(ui.LayoutView):
                     name_display = f"{channel.mention}" if not isinstance(channel, discord.CategoryChannel) else f"**{channel.name}**"
                 else:
                     badge = get_string("server_stats.badges.missing", lang)
-                    name_display = f"Unknown ({item['id']})"
+                    name_display = get_string("server_stats.common.unknown_channel", lang, id=item['id'])
                     missing_count += 1
                     
                 edit_btn = ui.Button(label=get_string("server_stats.buttons.edit", lang), style=discord.ButtonStyle.blurple)
@@ -357,10 +379,10 @@ class ChannelCreationWizard(ui.LayoutView):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.user.id:
-            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", await resolve_locale(interaction)), ephemeral=True)
             return False
         if not interaction.user.guild_permissions.manage_guild:
-            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", await resolve_locale(interaction)), ephemeral=True)
             return False
         return True
 
@@ -418,10 +440,10 @@ class ChannelTypeCategoryWizard(ui.LayoutView):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.user.id:
-            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", await resolve_locale(interaction)), ephemeral=True)
             return False
         if not interaction.user.guild_permissions.manage_guild:
-            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", await resolve_locale(interaction)), ephemeral=True)
             return False
         return True
 
@@ -529,10 +551,10 @@ class ExistingChannelPicker(ui.LayoutView):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.user.id:
-            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", await resolve_locale(interaction)), ephemeral=True)
             return False
         if not interaction.user.guild_permissions.manage_guild:
-            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", await resolve_locale(interaction)), ephemeral=True)
             return False
         return True
 
@@ -592,7 +614,7 @@ class NewChannelTemplateModal(ui.Modal):
     async def on_submit(self, interaction: discord.Interaction):
         try:
             if not interaction.user.guild_permissions.manage_guild:
-                return await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
+                return await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", await resolve_locale(interaction)), ephemeral=True)
 
             await interaction.response.defer(ephemeral=True)
             guild = interaction.guild
@@ -642,7 +664,7 @@ class NewChannelTemplateModal(ui.Modal):
             else:
                 await interaction.edit_original_response(view=self.root_view)
         except Exception as e:
-            await interaction.followup.send(f"Error creating channel: {e}", ephemeral=True)
+            await interaction.followup.send(get_string("server_stats.errors.create_channel_failed", self.lang, error=e), ephemeral=True)
 
     async def show_validation_warnings(self, interaction, warnings, errors):
         message = ""
@@ -653,9 +675,9 @@ class NewChannelTemplateModal(ui.Modal):
             if e == "template_empty":
                 message += get_string("server_stats.warnings.template_empty", self.lang) + "\n"
                 
-        view = template.warning(title="Template Validation", message=message)
+        view = template.warning(title=get_string("server_stats.warnings.validation_title", self.lang), message=message)
         
-        ok_btn = ui.Button(label="OK", style=discord.ButtonStyle.secondary)
+        ok_btn = ui.Button(label=get_string("server_stats.buttons.ok", self.lang), style=discord.ButtonStyle.secondary)
         async def ok_cb(i):
             await self.root_view.build()
             await i.response.edit_message(view=self.root_view)
@@ -691,7 +713,7 @@ class ChannelTemplateModal(ui.Modal):
     async def on_submit(self, interaction: discord.Interaction):
         try:
             if not interaction.user.guild_permissions.manage_guild:
-                return await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
+                return await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", await resolve_locale(interaction)), ephemeral=True)
 
             await interaction.response.defer(ephemeral=True)
             settings = await self.server_settings.get_settings(self.guild_id)
@@ -748,17 +770,17 @@ class ChannelEditWizard(ui.LayoutView):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.user.id:
-            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", await resolve_locale(interaction)), ephemeral=True)
             return False
         if not interaction.user.guild_permissions.manage_guild:
-            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", await resolve_locale(interaction)), ephemeral=True)
             return False
         return True
 
     async def build(self):
         self.clear_items()
         channel = self.guild.get_channel(int(self.channel_item["id"]))
-        name_display = channel.mention if channel else f"Unknown ({self.channel_item['id']})"
+        name_display = channel.mention if channel else get_string("server_stats.common.unknown_channel", self.lang, id=self.channel_item['id'])
         
         self.add_item(ui.Container(
             ui.TextDisplay(content=f"# {get_string('server_stats.wizard.edit_title', self.lang)}"),
@@ -803,17 +825,17 @@ class RemoveConfirmView(ui.LayoutView):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.user.id:
-            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.menu_not_for_you", await resolve_locale(interaction)), ephemeral=True)
             return False
         if not interaction.user.guild_permissions.manage_guild:
-            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
+            await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", await resolve_locale(interaction)), ephemeral=True)
             return False
         return True
 
     async def build(self):
         self.clear_items()
         channel = self.guild.get_channel(int(self.channel_item["id"]))
-        name_display = channel.mention if channel else f"Unknown ({self.channel_item['id']})"
+        name_display = channel.mention if channel else get_string("server_stats.common.unknown_channel", self.lang, id=self.channel_item['id'])
         
         self.add_item(ui.Container(
             ui.TextDisplay(content=f"# {get_string('server_stats.wizard.remove_title', self.lang)}"),
@@ -844,9 +866,9 @@ class RemoveConfirmView(ui.LayoutView):
                 try:
                     await channel.delete(reason="Removed from Server Stats")
                 except discord.Forbidden:
-                    error_msg = "I do not have permission to delete this channel."
+                    error_msg = get_string("server_stats.errors.delete_channel_forbidden", self.lang)
                 except discord.HTTPException as e:
-                    error_msg = f"Failed to delete the channel: {e}"
+                    error_msg = get_string("server_stats.errors.delete_channel_failed", self.lang, error=e)
                     
             await self.root_view.build()
             await interaction.response.edit_message(view=self.root_view)
@@ -901,7 +923,7 @@ class ServerNameModal(ui.Modal):
     async def on_submit(self, interaction: discord.Interaction):
         try:
             if not interaction.user.guild_permissions.manage_guild:
-                return await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", getattr(self, "lang", None) or await resolve_locale(interaction.user)), ephemeral=True)
+                return await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", await resolve_locale(interaction)), ephemeral=True)
 
             await interaction.response.defer(ephemeral=True)
             settings = await self.server_settings.get_settings(self.guild_id)
@@ -945,7 +967,7 @@ class CategoryNameModal(ui.Modal):
     async def on_submit(self, interaction: discord.Interaction):
         try:
             if not interaction.user.guild_permissions.manage_guild:
-                return await interaction.response.send_message(get_string("errors.missing_permission", self.lang, permission="Manage Server"), ephemeral=True)
+                return await interaction.response.send_message(get_string("server_stats.common.no_permission_manage_guild", await resolve_locale(interaction)), ephemeral=True)
 
             await interaction.response.defer(ephemeral=True)
             

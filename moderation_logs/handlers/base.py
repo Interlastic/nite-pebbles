@@ -2,10 +2,24 @@ import asyncio
 import discord
 from discord import ui
 from locales import get_string
+try:
+    from locales import DISCORD_LOCALE_MAP, SUPPORTED_LANGUAGES
+except ImportError:
+    DISCORD_LOCALE_MAP = {}
+    SUPPORTED_LANGUAGES = ("en", "de", "pl", "it")
 from pathlib import Path
 import json
 import traceback
 from discord.utils import utcnow
+
+
+def get_log_lang(guild, settings) -> str:
+    """Resolve the effective locale for guild-scoped moderation logs."""
+    raw = settings.get("language") if isinstance(settings, dict) else None
+    if raw in SUPPORTED_LANGUAGES:
+        return raw
+    preferred = getattr(guild, "preferred_locale", None) if guild is not None else None
+    return DISCORD_LOCALE_MAP.get(preferred, "en")
 
 _MAX_CONTAINERS_PER_MESSAGE = 10
 _BATCH_DELAY_SECONDS = 0.25
@@ -140,7 +154,7 @@ async def send_log_message(bot, guild_id, event_type, content_text, accessory_im
             emojis = json.load(f)
 
         emoji_val = emojis.get(event_type, "")
-        lang = settings.get("language", "en")
+        lang = get_log_lang(guild, settings)
         name = get_string(f"moderation.logging.event_titles.{event_type}", lang)
         if name == f"[moderation.logging.event_titles.{event_type}]":
             name = event_type.replace('_', ' ').title()

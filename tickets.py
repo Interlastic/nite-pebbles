@@ -14,7 +14,7 @@ from discord import app_commands, ui
 from discord.ext import commands, tasks
 
 from core.db_manager import db
-from locales import get_string, resolve_locale
+from locales import DISCORD_LOCALE_MAP, SUPPORTED_LANGUAGES, get_string, resolve_locale
 from ui_templates import template
 
 try:
@@ -468,14 +468,16 @@ def check_bot_ticket_permissions(channel: Any) -> List[str]:
 
 async def _get_guild_lang(bot: Any, guild_id: int) -> str:
     settings_mgr = getattr(bot, "server_settings", None)
+    raw_lang = None
     if settings_mgr and hasattr(settings_mgr, "get_language"):
         try:
-            lang = await settings_mgr.get_language(guild_id)
-            if lang:
-                return lang
+            raw_lang = await settings_mgr.get_language(guild_id)
         except Exception:
-            pass
-    return "en"
+            raw_lang = None
+    if raw_lang in SUPPORTED_LANGUAGES:
+        return raw_lang
+    guild = bot.get_guild(guild_id) if hasattr(bot, "get_guild") else None
+    return DISCORD_LOCALE_MAP.get(getattr(guild, "preferred_locale", None), "en")
 
 
 async def _resolve_channel(guild: Any, channel_id: Optional[int]) -> Any:

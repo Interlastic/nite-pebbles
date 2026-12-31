@@ -598,8 +598,6 @@ class PebblesEconomy(commands.Cog, name="PebblesEconomy"):
         # Pre-flight check for passive mode
         if robber_acc.passive_mode:
             msg = get_string("pebbles.rob.robber_passive", lang)
-            if msg.startswith("[") and msg.endswith("]"):
-                msg = "You are in passive mode and cannot rob other penguins!"
             view = template.error(
                 title=get_string("pebbles.rob.title", lang),
                 message=msg,
@@ -607,9 +605,7 @@ class PebblesEconomy(commands.Cog, name="PebblesEconomy"):
             return await interaction.response.send_message(view=view, ephemeral=True)
 
         if victim_acc.passive_mode:
-            msg = get_string("pebbles.rob.victim_passive", lang)
-            if msg.startswith("[") and msg.endswith("]"):
-                msg = f"{target_name} is in passive mode and cannot be robbed!"
+            msg = get_string("pebbles.rob.victim_passive", lang, target=target_name)
             view = template.error(
                 title=get_string("pebbles.rob.title", lang),
                 message=msg,
@@ -662,15 +658,11 @@ class PebblesEconomy(commands.Cog, name="PebblesEconomy"):
             if rob_result.message_key == "victim_too_poor":
                 msg = get_string("pebbles.rob.target_too_poor", lang, target=target_name, min_amount=MIN_ROB_WALLET_THRESHOLD)
             elif rob_result.message_key == "victim_shielded":
-                msg = get_string("pebbles.rob.cooldown", lang, time_left="recently")
+                msg = get_string("pebbles.rob.victim_shielded", lang, target=target_name)
             elif rob_result.message_key == "victim_passive":
-                msg = get_string("pebbles.rob.victim_passive", lang)
-                if msg.startswith("[") and msg.endswith("]"):
-                    msg = f"{target_name} is in passive mode and cannot be robbed!"
+                msg = get_string("pebbles.rob.victim_passive", lang, target=target_name)
             elif rob_result.message_key == "robber_passive":
                 msg = get_string("pebbles.rob.robber_passive", lang)
-                if msg.startswith("[") and msg.endswith("]"):
-                    msg = "You are in passive mode and cannot rob other penguins!"
             else:
                 msg = get_string(f"pebbles.rob.{rob_result.message_key}", lang)
             view = template.warning(title=title, message=msg)

@@ -752,23 +752,27 @@ class UserInfoView(ui.LayoutView):
             # Key Permissions
             key_perms = []
             gp = user.guild_permissions
+            def _perm_label(key: str, fallback: str) -> str:
+                val = get_string(f"info.user.perms.{key}", lang)
+                return fallback if (not val or (val.startswith("[") and val.endswith("]"))) else val
+
             if gp.administrator:
-                key_perms.append("Administrator")
+                key_perms.append(_perm_label("administrator", "Administrator"))
             else:
                 if gp.manage_guild:
-                    key_perms.append("Manage Server")
+                    key_perms.append(_perm_label("manage_guild", "Manage Server"))
                 if gp.manage_channels:
-                    key_perms.append("Manage Channels")
+                    key_perms.append(_perm_label("manage_channels", "Manage Channels"))
                 if gp.manage_roles:
-                    key_perms.append("Manage Roles")
+                    key_perms.append(_perm_label("manage_roles", "Manage Roles"))
                 if gp.manage_messages:
-                    key_perms.append("Manage Messages")
+                    key_perms.append(_perm_label("manage_messages", "Manage Messages"))
                 if gp.kick_members:
-                    key_perms.append("Kick Members")
+                    key_perms.append(_perm_label("kick_members", "Kick Members"))
                 if gp.ban_members:
-                    key_perms.append("Ban Members")
+                    key_perms.append(_perm_label("ban_members", "Ban Members"))
                 if gp.mention_everyone:
-                    key_perms.append("Mention Everyone")
+                    key_perms.append(_perm_label("mention_everyone", "Mention Everyone"))
 
             if key_perms:
                 details_lines.append(f"{EMOJI_SECURITY} **{get_string('info.user.key_permissions', lang)}:** {', '.join(key_perms)}")

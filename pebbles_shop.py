@@ -1426,25 +1426,25 @@ class ProfileView(ui.LayoutView):
         # Compute Badges
         badges = []
         if net_worth >= 500000 or "golden_crown" in self.inv_data:
-            badges.append(f"{EMOJI_CROWN} Emperor")
+            badges.append(f"{EMOJI_CROWN} {_loc('pebbles.profile.badges.emperor', self.lang, 'Emperor')}")
         if net_worth >= 50000:
-            badges.append(f"{EMOJI_DIAMOND} High Roller")
+            badges.append(f"{EMOJI_DIAMOND} {_loc('pebbles.profile.badges.high_roller', self.lang, 'High Roller')}")
         if wallet >= 10000:
-            badges.append(f"{EMOJI_PEBBLE} Pebble Hoarder")
+            badges.append(f"{EMOJI_PEBBLE} {_loc('pebbles.profile.badges.pebble_hoarder', self.lang, 'Pebble Hoarder')}")
         if bank >= 35000:
-            badges.append(f"{EMOJI_BANK} Vault Master")
+            badges.append(f"{EMOJI_BANK} {_loc('pebbles.profile.badges.vault_master', self.lang, 'Vault Master')}")
         if self.marriage_info and self.marriage_info.get("partner_id"):
-            badges.append(f"{EMOJI_RING} Soulmates")
+            badges.append(f"{EMOJI_RING} {_loc('pebbles.profile.badges.soulmates', self.lang, 'Soulmates')}")
         if "fish_rod" in self.inv_data:
-            badges.append(f"{EMOJI_FISH_ROD} Angler")
+            badges.append(f"{EMOJI_FISH_ROD} {_loc('pebbles.profile.badges.angler', self.lang, 'Angler')}")
         if "ice_pick" in self.inv_data:
-            badges.append(f"{EMOJI_PICKAXE} Miner")
+            badges.append(f"{EMOJI_PICKAXE} {_loc('pebbles.profile.badges.miner', self.lang, 'Miner')}")
         if self.protections.get("padlock") or self.protections.get("nest_guard"):
-            badges.append(f"{EMOJI_SHIELD} Fortified")
+            badges.append(f"{EMOJI_SHIELD} {_loc('pebbles.profile.badges.fortified', self.lang, 'Fortified')}")
         if streak >= 7:
-            badges.append(f"{EMOJI_FIRE} Loyal Bird")
+            badges.append(f"{EMOJI_FIRE} {_loc('pebbles.profile.badges.loyal_bird', self.lang, 'Loyal Bird')}")
         if not badges:
-            badges.append(f"{EMOJI_PENGUIN} Young Waddler")
+            badges.append(f"{EMOJI_PENGUIN} {_loc('pebbles.profile.badges.young_waddler', self.lang, 'Young Waddler')}")
         badges_str = " • ".join(badges)
 
         # Marriage line

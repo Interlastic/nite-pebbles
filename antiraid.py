@@ -26,7 +26,7 @@ from discord import app_commands
 from discord.ext import commands, tasks
 from discord.utils import utcnow
 
-from locales import get_string, resolve_locale
+from locales import DISCORD_LOCALE_MAP, SUPPORTED_LANGUAGES, get_string, resolve_locale
 from ui_templates import template
 
 try:
@@ -607,12 +607,16 @@ class AntiRaidCog(commands.Cog):
 
     async def _get_guild_lang(self, guild_id: int) -> str:
         mgr = await self._get_server_settings_manager()
+        raw_lang = None
         if hasattr(mgr, "get_language"):
-            lang = await mgr.get_language(guild_id)
-            if lang:
-                return str(lang)
-        settings = await mgr.get_settings(guild_id)
-        return str(settings.get("language", "en"))
+            raw_lang = await mgr.get_language(guild_id)
+        if not raw_lang:
+            settings = await mgr.get_settings(guild_id)
+            raw_lang = settings.get("language") if isinstance(settings, dict) else None
+        if raw_lang in SUPPORTED_LANGUAGES:
+            return str(raw_lang)
+        guild = self.bot.get_guild(guild_id) if hasattr(self.bot, "get_guild") else None
+        return DISCORD_LOCALE_MAP.get(getattr(guild, "preferred_locale", None), "en")
 
     @staticmethod
     def is_exempt(
@@ -1531,8 +1535,9 @@ class AntiRaidCog(commands.Cog):
             interaction.guild,
             interaction.user,
             from_dashboard=False,
+            lang=_lang,
         )
-        await view.build()
+        await view.build(lang=_lang)
         await interaction.response.send_message(view=view, ephemeral=True)
 
 
@@ -1719,6 +1724,7 @@ class AntiRaidDashboardView(discord.ui.LayoutView):
         user: Any,
         page: int = 0,
         from_dashboard: bool = False,
+        lang: str | None = None,
     ) -> None:
         super().__init__(timeout=300)
         self.bot = bot
@@ -1728,9 +1734,32 @@ class AntiRaidDashboardView(discord.ui.LayoutView):
         self.page = page
         self.total_pages = 4
         self.from_dashboard = from_dashboard
+        self._lang = lang if lang in SUPPORTED_LANGUAGES else None
+
+    async def _resolve_lang(
+        self,
+        interaction: discord.Interaction | None = None,
+        explicit_lang: str | None = None,
+    ) -> str:
+        if explicit_lang in SUPPORTED_LANGUAGES:
+            self._lang = explicit_lang
+            return explicit_lang
+        if interaction is not None:
+            resolved = await resolve_locale(interaction)
+            if resolved in SUPPORTED_LANGUAGES:
+                self._lang = resolved
+                return resolved
+        if self._lang in SUPPORTED_LANGUAGES:
+            return self._lang
+        member = self.guild.get_member(self.user.id) if self.guild and hasattr(self.guild, "get_member") else None
+        resolved = await resolve_locale(member or self.user)
+        if resolved in SUPPORTED_LANGUAGES:
+            self._lang = resolved
+            return resolved
+        return DISCORD_LOCALE_MAP.get(getattr(self.guild, "preferred_locale", None), "en")
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        lang = await resolve_locale(interaction.user)
+        lang = await resolve_locale(interaction)
         if interaction.user.id != self.user.id:
             await interaction.response.send_message(
                 get_string("antiraid.dashboard.menu_not_for_you", lang),
@@ -1743,10 +1772,12 @@ class AntiRaidDashboardView(discord.ui.LayoutView):
                 ephemeral=True,
             )
             return False
+        self._lang = lang
         return True
 
     async def _refresh_view(self, interaction: discord.Interaction) -> None:
-        await self.build()
+        lang = await self._resolve_lang(interaction)
+        await self.build(lang=lang)
         if not interaction.response.is_done():
             await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
         else:
@@ -1918,7 +1949,7 @@ class AntiRaidDashboardView(discord.ui.LayoutView):
                 interaction: discord.Interaction,
                 mcls=modal_cls,
             ) -> None:
-                lang_inner = await resolve_locale(interaction.user)
+                lang_inner = await resolve_locale(interaction)
                 latest_settings = await self.server_settings.get_settings(self.guild.id)
                 latest_cfg = get_antiraid_config(latest_settings)
                 await interaction.response.send_modal(mcls(self, latest_cfg, lang_inner))
@@ -2038,11 +2069,11 @@ class AntiRaidDashboardView(discord.ui.LayoutView):
         chan_select.callback = _chans_cb
         items.append(discord.ui.ActionRow(chan_select))
 
-    async def build(self) -> None:
+    async def build(self, lang: str | None = None) -> None:
         self.clear_items()
         settings = await self.server_settings.get_settings(self.guild.id)
         config = get_antiraid_config(settings)
-        lang = settings.get("language", "en")
+        lang = await self._resolve_lang(explicit_lang=lang)
 
         enabled = bool(config["enabled"])
         master_btn = discord.ui.Button(
@@ -2120,7 +2151,7 @@ class AntiRaidDashButton(discord.ui.Button):
         self.lang = lang
 
     async def callback(self, interaction: discord.Interaction) -> None:
-        lang = await resolve_locale(interaction.user)
+        lang = await resolve_locale(interaction)
         if not interaction.user.guild_permissions.manage_guild:
             await interaction.response.send_message(
                 get_string("antiraid.dashboard.no_permission", lang),
@@ -2134,8 +2165,9 @@ class AntiRaidDashButton(discord.ui.Button):
             interaction.guild,
             interaction.user,
             from_dashboard=True,
+            lang=lang,
         )
-        await view.build()
+        await view.build(lang=lang)
         await interaction.followup.send(view=view, ephemeral=True)
 
 

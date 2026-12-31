@@ -147,6 +147,19 @@ def get_pebble_string(key: str, lang: str = "en", **kwargs) -> str:
     return res
 
 
+def _gp_loc(key: str, lang: str = "en", fallback: str = "", **kwargs) -> str:
+    """Safely retrieves a localized gambling string with a fallback for pending locale keys."""
+    val = get_pebble_string(key, lang, **kwargs)
+    if val and not (val.startswith("[") and val.endswith("]")):
+        return val
+    if fallback:
+        try:
+            return fallback.format(**kwargs)
+        except Exception:
+            return fallback
+    return val
+
+
 # ---------------------------------------------------------------------------
 # Database Adapter (Bridges to pebbles_db with resilient in-memory fallback)
 # ---------------------------------------------------------------------------
@@ -378,26 +391,30 @@ class BlackjackGameView(ui.LayoutView):
         self.lang = lang
         self.game_over = False
         self.dealer_revealed = False
-        self.status_message = "Your move! Hit, Stand, Double Down, or Surrender."
+        self.status_message = _gp_loc(
+            "economy.blackjack.your_move",
+            self.lang,
+            "Your move! Hit, Stand, Double Down, or Surrender.",
+        )
         self.interaction_message: Optional[discord.Message] = None
 
         self.btn_hit = ui.Button(
-            label="Hit",
+            label=_gp_loc("pebbles.gamble.btn_hit", lang, "Hit")[:80],
             style=discord.ButtonStyle.primary,
             custom_id="bj_hit",
         )
         self.btn_stand = ui.Button(
-            label="Stand",
+            label=_gp_loc("pebbles.gamble.btn_stand", lang, "Stand")[:80],
             style=discord.ButtonStyle.secondary,
             custom_id="bj_stand",
         )
         self.btn_double = ui.Button(
-            label="Double Down",
+            label=_gp_loc("pebbles.gamble.btn_double", lang, "Double Down")[:80],
             style=discord.ButtonStyle.success,
             custom_id="bj_double",
         )
         self.btn_surrender = ui.Button(
-            label="Surrender",
+            label=_gp_loc("economy.blackjack.btn_surrender", lang, "Surrender")[:80],
             style=discord.ButtonStyle.danger,
             custom_id="bj_surrender",
         )
@@ -418,15 +435,27 @@ class BlackjackGameView(ui.LayoutView):
         dealer_str = format_hand_display(self.dealer_cards, hide_hole_card=not self.dealer_revealed)
         player_str = format_hand_display(self.player_cards, hide_hole_card=False)
 
+        soft_tag = _gp_loc("economy.blackjack.soft_tag", self.lang, "Soft")
         d_score = f"{d_val}" if self.dealer_revealed else f"{eval_blackjack_hand([self.dealer_cards[0]])[0]}+"
-        p_score = f"{p_val}{' (Soft)' if p_soft and p_val != 21 else ''}"
+        p_score = f"{p_val}{f' ({soft_tag})' if p_soft and p_val != 21 else ''}"
+
+        table_title = _gp_loc("economy.blackjack.table_title", self.lang, "Blackjack Table vs Nite")
+        wagered_label = _gp_loc("economy.blackjack.wagered_bet", self.lang, "**Wagered Bet:** `{bet:,}` Pebbles", bet=self.bet)
+        dealer_hand_label = _gp_loc("economy.blackjack.dealer_hand", self.lang, "**Nite's Hand:**")
+        player_hand_label = _gp_loc("economy.blackjack.player_hand", self.lang, "**Your Hand:**")
+        count_label = _gp_loc("economy.blackjack.count_label", self.lang, "Count")
+        footer_text = _gp_loc(
+            "economy.blackjack.footer",
+            self.lang,
+            "Dealer hits on Soft 17 • 3:2 Natural • 7-Card Charlie Win",
+        )
 
         content_lines = [
-            f"# 🃏 Blackjack Table vs Nite",
-            f"**Wagered Bet:** `{self.bet:,}` Pebbles",
+            f"# 🃏 {table_title}",
+            wagered_label,
             "",
-            f"{EMOJI_PENGUIN} **Nite's Hand:** {dealer_str} `(Count: {d_score})`",
-            f"{EMOJI_PEBBLE} **Your Hand:** {player_str} `(Count: {p_score})`",
+            f"{EMOJI_PENGUIN} {dealer_hand_label} {dealer_str} `({count_label}: {d_score})`",
+            f"{EMOJI_PEBBLE} {player_hand_label} {player_str} `({count_label}: {p_score})`",
             "",
             f"> {self.status_message}",
         ]
@@ -434,7 +463,7 @@ class BlackjackGameView(ui.LayoutView):
         container = ui.Container(
             ui.TextDisplay(content="\n".join(content_lines)),
             ui.Separator(visible=True),
-            ui.TextDisplay(content="-# Dealer hits on Soft 17 • 3:2 Natural • 7-Card Charlie Win"),
+            ui.TextDisplay(content=f"-# {footer_text}"),
             accent_colour=discord.Colour.blue() if not self.game_over else discord.Colour.gold(),
         )
         self.add_item(container)
@@ -456,8 +485,8 @@ class BlackjackGameView(ui.LayoutView):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.user.id:
             view = template.error(
-                title=get_string("pebbles.gamble.title", self.lang) if not get_string("pebbles.gamble.title", self.lang).startswith("[") else "Blackjack Table",
-                message="This is not your blackjack table!",
+                title=_gp_loc("pebbles.gamble.title", self.lang, "Blackjack Table"),
+                message=_gp_loc("economy.blackjack.not_your_table", self.lang, "This is not your blackjack table!"),
             )
             await interaction.response.send_message(view=view, ephemeral=True)
             return False
@@ -490,7 +519,11 @@ class BlackjackGameView(ui.LayoutView):
             await interaction.response.edit_message(view=self)
             return
 
-        self.status_message = "You drew a card. Hit again or Stand?"
+        self.status_message = _gp_loc(
+            "economy.blackjack.drew_card",
+            self.lang,
+            "You drew a card. Hit again or Stand?",
+        )
         self.build_ui()
         await interaction.response.edit_message(view=self)
 
@@ -501,8 +534,13 @@ class BlackjackGameView(ui.LayoutView):
         wallet = await db_adapter.get_wallet(self.user.id)
         if wallet < self.initial_bet:
             view = template.error(
-                title=get_string("pebbles.gamble.title", self.lang) if not get_string("pebbles.gamble.title", self.lang).startswith("[") else "Blackjack Table",
-                message=f"You need `{self.initial_bet:,}` more pebbles to double down!",
+                title=_gp_loc("pebbles.gamble.title", self.lang, "Blackjack Table"),
+                message=_gp_loc(
+                    "economy.blackjack.double_insufficient",
+                    self.lang,
+                    "You need `{amount:,}` more pebbles to double down!",
+                    amount=self.initial_bet,
+                ),
             )
             await interaction.response.send_message(view=view, ephemeral=True)
             return
@@ -511,8 +549,12 @@ class BlackjackGameView(ui.LayoutView):
         debit_ok = await db_adapter.debit_wallet(self.user.id, self.initial_bet)
         if not debit_ok:
             view = template.error(
-                title=get_string("pebbles.gamble.title", self.lang) if not get_string("pebbles.gamble.title", self.lang).startswith("[") else "Blackjack Table",
-                message="Transaction failed. Please try again.",
+                title=_gp_loc("pebbles.gamble.title", self.lang, "Blackjack Table"),
+                message=_gp_loc(
+                    "pebbles.errors.transaction_failed",
+                    self.lang,
+                    "Transaction failed. Please try again.",
+                ),
             )
             await interaction.response.send_message(view=view, ephemeral=True)
             return
@@ -565,17 +607,42 @@ class BlackjackGameView(ui.LayoutView):
         if d_val > 21:
             payout = self.bet * 2
             new_bal = await db_adapter.credit_wallet(self.user.id, payout)
-            self.status_message = f"{get_pebble_string('economy.blackjack.dealer_bust', self.lang)} You win `{self.bet:,}` Pebbles!"
+            win_msg = _gp_loc(
+                "economy.blackjack.win_amount",
+                self.lang,
+                "You win `{bet:,}` Pebbles!",
+                bet=self.bet,
+            )
+            self.status_message = f"{get_pebble_string('economy.blackjack.dealer_bust', self.lang)} {win_msg}"
         elif d_val > p_val:
-            self.status_message = f"Dealer wins with {d_val} over {p_val}. Bet forfeited."
+            self.status_message = _gp_loc(
+                "economy.blackjack.dealer_wins",
+                self.lang,
+                "Dealer wins with {d_val} over {p_val}. Bet forfeited.",
+                d_val=d_val,
+                p_val=p_val,
+            )
         elif d_val < p_val:
             payout = self.bet * 2
             new_bal = await db_adapter.credit_wallet(self.user.id, payout)
-            self.status_message = f"You beat the dealer with {p_val} over {d_val}! You win `{self.bet:,}` Pebbles!"
+            self.status_message = _gp_loc(
+                "economy.blackjack.player_wins",
+                self.lang,
+                "You beat the dealer with {p_val} over {d_val}! You win `{bet:,}` Pebbles!",
+                p_val=p_val,
+                d_val=d_val,
+                bet=self.bet,
+            )
         else:
             payout = self.bet
             new_bal = await db_adapter.credit_wallet(self.user.id, payout)
-            self.status_message = f"Push at {p_val}! Wager of `{self.bet:,}` Pebbles refunded."
+            self.status_message = _gp_loc(
+                "economy.blackjack.push_outcome",
+                self.lang,
+                "Push at {p_val}! Wager of `{bet:,}` Pebbles refunded.",
+                p_val=p_val,
+                bet=self.bet,
+            )
 
         self.build_ui()
         if interaction.response.is_done():
@@ -1093,13 +1160,17 @@ class PebblesGambling(commands.Cog, name="PebblesGambling"):
             payout = 0
             new_bal = await self.db.get_wallet(user_id)
 
+        side_labels = {
+            "smooth": _gp_loc("economy.coinflip.side_smooth", lang, "Smooth"),
+            "rough": _gp_loc("economy.coinflip.side_rough", lang, "Rough"),
+        }
         details = get_pebble_string(
             "economy.coinflip.details",
             lang,
             coin=EMOJI_COIN,
             pebble=EMOJI_PEBBLE,
-            called=choice.title(),
-            landed=flipped_side.title(),
+            called=side_labels.get(choice, choice.title()),
+            landed=side_labels.get(flipped_side, flipped_side.title()),
         )
 
         result_view = GambleResultView(
@@ -1216,22 +1287,30 @@ class PebblesGambling(commands.Cog, name="PebblesGambling"):
         # Evaluate 3x or 2x
         if reels[0] == reels[1] == reels[2]:
             sym = reels[0]
+            sym_name = _gp_loc(f"economy.slots.symbols.{sym}", lang, SLOT_SYMBOLS[sym]["name"])
             mult = SLOT_PAYTABLE_3X[sym]
             won = True
             pattern = (
-                f"{EMOJI_DIAMOND} **JACKPOT! 3x {SLOT_SYMBOLS[sym]['name']}**"
+                _gp_loc(
+                    "economy.slots.pattern_jackpot",
+                    lang,
+                    "{diamond} **JACKPOT! 3x {symbol}**",
+                    diamond=EMOJI_DIAMOND,
+                    symbol=sym_name,
+                )
                 if sym == "diamond"
-                else f"3x {SLOT_SYMBOLS[sym]['name']}"
+                else _gp_loc("economy.slots.pattern_3x", lang, "3x {symbol}", symbol=sym_name)
             )
         elif reels[0] == reels[1] or reels[0] == reels[2] or reels[1] == reels[2]:
             matching_sym = reels[0] if (reels[0] == reels[1] or reels[0] == reels[2]) else reels[1]
+            sym_name = _gp_loc(f"economy.slots.symbols.{matching_sym}", lang, SLOT_SYMBOLS[matching_sym]["name"])
             mult = SLOT_PAYTABLE_2X[matching_sym]
             won = True if mult > 1.0 else (None if mult == 1.0 else False)
-            pattern = f"2x {SLOT_SYMBOLS[matching_sym]['name']}"
+            pattern = _gp_loc("economy.slots.pattern_2x", lang, "2x {symbol}", symbol=sym_name)
         else:
             mult = 0.0
             won = False
-            pattern = "No matching symbols"
+            pattern = _gp_loc("economy.slots.pattern_none", lang, "No matching symbols")
 
         payout = int(round(bet * mult))
         if payout > 0:

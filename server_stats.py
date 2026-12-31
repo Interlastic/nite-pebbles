@@ -3,7 +3,7 @@ from discord.ext import commands, tasks
 import asyncio
 from datetime import datetime, timedelta
 from pebble_utils import render_template
-from locales import get_string, resolve_locale
+from locales import DISCORD_LOCALE_MAP, SUPPORTED_LANGUAGES, get_string, resolve_locale
 import server_stats_ui
 
 class ServerStats(commands.Cog):
@@ -153,8 +153,18 @@ class ServerStats(commands.Cog):
         return None
 
     async def notify_conflict(self, guild, me, user, target_type):
-        lang = await resolve_locale(guild)
-        msg = get_string("server_stats.conflict.notify", lang, type=target_type)
+        member = guild.get_member(user.id) if hasattr(guild, "get_member") else None
+        lang = await resolve_locale(member or user)
+        if lang not in SUPPORTED_LANGUAGES:
+            lang = DISCORD_LOCALE_MAP.get(getattr(guild, "preferred_locale", None), "en")
+        if target_type == "server name":
+            localized_type = get_string("server_stats.conflict.target_server_name", lang)
+        elif target_type.startswith("#") and target_type.endswith(" channel"):
+            ch_name = target_type[1:-len(" channel")]
+            localized_type = get_string("server_stats.conflict.target_channel", lang, channel=f"#{ch_name}")
+        else:
+            localized_type = target_type
+        msg = get_string("server_stats.conflict.notify", lang, type=localized_type)
         
         # 1. DM
         try:

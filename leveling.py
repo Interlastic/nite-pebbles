@@ -2268,6 +2268,8 @@ class LevelingImportWizardView(ui.LayoutView):
         return True
 
     def _bot_display_name(self) -> str:
+        if self.selected_bot == "other":
+            return get_string("leveling.import.bot_other", self.lang)
         for val, label in self.BOT_CHOICES:
             if val == self.selected_bot:
                 return label
@@ -2557,7 +2559,11 @@ class LevelingImportWizardView(ui.LayoutView):
         bot_select = ui.Select(
             placeholder=get_string("leveling.import.select_bot_placeholder", self.lang)[:100],
             options=[
-                discord.SelectOption(label=label, value=val, default=(val == self.selected_bot))
+                discord.SelectOption(
+                    label=(get_string("leveling.import.bot_other", self.lang) if val == "other" else label)[:100],
+                    value=val,
+                    default=(val == self.selected_bot),
+                )
                 for val, label in self.BOT_CHOICES
             ],
         )
@@ -4024,6 +4030,7 @@ class LevelingDashboardView(ui.LayoutView):
         user: discord.abc.User,
         active_tab: str = "general",
         from_dashboard: bool = False,
+        lang: Optional[str] = None,
     ):
         super().__init__(timeout=None)
         self.bot = bot
@@ -4032,12 +4039,28 @@ class LevelingDashboardView(ui.LayoutView):
         self.user = user
         self.active_tab = active_tab if active_tab in self.TABS else "general"
         self.from_dashboard = from_dashboard
+        self._lang: Optional[str] = lang
         self._selected_mult_role_id: Optional[int] = None
         self._selected_mult_channel_id: Optional[int] = None
         self._selected_reward_role_id: Optional[int] = None
 
+    async def _resolve_lang(self, interaction: Optional[discord.Interaction] = None) -> str:
+        if interaction is not None:
+            self._lang = await resolve_locale(interaction)
+            return self._lang
+        if self._lang:
+            return self._lang
+        member = (
+            self.guild.get_member(self.user.id)
+            if hasattr(self.guild, "get_member")
+            else None
+        )
+        self._lang = await resolve_locale(member or self.user)
+        return self._lang
+
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         lang = await resolve_locale(interaction)
+        self._lang = lang
         if interaction.user.id != self.user.id:
             await interaction.response.send_message(
                 view=template.error(
@@ -4106,7 +4129,7 @@ class LevelingDashboardView(ui.LayoutView):
             for tab_id in self.TABS
         ]
         tab_select = ui.Select(
-            placeholder=tab_labels.get(self.active_tab, "General")[:100],
+            placeholder=tab_labels.get(self.active_tab, tab_labels["general"])[:100],
             options=options,
             min_values=1,
             max_values=1,
@@ -5217,7 +5240,7 @@ class LevelingDashboardView(ui.LayoutView):
                 role_label = (
                     f"@{role_obj.name}"
                     if role_obj is not None and getattr(role_obj, "name", None)
-                    else f"Role {rid}"
+                    else get_string("leveling.dashboard.unknown_role", lang, id=rid)
                 )
                 remove_select.add_option(
                     label=get_string(
@@ -5333,10 +5356,12 @@ class LevelingDashboardView(ui.LayoutView):
             )
         )
 
-    async def build(self) -> None:
+    async def build(self, lang: Optional[str] = None) -> None:
         self.clear_items()
         settings = await self.server_settings.get_settings(self.guild.id)
-        lang = settings.get("language", "en") if isinstance(settings, dict) else "en"
+        if lang is not None:
+            self._lang = lang
+        lang = await self._resolve_lang()
         cfg = normalize_leveling_config(settings.get("leveling") if isinstance(settings, dict) else None)
         enabled = cfg["enabled"]
 
@@ -5460,8 +5485,9 @@ class LevelingDashButton(ui.Button):
             interaction.guild,
             interaction.user,
             from_dashboard=True,
+            lang=lang,
         )
-        await view.build()
+        await view.build(lang=lang)
         await interaction.followup.send(view=view, ephemeral=True)
 
 
@@ -6612,7 +6638,7 @@ class LevelingCog(commands.Cog):
         new_level, _, _ = level_from_xp(after["xp"], curve_cfg)
 
         if new_level > old_level:
-            lang = settings.get("language", "en")
+            lang = await resolve_locale(message)
             await self._handle_level_up(
                 guild=message.guild,
                 member=message.author,
@@ -6654,7 +6680,6 @@ class LevelingCog(commands.Cog):
         min_members = int(config.get("voice_min_members", 2))
         base_vc_xp = int(config.get("voice_xp_per_minute", 10))
         curve_cfg = config["curve"]
-        lang = settings.get("language", "en")
         awarded = 0
 
         for vc in getattr(guild, "voice_channels", []) or []:
@@ -6700,6 +6725,7 @@ class LevelingCog(commands.Cog):
                 awarded += 1
 
                 if new_level > old_level:
+                    lang = await resolve_locale(member)
                     announce_ch = vc if config.get("announce_mode") == "current" else None
                     await self._handle_level_up(
                         guild=guild,
@@ -7084,9 +7110,16 @@ class LevelingCog(commands.Cog):
 
     @leveling_group.command(name="settings", description="Open the interactive leveling settings dashboard")
     async def leveling_settings(self, interaction: discord.Interaction) -> None:
+        lang = await resolve_locale(interaction)
         await interaction.response.defer(ephemeral=True)
-        view = LevelingDashboardView(self.bot, self.bot.server_settings, interaction.guild, interaction.user)
-        await view.build()
+        view = LevelingDashboardView(
+            self.bot,
+            self.bot.server_settings,
+            interaction.guild,
+            interaction.user,
+            lang=lang,
+        )
+        await view.build(lang=lang)
         await interaction.followup.send(view=view, ephemeral=True)
 
 
